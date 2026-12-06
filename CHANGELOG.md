@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-rc.19 — service-bound transfer rehearsal
+
+- Bind the isolated local transfer journal to exact source/target archive identities and ordered source normal/maintenance evidence, with another archive check under the journal lock.
+- Add read-only target observations in maintenance and normal mode for independently supervised experiments. Check boot sequence, exact target fingerprints, unchanged service/configuration files and observation binding.
+- Add offline comparison and synthetic integration/refusal tests. rc.18 completed all CI jobs. No device write, reboot, service change, HA component change or physical transfer qualification.
+
 ## 0.1.0-rc.18 — read-only service-state preflight
 
 - Add a fixed-inventory stock V8 service observation, reference service-script fingerprint, known-process PID/start-time checks, and same-map boot-transition comparisons.

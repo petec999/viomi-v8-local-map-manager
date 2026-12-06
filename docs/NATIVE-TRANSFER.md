@@ -62,6 +62,10 @@ physical_localization_verified=false.
 
 The [journal simulator](NATIVE-TRANSFER-JOURNAL.md) exercises the same prefix model using dedicated local filesystem state, fsynced intents, atomic staging and abrupt process interruption. It is still offline and does not qualify power loss or a real device executor.
 
+## Integrated service evidence (rc.19)
+
+The [transfer session](NATIVE-TRANSFER-SESSION.md) checks the source service observation chain against the exact local rehearsal archives, and can compare separately collected target maintenance and normal observations. It is not a device executor.
+
 ## Remaining qualification
 
 A supervised executor would require fresh runtime inventory, an exact verified

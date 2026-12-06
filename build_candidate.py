@@ -12,7 +12,7 @@ import re
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "0.1.0-rc.18"
+VERSION = "0.1.0-rc.19"
 FILES = (
     "README.md", "CHANGELOG.md", "RELEASE.md", "NOTICE.md", "LICENSE",
     "licenses/viomi-parser-LICENSE.txt", "licenses/xiaomi-cloud-map-extractor-LICENSE.txt",
@@ -74,6 +74,9 @@ FILES = (
     "tools/native_service_preflight.py",
     "tests/test_native_service_preflight.py",
     "docs/NATIVE-SERVICE-PREFLIGHT.md",
+    "tools/native_transfer_session.py",
+    "tests/test_native_transfer_session.py",
+    "docs/NATIVE-TRANSFER-SESSION.md",
     "build_candidate.py",
 )
 MANIFEST = "candidate-manifest.json"

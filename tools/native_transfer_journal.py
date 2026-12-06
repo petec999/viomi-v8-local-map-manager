@@ -241,12 +241,15 @@ def status(root):
         j,_,_,_,_,i,scratch=load(root)
         return report(j,i,scratch)
 
-def run(root,direction,*,fault=no_fault):
+def run(root,direction,*,fault=no_fault,expected_archives=None):
     """Reconcile a durable intent and progress one adjacent prefix at a time."""
     require(direction in ("finish","rollback"),"Unknown rehearsal direction")
     root=validate_root(root)
     with preview.exclusive_file_lock(root/".lock"):
         j,source,target,steps,states,i,_=load(root)
+        if expected_archives is not None:
+            require(expected_archives==(j["device_mac"],j["source_sha256"],j["target_sha256"]),
+                    "Rehearsal archive identity changed after preflight")
         check_stage(root,clear=True)
         if j["phase"]=="intent":
             j=journal_write(root,j,"stable",i,None,fault)
