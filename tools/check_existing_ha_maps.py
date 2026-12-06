@@ -173,24 +173,97 @@ def qualify(config,transport,work,output,label,off_dock=False):
     print("PASS: capture and catalog verification. No robot map or service writes.",flush=True)
     return 0
 
+def inspect_normal(config,transport,work,archive):
+    from collections import Counter
+    from tools import native_service_preflight as service
+    from tools import native_transfer_plan as transfer
+
+    preview=transport.preview
+    preview.private_directory(archive.parent)
+    require(archive.is_file() and not archive.is_symlink(),
+            "Use the existing private native archive")
+    old=work/"existing";old.mkdir()
+    review=config["load_modules"](old)
+    ssh=config["ssh_transport"](review).command
+    mac=preview.normalize_mac(config["MAC"])
+    ref=service.reference(archive,mac)
+    check=make_ha_check(config,transport)
+    check()
+    first=service.read_probe(ssh,ref)
+    start=time.monotonic()
+    time.sleep(service.SAMPLE_GAP)
+    second=service.read_probe(ssh,ref)
+    gap=time.monotonic()-start
+    check()
+    def summary(probe):
+        counts=Counter(p["name"] for p in probe["processes"])
+        return {
+            "autostart_enabled":probe["autostart_enabled"],
+            "process_counts":{name:counts[name] for name in service.WATCHED},
+            "expected_exactly_one":list(service.NORMAL_REQUIRED),
+            "missing_required":[n for n in service.NORMAL_REQUIRED if counts[n]==0],
+            "duplicate_required":[n for n in service.NORMAL_REQUIRED if counts[n]>1],
+            "upgrade_running":counts["upgrade"]>0,
+            "map_bytes_match":all(probe["files"][k]==v for k,v in ref["map_files"].items()),
+            "manager_fingerprint_matches":probe["files"][service.MANAGER]==service.MANAGER_REFERENCE,
+        }
+    print(json.dumps({
+        "first":summary(first),"second":summary(second),
+        "same_boot":first["boot_id"]==second["boot_id"],
+        "same_processes":first["processes"]==second["processes"],
+        "same_file_fingerprints":first["files"]==second["files"],
+        "sample_gap_seconds":round(gap,2)
+    },indent=2),flush=True)
+    try:
+        service.verify_probe(first,ref,"normal")
+        service.verify_probe(second,ref,"normal")
+        require(first==second and service.SAMPLE_GAP<=gap<=120,
+                "Service observations changed or interval invalid")
+        report={"format":service.FORMAT,"device_mac":mac,
+                "archive_sha256":ref["archive_sha256"],"map_id":ref["map_id"],
+                "mode":"normal","observed_at":datetime.now(timezone.utc).isoformat(),
+                "transition":"initial_normal","sample_gap_seconds":round(gap,6),
+                "probe":first,"known_processes_absent":False,**service.FLAGS}
+        service.verify_report(report,ref)
+    except ValueError as err:
+        print("NORMAL PREFLIGHT REFUSED:",str(err),flush=True)
+        print("Existing archive unchanged. No map or service writes.",flush=True)
+        return 2
+    stamp=datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    dest=archive.parent/(archive.stem+"-service-normal-"+stamp+".json")
+    transfer.write_report(dest,report)
+    print("PASS: verified normal service observation:",dest,flush=True)
+    return 0
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--capture-config",required=True,type=Path)
-    parser.add_argument("--label",required=True)
-    parser.add_argument("--confirm-floor",required=True)
+    parser.add_argument("--label")
+    parser.add_argument("--confirm-floor")
+    parser.add_argument("--inspect-normal",type=Path,
+                        help="Read-only diagnostics against an existing capture")
     parser.add_argument("--stationary-off-dock",action="store_true")
     parser.add_argument("--output-dir",type=Path,default=Path("/config/viomi-public-qualification"))
     args=parser.parse_args()
-    require(args.label==args.confirm_floor,"Confirm the actual physical floor label")
+    if args.inspect_normal:
+        require(args.label is None and args.confirm_floor is None and not args.stationary_off_dock,
+                "Do not combine normal diagnostics with floor capture flags")
+    else:
+        require(args.label is not None and args.label==args.confirm_floor,"Confirm the actual physical floor label")
     require(args.capture_config.is_file() and not args.capture_config.is_symlink(),
             "Existing trusted capture configuration not found")
-    require(args.output_dir.parent.is_dir() and not args.output_dir.parent.is_symlink(),
-            "Expected private qualification output parent")
+    if not args.inspect_normal:
+        args.output_dir=args.output_dir.absolute()
+        require(args.output_dir.parent.is_dir(),"Expected private qualification output parent")
+        require(not args.output_dir.is_symlink(),"Qualification directory must not be a symlink")
+        args.output_dir=args.output_dir.parent.resolve(strict=True)/args.output_dir.name
     with tempfile.TemporaryDirectory(prefix="viomi-rc21-maps-") as directory:
         root=Path(directory)
         release=root/"release";release.mkdir()
         transport=load_release(release)
         config=runpy.run_path(str(args.capture_config),run_name="viomi_existing_config")
+        if args.inspect_normal:
+            return inspect_normal(config,transport,root,args.inspect_normal)
         return qualify(config,transport,root,args.output_dir,args.label,args.stationary_off_dock)
 
 if __name__=="__main__":

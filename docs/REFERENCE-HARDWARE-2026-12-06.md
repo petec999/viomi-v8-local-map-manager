@@ -15,3 +15,15 @@ Scope: stock V8 reference unit, firmware 3.5.3_0017, existing owner SSH setup an
 The next gate is a fresh, complete source capture and a second distinct native floor archive. The existing household integration does not expose the portable component's sampled_at/device_mac attributes. The optional existing-installation adapter uses fresh HA last_reported checks and the already established, independently checked SSH endpoint. It stores a separate private qualification catalog and never writes to the robot. Do not start a mapping run or reset an existing map just to satisfy the qualification.
 
 The new adapter is an unexecuted hardware-check candidate, separate from the rc.21 packaged allowlist. It must not be presented as a qualified restoration procedure.
+
+## Native source capture
+
+Subsequent owner-provided terminal output confirmed three fresh docked reports,
+two matching native reads, a five-file structurally consistent capture and
+successful insertion of the first named slot in the isolated portable catalog.
+The normal-service preflight then refused the observed process layout. That
+refusal did not invalidate the completed capture or change the device. The
+precise process-count discrepancy is pending read-only investigation. No raw
+maps, floor geometry, identifiers, private paths or terminal images are published.
+A diagnostic-only adapter can now compare two observations against the saved
+archive and report the known process counts without relaxing the reference guard.
