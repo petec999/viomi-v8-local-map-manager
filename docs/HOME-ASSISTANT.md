@@ -1,6 +1,6 @@
 # Home Assistant deployment: portable candidate
 
-**Current public candidate:** 0.1.0-rc.5. Target: stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. This candidate contains an actual HA custom component, a local native-map diagnostic collector, the owner SSH setup guide and the original offline tools. The public component is adapted from the working household implementation, but it has not yet been installed and exercised on a second physical V8.
+**Current public candidate:** 0.1.0-rc.6. Target: stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. This candidate contains an actual HA custom component, a local native-map diagnostic collector, reconstructed MRPT inspector and raw-grid preview, the owner SSH setup guide and the original offline tools. The public component is adapted from the working household implementation, but it has not yet been installed and exercised on a second physical V8.
 
 ## What is included
 
@@ -10,7 +10,7 @@
 | Telemetry | Battery, cleaning time/area, status/error codes, accessories, consumables, firmware and fresh active position |
 | Dedicated SSH | Owner-configured stock Dropbear, strict host verification and separate key |
 | Native map collector | Two matching read-only captures, private ZIP, SHA-256 manifest |
-| Map images | Offline PNG/SVG tools for exported visualization maps; no live image provider shipped |
+| Map images | Offline PNG/SVG tools for exported visualization maps; diagnostic raw native-grid PNG; no calibrated live image provider shipped |
 | Interactive rooms, wall writes, floor switching | Not included; awaiting portable implementation and hardware qualification |
 
 MiIO and SSH are complementary. Normal vacuum telemetry/control does not require SSH; SSH enables read-only native map collection. A compatible separate map-image provider will be needed for future interactive map control. Never infer that a cloud image matches the current native map solely because the image is available.
@@ -75,7 +75,20 @@ Replace the example address, MAC, entity and paths. Use a new ZIP filename and a
 
 The collector checks the fresh HA state before, between and after captures, verifies the SSH server key and Wi-Fi MAC, uses bounded read-only shell code, rejects symlinks/nonregular files, compares the boot ID and byte content from two independent captures, and stores the allowlisted native files with SHA-256 hashes. It saves no credentials or device firmware. The ZIP is private and is not overwritten.
 
-**Important:** this portable collector captures the tested stock file set, not every possible navigation dependency. It does not decode MRPT structures, identify physical localization or prove restorable map contents. Its manifest explicitly sets structure_verified=false and restore_verified=false. The file format is distinct from the household research archive; never feed it into the old floor restore controller. The next public stage is portable native structural validation and visualization.
+**Important:** this portable collector captures the tested stock file set, not every possible navigation dependency. It does not decode MRPT structures, identify physical localization or prove restorable map contents. Its manifest explicitly sets structure_verified=false and restore_verified=false. The file format is distinct from the household research archive; never feed it into the old floor restore controller. A separate offline inspector now performs the reconstructed structural checks below; the original capture manifest is intentionally not rewritten.
+
+## 4b. Inspect the captured native archive (offline)
+
+```sh
+python3 tools/native_mrpt.py --self-test
+python3 tools/native_inspect.py /config/viomi-private/ground-native.zip
+python3 tools/native_inspect.py /config/viomi-private/ground-native.zip \
+    --preview /config/viomi-private/ground-raw.png
+```
+
+No SSH or HA connection is needed. The inspector verifies the capture manifest, hashes, member types and sizes; decodes the reconstructed list/plan/scheme/grid objects; requires exactly one nonzero active map ID and matching scheme filename; compares the scheme and finished SLAM grid bytes and coordinate fields. An inconsistent set returns a nonzero exit status and does not create a preview. Files whose grammar is not established (notably resume_data.info) remain explicitly opaque. The report never asserts a complete backup or verified restore.
+
+The PNG represents unsigned serialized 8-bit values in storage row order, not calibrated wall/free-space probabilities, physical orientation or room boundaries. It is the first local native-grid diagnostic, not yet a substitute for the live map image in HA. Keep the ZIP and PNG in a private directory; do not attach them to public issues. Only synthetic tests have qualified this portable version so far.
 
 ## 5. Device-side code and future transactions
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0-rc.6 — native map inspection
+
+- Extract the reconstructed MRPT list, plan, scheme and v5 occupancy-grid inspector from the project's earlier evidence bundle; preserve provenance and apply bounded object/file limits.
+- Validate the portable native-capture ZIP manifest, hashes and exact single-map catalog/scheme/finished-grid consistency. Render a private diagnostic PNG of raw serialized cell values; no calibrated navigation claims or restore path.
+- Add synthetic grammar, archive-integrity, inconsistency, object-limit and PNG tests.
+- Correct the rc.5 HA runtime smoke check: HA 2026.12 exposes class-level entity attributes as descriptors; test the supported features through a real entity instance instead. The earlier runtime check failed, although config flow and mock polling passed. Re-run the full CI matrix.
+- No deployment to household HA or robot; independent physical verification remains pending.
+
 ## 0.1.0-rc.5 — portable HA and native capture
 
 - Extract the reference MiIO integration into a standalone `viomi_v8_local` component with its own config flow, basic vacuum controls, diagnostics and translations; preserve MIT attribution.

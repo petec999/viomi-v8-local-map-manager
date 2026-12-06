@@ -2,9 +2,9 @@
 
 [![Offline checks](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml/badge.svg)](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml)
 
-**Release candidate: 0.1.0-rc.5 (portable HA component and read-only native collector).** Licensed under [Apache-2.0](LICENSE); see [third-party attribution](NOTICE.md). No stable hardware-control release is asserted.
+**Release candidate: 0.1.0-rc.6 (portable HA and offline native map inspection).** Licensed under [Apache-2.0](LICENSE); see [third-party attribution](NOTICE.md). No stable hardware-control release is asserted.
 
-Connect the stock Viomi V8 to Home Assistant over local MiIO, monitor its telemetry and basic controls, and collect diagnostic native-map files over owner-authorized SSH. Offline tools also inspect visualization archives, generate PNG/SVG previews and audit restriction records. Native restoration and interactive map controls are not yet shipped.
+Connect the stock Viomi V8 to Home Assistant over local MiIO, monitor its telemetry and basic controls, and collect diagnostic native-map files over owner-authorized SSH and inspect their reconstructed MRPT structures entirely offline. Offline tools also inspect visualization archives, generate PNG/SVG previews and audit restriction records. Native restoration and interactive map controls are not yet shipped.
 
 ## Features
 
@@ -21,6 +21,19 @@ Connect the stock Viomi V8 to Home Assistant over local MiIO, monitor its teleme
 ## Getting started with native access (optional)
 
 [**USB ADB → SSH setup for Viomi V8 (Windows / stock firmware)**](docs/ADB-SSH.md) — a consolidated guide and [guarded interactive setup script](tools/prepare-ssh.sh) covering the brief ADB window, maintenance boot, the stock boot-time password overwrite, persistent password setup and optional dedicated key authentication. The manual fix and reboot marker were documented on the reference unit, and the owner confirmed password persistence after reboot. The new wrapper has offline tests; independent physical reproduction remains pending. SSH is not required for the offline tools below.
+
+## Inspect native map snapshots
+
+The new [native inspector](tools/native_inspect.py) validates the exact diagnostic ZIP manifest and hashes, decodes the reconstructed stock 0017 MRPT map list, scheme and finished grid, and compares their geometry. It can write a private grayscale PNG of the serialized cell bytes without Xiaomi Cloud. The raw preview is not calibrated for navigation and makes no occupancy-probability or room-boundary claim. Native restore, live rendering and physical localization remain unqualified.
+
+```sh
+python3 tools/native_mrpt.py --self-test
+python3 tools/native_inspect.py /path/to/private/ground-native.zip
+# The destination directory must exist and have private permissions (0700).
+python3 tools/native_inspect.py /path/to/private/ground-native.zip --preview /path/to/private/raw-grid.png
+```
+
+See the [HA deployment guide](docs/HOME-ASSISTANT.md) for capture and inspection prerequisites. Never treat a successful grammar check as proof of a complete restorable map.
 
 ## Offline toolkit quick start
 
@@ -42,7 +55,7 @@ Normal inspection may return partial results with explicit warnings. Strict mode
 
 Research hardware: Viomi V8, firmware 3.5.3_0017. Compatibility with other variants and all firmware revisions has not been established. The test corpus is synthetic; it checks malformed inputs, orientations, masks, SVG escaping, output conflicts, inferred boundaries and restriction records. Public test fixtures do not contain real floor plans.
 
-Original source CI: [run 47632080088](https://github.com/petec999/home-iot-telemetry/actions/runs/47632080088), source commit `87105afa3d27cd201eca1d27fb8f76a9ec106293`: both Python versions passed compilation, two parser self-tests and 15 unittest cases. No hardware commands were issued by CI. The original source candidate also passed [packaging and extracted-archive tests](https://github.com/petec999/home-iot-telemetry/actions/runs/47632399385). Standalone CI repeats these checks and adds synthetic native-capture/telemetry fixtures and a separate HA runtime import/poll smoke test. See Actions for actual outcomes.
+Original source CI: [run 47632080088](https://github.com/petec999/home-iot-telemetry/actions/runs/47632080088), source commit `87105afa3d27cd201eca1d27fb8f76a9ec106293`: both Python versions passed compilation, two parser self-tests and 15 unittest cases. No hardware commands were issued by CI. The original source candidate also passed [packaging and extracted-archive tests](https://github.com/petec999/home-iot-telemetry/actions/runs/47632399385). Standalone CI repeats these checks and adds synthetic native-capture/telemetry/MRPT fixtures and a separate HA runtime import/poll smoke test. See Actions for actual outcomes.
 
 ## What this release candidate does NOT do
 
@@ -50,7 +63,7 @@ Original source CI: [run 47632080088](https://github.com/petec999/home-iot-telem
 - Restore native SLAM data, switch between floors, edit firmware or enforce virtual walls.
 - Verify that an archived visualization map matches the current physical or navigation map.
 
-The broader project's same-map native replay on stock firmware has separate hardware evidence; it does not establish two-floor restoration. The public component and collector are release candidates; the interactive HA card, native structural validation/visualization and safe distinct-floor restore require further development.
+The broader project's same-map native replay on stock firmware has separate hardware evidence; it does not establish two-floor restoration. The public component and collector are release candidates; the interactive HA card, calibrated native visualization and safe distinct-floor restore require further development. The reconstructed structural inspector has offline tests; independent physical reproduction remains pending.
 
 ## Development and privacy
 
@@ -62,7 +75,7 @@ The [candidate manifest](candidate-manifest.json) pins every included source fil
 
 ```sh
 python3 build_candidate.py --self-test
-python3 build_candidate.py --output /tmp/viomi-0.1.0-rc.5.zip
+python3 build_candidate.py --output /tmp/viomi-0.1.0-rc.6.zip
 ```
 
 The archive is deterministic and contains only explicitly allowlisted files. Existing output files are not overwritten. The project license and upstream notices are included in the archive. This is a candidate for review, not a stable release.

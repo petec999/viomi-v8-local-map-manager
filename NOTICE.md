@@ -45,7 +45,14 @@ and polling fixes, fresh position validation and portable packaging. The
 HA component depends on Home Assistant and python-miio/construct; those
 packages are not vendored. The native collector is a new bounded read-only
 implementation based on the verified stock map file inventory; the legacy
-bundled decoder and write controller are not shipped. Additional bundled
+write controller is not shipped. The portable native_mrpt.py inspector is
+extracted from inspect-viomi-native-snapshot.py in the project's historical
+v0.16 evidence bundle (viomi-native-ssh-capture.py, Git blob
+1f722d06c80cb10ef02de229c5a31c65f80e93ea at the same household checkpoint).
+The parser grammar was reconstructed from stock 0017 serialization routines;
+MRPT framing and CPose2D encoding follow the upstream MRPT 1.5.7 format.
+This package includes no vendor binary or MRPT library source. Modifications
+add bounded object counts, a standalone ZIP inspector and raw-grid preview. Additional bundled
 third-party material requires provenance/license review. Trademarks belong to their
 respective owners; this is an independent project, not vendor support.
 

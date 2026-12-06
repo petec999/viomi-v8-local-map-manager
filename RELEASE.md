@@ -11,8 +11,8 @@ The production HA remains pinned to known source revisions. Do not merge develop
 
 ## Promotion gates
 
-1. **Offline toolkit 0.1.0-rc.5:** builds on the standalone rc.2 synthetic CI; adds the consolidated owner setup guide and offline tests of the exact startup-line patch. Apache-2.0 project license and upstream Apache/MIT texts are included; the exact historical parser reference revision was not recorded. Before calling it stable, record independent smoke tests on redacted/consented real exports, verify the new packaged files and CI, and review any additional third-party material before inclusion.
-2. **Portable HA integration:** a distinct-domain candidate now exists with config flow, basic standard vacuum controls and telemetry. A read-only native diagnostic collector uses owner-authorized SSH and current HA state. Complete real HA installation/upgrade/rollback and supervised control/capture qualification before promoting to stable. The interactive card, live map image provider, native structural decoder and restore controller are not shipped.
+1. **Offline toolkit 0.1.0-rc.6:** builds on the standalone rc.2 synthetic CI; adds the consolidated owner setup guide and offline tests of the exact startup-line patch. Apache-2.0 project license and upstream Apache/MIT texts are included; the exact historical parser reference revision was not recorded. Before calling it stable, record independent smoke tests on redacted/consented real exports, verify the new packaged files and CI, and review any additional third-party material before inclusion.
+2. **Portable HA integration:** a distinct-domain candidate now exists with config flow, basic standard vacuum controls and telemetry. A read-only native diagnostic collector uses owner-authorized SSH and current HA state. Complete real HA installation/upgrade/rollback and supervised control/capture qualification before promoting to stable. The reconstructed native structural decoder is now shipped with a raw-grid diagnostic preview and synthetic tests. The interactive card, live/calibrated map image provider and restore controller are not shipped.
 3. **Map management:** native backup, same-map replay, independent floor archives, fresh map/image identity, controlled relocation and navigation, restriction enforcement and interruption recovery. Native multi-floor is experimental until these gates pass. Do not advertise it as supported.
 4. **Publishing:** immutable source commit, manifest, changelog, support matrix, reproducible tests, documented limitations and privacy review. Release artifacts include only the portable allowlist, not the household branch or firmware.
 
@@ -22,7 +22,11 @@ The optional [USB ADB / SSH guide](docs/ADB-SSH.md) records the identified boot-
 
 ## Home Assistant architecture
 
-See [the HA deployment guide](docs/HOME-ASSISTANT.md) for the reference sequence, the two complementary local connections, the location of persistent and temporary code, and the remaining portability gates. The portable component and read-only collector are included; no household-specific installer or state-changing map controller is promoted.
+See [the HA deployment guide](docs/HOME-ASSISTANT.md) for the reference sequence, the two complementary local connections, the location of persistent and temporary code, and the remaining portability gates. The portable component, read-only collector and offline native inspector are included; no household-specific installer or state-changing map controller is promoted.
+
+## Native snapshot inspection gate
+
+The inspector validates capture ZIP contents/hashes, consumes the reconstructed stock 0017 list/scheme/grid grammar, requires the single active map ID to match its scheme filename, and compares the scheme and finished grid. The raw PNG uses serialized unsigned bytes in storage row order; it is deliberately not a calibrated navigation image. Opaque native files (including resume_data.info) and completeness/physical localization remain unqualified. Test independently on private real captures before any map control or restore promotion.
 
 ## Evidence classes
 
