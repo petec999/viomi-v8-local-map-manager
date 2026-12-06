@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Viomi format reference: Piotr Machowski / halfbakery; see NOTICE.md and licenses/.
+# Modified restriction audit: bounded records and preservation of unknown metadata.
 """Read only the restricted-area section of an exported Viomi V8 cloud map.
 Absent section is NOT interpreted as zero walls. Opaque record fields are retained.
 No network, no device writes, no restoration claims.

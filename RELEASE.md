@@ -7,14 +7,18 @@ Two separate tracks are maintained:
 | Household/development | home-iot-telemetry / viomi/stabilization | Existing HA, native map experiments, dashboard and individual migrations |
 | Standalone release candidates | viomi-v8-local-map-manager / main | Portable, documented and separately validated modules only |
 
-The production HA remains pinned to known source revisions. Do not merge development code into a release candidate wholesale or use a public candidate to overwrite a working home installation. The standalone repository has independent history. Only reviewed portable files are imported; household state and experimental installers stay outside it. Repository visibility is not a license grant.
+The production HA remains pinned to known source revisions. Do not merge development code into a release candidate wholesale or use a public candidate to overwrite a working home installation. The standalone repository has independent history. Only reviewed portable files are imported; household state and experimental installers stay outside it. The standalone project uses Apache-2.0 for its own contributions; upstream notices remain applicable. Repository visibility alone does not grant rights.
 
 ## Promotion gates
 
-1. **Offline toolkit 0.1.0-rc.1:** synthetic CI passed. Before calling it stable, record independent smoke tests on redacted/consented real exports, confirm distribution/license notices, and verify exact packaged files.
+1. **Offline toolkit 0.1.0-rc.2:** builds on the passed standalone rc.1 synthetic CI. Apache-2.0 project license and upstream Apache/MIT texts are included; the exact historical parser reference revision was not recorded. Before calling it stable, record independent smoke tests on redacted/consented real exports, verify the new packaged files and CI, and review any additional third-party material before inclusion.
 2. **Portable HA integration:** separate module; remove household-specific assumptions, preserve upstream licenses, consolidate runtime sources instead of chaining legacy installers, use configuration flow and per-device identity, test upgrades and rollback on a clean HA instance. Do not expose unsupported actions. Start with read-only telemetry; standard vacuum commands and the interactive card qualify separately.
 3. **Map management:** native backup, same-map replay, independent floor archives, fresh map/image identity, controlled relocation and navigation, restriction enforcement and interruption recovery. Native multi-floor is experimental until these gates pass. Do not advertise it as supported.
 4. **Publishing:** immutable source commit, manifest, changelog, support matrix, reproducible tests, documented limitations and privacy review. Release artifacts include only the portable allowlist, not the household branch or firmware.
+
+## Native access documentation
+
+The optional [USB ADB / SSH guide](docs/ADB-SSH.md) describes the reference stock firmware and a conditional password setup. The persistent RSA-key route was verified, password-only persistence was not. No automated device writes are part of the offline toolkit; do not promote the guide to universally supported firmware setup without independent reproduction.
 
 ## Evidence classes
 

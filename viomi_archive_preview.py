@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
+# Viomi format reference: Piotr Machowski / halfbakery; see NOTICE.md and licenses/.
+# Modified renderer: standalone PNG/SVG and Viomi pixel/coordinate conventions.
 """Offline renderers for the grid and metadata returned by parse_map()."""
 import base64
 import colorsys

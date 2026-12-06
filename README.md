@@ -2,7 +2,7 @@
 
 [![Offline checks](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml/badge.svg)](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml)
 
-**Release candidate: 0.1.0-rc.1 (standalone import, offline toolkit only).** Licensing review is pending; no stable release or redistribution license is asserted.
+**Release candidate: 0.1.0-rc.2 (offline toolkit only).** Licensed under [Apache-2.0](LICENSE); see [third-party attribution](NOTICE.md). No stable hardware-control release is asserted.
 
 Inspect archived Viomi V8 visualization maps, generate standalone PNG/SVG previews and audit virtual wall records without connecting to a vacuum, Home Assistant or Xiaomi Cloud. This is the first portable module of a larger project investigating stock-firmware map management.
 
@@ -13,6 +13,10 @@ Inspect archived Viomi V8 visualization maps, generate standalone PNG/SVG previe
 - Restriction-record inspection: absent section is not the same as an explicitly empty list; duplicates and unknown metadata are retained.
 - Strict mode rejects partial layouts, unknown flags and inferred section boundaries.
 - No third-party Python runtime dependencies. No embedded household addresses, credentials or private maps. No device commands.
+
+## Getting started with native access (optional)
+
+[**USB ADB → SSH setup for Viomi V8 (Windows / stock firmware)**](docs/ADB-SSH.md) — a manual guide covering the short ADB boot window, maintenance boot, configuring a user-chosen Dropbear password, and dedicated key authentication for HA. The persistent key route was verified on the reference unit; password-only login after reboot was not. SSH is not required for the offline tools below.
 
 ## Quick start
 
@@ -46,7 +50,7 @@ The broader project's same-map native replay on stock firmware has separate hard
 
 ## Development and privacy
 
-This standalone repository contains the portable deliverable only. It was extracted from the [tested source checkpoint](https://github.com/petec999/home-iot-telemetry/tree/f3d868f0ef4e08bebdd391f9c6521209dbab124d/home_assistant/viomi/public). No household history, live map archives, SSH configuration or experimental device-control installers are imported. The home deployment continues independently. Report errors with synthetic/redacted fixtures, Python version, firmware version and minimal steps. Never attach credentials, tokens, SSH keys, actual home geometry or private screenshots. See [release policy](RELEASE.md), [credits and licensing review](NOTICE.md) and [changelog](CHANGELOG.md).
+This standalone repository contains the portable deliverable only. It was extracted from the [tested source checkpoint](https://github.com/petec999/home-iot-telemetry/tree/f3d868f0ef4e08bebdd391f9c6521209dbab124d/home_assistant/viomi/public). No household history, live map archives, SSH configuration or experimental device-control installers are imported. The home deployment continues independently. Report errors with synthetic/redacted fixtures, Python version, firmware version and minimal steps. Never attach credentials, tokens, SSH keys, actual home geometry or private screenshots. See [release policy](RELEASE.md), [credits and license notices](NOTICE.md) and [changelog](CHANGELOG.md).
 
 ## Internal packaging
 
@@ -54,7 +58,7 @@ The [candidate manifest](candidate-manifest.json) pins every included source fil
 
 ```sh
 python3 build_candidate.py --self-test
-python3 build_candidate.py --output /tmp/viomi-offline-0.1.0-rc.1.zip
+python3 build_candidate.py --output /tmp/viomi-offline-0.1.0-rc.2.zip
 ```
 
-The archive is deterministic and contains only explicitly allowlisted files. Existing output files are not overwritten. Do not redistribute before completing the licensing review.
+The archive is deterministic and contains only explicitly allowlisted files. Existing output files are not overwritten. The project license and upstream notices are included in the archive. This is a candidate for review, not a stable release.

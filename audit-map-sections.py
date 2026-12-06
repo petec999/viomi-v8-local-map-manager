@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Viomi format reference: Piotr Machowski / halfbakery; see NOTICE.md and licenses/.
+# Modified format audit: bounded independent decoding, inferred sections and strict mode.
 """Offline Viomi section audit, based on PiotrMachowski's Viomi parser.
 Unknown section boundaries are inferred from the repeated map ID, not decoded.
 Reads local archives only. Optionally writes separate PNG and SVG previews.
