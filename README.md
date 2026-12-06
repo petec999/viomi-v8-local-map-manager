@@ -2,7 +2,7 @@
 
 [![Offline checks](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml/badge.svg)](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml)
 
-**Release candidate: 0.1.0-rc.2 (offline toolkit only).** Licensed under [Apache-2.0](LICENSE); see [third-party attribution](NOTICE.md). No stable hardware-control release is asserted.
+**Release candidate: 0.1.0-rc.3 (offline toolkit and owner setup guide).** Licensed under [Apache-2.0](LICENSE); see [third-party attribution](NOTICE.md). No stable hardware-control release is asserted.
 
 Inspect archived Viomi V8 visualization maps, generate standalone PNG/SVG previews and audit virtual wall records without connecting to a vacuum, Home Assistant or Xiaomi Cloud. This is the first portable module of a larger project investigating stock-firmware map management.
 
@@ -12,11 +12,11 @@ Inspect archived Viomi V8 visualization maps, generate standalone PNG/SVG previe
 - PNG and self-contained SVG floor previews, room labels, virtual walls and cleaning areas where coordinates can be interpreted.
 - Restriction-record inspection: absent section is not the same as an explicitly empty list; duplicates and unknown metadata are retained.
 - Strict mode rejects partial layouts, unknown flags and inferred section boundaries.
-- No third-party Python runtime dependencies. No embedded household addresses, credentials or private maps. No device commands.
+- No third-party Python runtime dependencies. No embedded household addresses, credentials or private maps. The offline parsers do not issue device commands. The separate optional owner setup script does modify authentication and startup configuration when explicitly invoked on the authorized device.
 
 ## Getting started with native access (optional)
 
-[**USB ADB → SSH setup for Viomi V8 (Windows / stock firmware)**](docs/ADB-SSH.md) — a manual guide covering the short ADB boot window, maintenance boot, configuring a user-chosen Dropbear password, and dedicated key authentication for HA. The persistent key route was verified on the reference unit; password-only login after reboot was not. SSH is not required for the offline tools below.
+[**USB ADB → SSH setup for Viomi V8 (Windows / stock firmware)**](docs/ADB-SSH.md) — a consolidated guide and [guarded interactive setup script](tools/prepare-ssh.sh) covering the brief ADB window, maintenance boot, the stock boot-time password overwrite, persistent password setup and optional dedicated key authentication. The manual fix and reboot marker were documented on the reference unit, and the owner confirmed password persistence after reboot. The new wrapper has offline tests; independent physical reproduction remains pending. SSH is not required for the offline tools below.
 
 ## Quick start
 
@@ -58,7 +58,7 @@ The [candidate manifest](candidate-manifest.json) pins every included source fil
 
 ```sh
 python3 build_candidate.py --self-test
-python3 build_candidate.py --output /tmp/viomi-offline-0.1.0-rc.2.zip
+python3 build_candidate.py --output /tmp/viomi-offline-0.1.0-rc.3.zip
 ```
 
 The archive is deterministic and contains only explicitly allowlisted files. Existing output files are not overwritten. The project license and upstream notices are included in the archive. This is a candidate for review, not a stable release.

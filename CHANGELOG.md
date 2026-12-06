@@ -1,10 +1,19 @@
 # Changelog
 
+## 0.1.0-rc.3 — 2026-12-06
+
+- Recover the successful 3.5.3_0017 password-persistence procedure from the previous maintenance session; the boot helper in /etc/rc.local was the password overwrite cause. The owner confirms password login after normal reboot.
+- Consolidate the procedure into an explicit, interactive owner-only ADB setup script with read-only preflight, private backups, exact-line checks, all three Dropbear UCI options, normal startup restoration and a final marker. No automatic reboot or token extraction.
+- Replace earlier incomplete password instructions; separate the observed manual result from the new wrapper's offline tests and require independent physical reproduction.
+- Add shell syntax/fixture checks to CI and pin the new guide and script in the package manifest.
+- No changes to parser logic, home HA or the live robot.
+
+
 ## 0.1.0-rc.2 — 2026-12-06
 
 - Adopt Apache-2.0 for project contributions and retain the original upstream Apache-2.0 and MIT license texts, copyright notices and references.
 - Document USB ADB discovery and maintenance boot, optional password setup, dedicated SSH-key authorization, normal startup restoration and safe troubleshooting for the reference Viomi V8 firmware.
-- Explicitly distinguish failed password persistence from confirmed post-reboot key access; no universal device compatibility is claimed.
+- The rc.2 guide recorded the earlier failed password-only attempt; this incomplete account is superseded by rc.3, which documents the subsequent repair and owner-confirmed result.
 - Include the guide and license texts in the exact-file candidate manifest and reproducible archive.
 - No changes to parser logic, device state, HA installation or firmware. Re-run the standalone CI on this candidate.
 

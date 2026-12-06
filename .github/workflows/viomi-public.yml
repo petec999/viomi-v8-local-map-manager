@@ -26,6 +26,8 @@ jobs:
       - name: Compile and run tests
         run: |
           python -m compileall -q .
+          sh -n tools/prepare-ssh.sh
+          sh tools/prepare-ssh.sh --self-test
           python audit-map-sections.py --self-test
           python audit-wall-readback.py --self-test
           python -m unittest discover -s tests -v
@@ -37,4 +39,6 @@ jobs:
           python build_candidate.py --output "$work/candidate.zip"
           python -m zipfile -e "$work/candidate.zip" "$work/unpacked"
           cd "$work/unpacked"
+          sh -n tools/prepare-ssh.sh
+          sh tools/prepare-ssh.sh --self-test
           python -m unittest discover -s tests -v

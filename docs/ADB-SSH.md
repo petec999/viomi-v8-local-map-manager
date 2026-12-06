@@ -1,33 +1,32 @@
-# Viomi V8: USB ADB → SSH (stock firmware)
+# Viomi V8: USB ADB → persistent SSH
 
-**Audience:** owners servicing their own robot. **Test unit:** Viomi V8, firmware `3.5.3_0017`; Windows PowerShell with Android SDK Platform-Tools 35.0.2. Other firmware, USB drivers, boards and password behavior may differ. This is a manual research/setup guide, not a supported automatic rooting installer.
+**Reference device:** Viomi V8, stock firmware 3.5.3_0017. Windows, Android SDK Platform-Tools 35.0.2. The offline map toolkit does not require these modifications. This guide is for an owner with authorized physical root ADB access to their own robot, not for accessing other devices.
 
-SSH is useful for future native-map diagnostics and backup work. The current offline toolkit does **not** require ADB, SSH, root access or any device modification.
+## Evidence and compatibility
 
-## What was observed
-
-| Check | Evidence on the reference unit (2026-12-05) |
+| Step | Reference-device result, 2026-12-05 |
 | --- | --- |
-| USB ADB during normal boot | Brief device window; legacy shell returned root UID 0 |
-| Stable ADB maintenance session | Disabling robotManager autostart, then rebooting, was confirmed |
-| Built-in SSH server | Dropbear, OpenWrt-style configuration and init script observed |
-| Password-only authentication after returning to normal boot | **Not confirmed; failed after restart on the test unit** |
-| RSA public key in /etc/dropbear/authorized_keys | SSH access from HA and access after reboot confirmed |
-| Full native map replay | Same-map byte-level replay only; different-floor restoration not established |
+| USB enumeration | Android ADB Interface / WinUSB, VID:PID 18D1:D002, roughly 1–3 s boot window |
+| Legacy ADB shell | Root UID 0 with shell -x -tt |
+| Maintenance boot | robotManager autostart temporarily disabled; ADB stable after reboot |
+| Password reset cause | /etc/rc.local invoked miio_device_key_check at boot, which set the root password again |
+| Final repair | Exact boot invocation commented out; passwd; three Dropbear UCI options enabled; robotManager restored; VIOMI_SSH_OK observed |
+| Password after normal reboot | Successful, as subsequently confirmed by the owner |
+| Dedicated RSA key | Also verified across reboot |
 
-The password setup below uses the observed Dropbear configuration layout and standard UCI operations. Do not treat it as a tested persistent password solution on every V8. The verified persistent route on the reference unit was key authentication.
+This is a consolidated reproduction of the successful manual procedure, not proof that the new wrapper has been run on a second physical unit. The reference firmware layout must match exactly. The original password-only SSH terminal output after reboot is not preserved in the available record; the final password result is owner-confirmed. Different firmware and hardware revisions are unqualified.
 
-## Before you begin
+## 0. Preparation
 
-- Use the procedure only on a device you own or have explicit authority to administer. Stop if ADB reports unauthorized; do not bypass an authorization prompt, guess credentials, flash firmware or install a different image.
-- Stop cleaning and keep the robot stationary on a flat surface away from stairs. Have sufficient battery charge and a way to regain physical USB access. Do not operate the robot with its normal control services disabled.
-- Use the robot's actual USB service/data connection and a known-good data cable, not a charging-only lead. This guide does not establish a universal disassembly or USB pinout. Do not open a powered unit or connect unknown internal pins; consult the appropriate hardware/service documentation.
-- Preserve existing maps, configuration and a recovery route before modifying startup or authentication. Store backups outside this repository, privately. Do not use factory reset or button combinations to obtain ADB; these may erase Wi-Fi settings or maps.
-- Keep SSH restricted to an isolated local network. Never forward port 22 to the Internet, enable remote exposure or use a shared/default root password. Changing root access may affect vendor support and security.
+- Back up maps and configuration privately. Keep physical USB recovery available, sufficient battery charge and the robot stationary on a flat surface away from stairs.
+- Use only a known USB data/service connection appropriate to your hardware, and do not open a powered unit or connect unknown internal pins. Universal connector/disassembly instructions have not been verified.
+- Keep the robot on a trusted isolated LAN. Never forward SSH ports to the Internet. Use a unique strong password, never a shared/default password. This changes vendor startup/authentication behavior and may affect support or other vendor functions.
+- Download [official Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools) and the [prepare-ssh.sh](../tools/prepare-ssh.sh) script from the same pinned candidate. Save the shell script with LF line endings in the Platform-Tools directory.
+- Do not use factory reset, Wi-Fi reset, FEL/firmware flashing or undocumented button sequences. If ADB reports unauthorized, stop; do not bypass authentication.
 
-## 1. Install ADB on Windows
+## 1. Catch the ADB boot window (Windows)
 
-Download [official Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools) and extract them to a directory. Open PowerShell in that directory.
+Open PowerShell in Platform-Tools:
 
 ```powershell
 .\adb.exe version
@@ -35,115 +34,99 @@ Download [official Android SDK Platform-Tools](https://developer.android.com/too
 .\adb.exe devices -l
 ```
 
-Connect the robot via USB. During a normal power cycle the reference unit briefly enumerated as an Android ADB device. Check Windows Device Manager if nothing appears. Use a trusted compatible USB/ADB driver if one is needed. A bootloader/FEL device is not ADB; do not send flashing commands.
+Connect the data cable to the robot and perform a normal power cycle. Windows should show the ADB interface, not just a bootloader device. The reference unit's ADB connection disappeared cyclically; that did not mean the driver or cable was faulty.
 
-On some units the ADB window lasts only about a second. If there is exactly one connected ADB target, start this read-only check before a normal power cycle:
+Disconnect other Android devices. If you have not captured the actual device serial yet:
 
 ```powershell
 .\adb.exe wait-for-device shell -x -tt id
 ```
 
-Cancel with Ctrl+C if the expected device does not appear. Disconnect other Android devices first. The legacy options were needed on the reference unit; `-x` means the remote exit status cannot be relied on. The important positive result is `uid=0(root)`. If ADB is unauthorized, the result is not root or you are unsure which device is attached, **stop**. There is no password cracking or authentication bypass in this guide.
-
-Once you know the actual ADB serial from `adb devices -l`, set it for the rest of the session:
+If it does not appear, cancel with Ctrl+C and check the cable, driver and normal boot window. Once the actual serial is known from adb devices, target it explicitly:
 
 ```powershell
 $Serial = 'REPLACE_WITH_YOUR_ADB_SERIAL'
 .\adb.exe -s $Serial wait-for-device shell -x -tt id
 ```
 
-Do not copy the serial from another robot.
+Wait before the next normal boot so the command can catch the short window. The confirmed result was uid=0(root) gid=0(root). The legacy -x option means the remote exit code is not reliable. Use actual command output. Stop if the serial or root identity does not match your device.
 
-## 2. Optional maintenance boot when ADB disappears
+## 2. Make ADB stable only if necessary
 
-Skip this section if you can already keep a root ADB shell open. Disabling robotManager is a **state-changing maintenance action**, not a requirement for using the offline toolkit.
-
-On the reference stock firmware the normal robot application was started by `/etc/init.d/robotManager` with an enabled link under `/etc/rc.d/`. During the brief ADB window inspect it first:
+If the root ADB session is already stable, skip disabling the service. In the short boot window inspect the stock service and its enabled startup link:
 
 ```powershell
 .\adb.exe -s $Serial wait-for-device shell -x -tt "id; ls -l /etc/init.d/robotManager /etc/rc.d/S*robotManager"
 ```
 
-Only continue if root UID and the expected service and startup link are present, the robot is stationary, and you have a plan to restore that exact startup state. On the confirmed firmware, the following command succeeded during the next boot window. Begin waiting before the device appears:
+Only if you confirmed root, the expected service and original enabled link, and the robot is stationary, prepare the following command before the next normal boot window:
 
 ```powershell
 .\adb.exe -s $Serial wait-for-device shell -x -tt "/etc/init.d/robotManager disable && sync && echo VIOMI_OK"
 ```
 
-Look for the actual `VIOMI_OK` sentinel. Do not infer success from the local exit code. If necessary wait for the device to disconnect and initiate a fresh normal reboot; do not blindly repeat writes.
+The positive marker is VIOMI_OK. The reference procedure used wait-for-disconnect and a new normal boot to catch a fresh window. Do not repeatedly issue writes without checking their result. After a controlled normal power cycle ADB should remain available. Do not start cleaning while robotManager is disabled. Preserve the recovery path; section 3 restores its original enabled startup state.
 
-After a controlled normal power cycle, confirm ADB remains available and that the robotManager startup link is no longer enabled. If it is not as expected, stop and investigate rather than changing more services.
+## 3. One consolidated password setup
 
-```powershell
-.\adb.exe -s $Serial shell -x -tt
-```
+The critical difference from simply running passwd is that stock rc.local called the vendor password-setting helper on every boot. The recovered procedure disabled **only its exact invocation**, not the entire rc.local file, and enabled all three Dropbear authentication settings.
 
-You are now at the robot's shell. Do not send cleaning, movement, map reset or firmware commands in this mode. Before leaving maintenance you **must** restore robotManager autostart as described in section 5.
-
-## 3. Configure Dropbear for password login
-
-In the authorized root ADB shell, inspect the existing service and settings first:
-
-```sh
-id
-ls -l /etc/init.d/dropbear /etc/config/dropbear
-ls -l /etc/rc.d/S*dropbear
-uci show dropbear
-```
-
-Check that `uci` exists and the expected Dropbear service and config are present. Verify the correct UCI section and port; commands below use the single section `@dropbear[0]`. If multiple instances exist, the section differs, root login is explicitly prohibited, or the firmware uses another layout, stop; this example is not qualified for that configuration.
-
-Save the original configuration privately (do not share its contents). For example, from a separate PowerShell terminal while ADB is stable:
+Run these commands from PowerShell after obtaining stable authorized root ADB:
 
 ```powershell
-New-Item -ItemType Directory -Force "$HOME\viomi-private-backup" | Out-Null
-.\adb.exe -s $Serial pull /etc/config/dropbear "$HOME\viomi-private-backup\dropbear.original"
+.\adb.exe -s $Serial push .\prepare-ssh.sh /tmp/viomi-prepare-ssh.sh
+.\adb.exe -s $Serial shell -x -tt "sh /tmp/viomi-prepare-ssh.sh --check"
 ```
 
-Confirm the backup exists before changing anything. Do not save an original password hash in a shared folder or publish any system credentials.
+Expect Preflight PASS. The script checks the exact startup-hook layout, an existing Dropbear service and enabled startup link, one UCI Dropbear instance, and absence of pending UCI changes. It does not automatically attest the firmware version; you must confirm 3.5.3_0017 and that robotManager was originally enabled. Stop if any check fails.
 
-From the root ADB shell, set a **new unique strong password interactively**. Never put it in a command, script, issue or log. Changing the password can affect vendor service access; only do it if you understand that and have a recovery route.
-
-```sh
-passwd
+```powershell
+.\adb.exe -s $Serial shell -x -tt "sh /tmp/viomi-prepare-ssh.sh --apply"
 ```
 
-Wait for the password-change success message. Then permit password authentication temporarily on the verified Dropbear instance:
+Read the confirmation, type APPLY, and enter a new strong root password interactively when prompted by passwd. Never include a password in a command, script, chat or log.
 
-```sh
-uci set 'dropbear.@dropbear[0].PasswordAuth=on'
-uci set 'dropbear.@dropbear[0].RootPasswordAuth=on'
-uci commit dropbear
-/etc/init.d/dropbear restart
-uci show dropbear
-sync
+The wrapper consolidates the successful changes in this order:
+
+1. Saves and compares private copies of /etc/rc.local and /etc/config/dropbear in a unique /etc/viomi-ssh-backup.* directory; records its path.
+2. Comments out the single exact /usr/bin/miio_device_key_check invocation in rc.local; preserves other lines and refuses ambiguous layouts. A previously commented exact invocation is recognized.
+3. Runs passwd interactively.
+4. Sets and commits Dropbear PasswordAuth=on, RootPasswordAuth=on and RootLogin=on, then reads them back.
+5. Restores robotManager autostart, verifies its startup link and syncs persistent storage.
+
+Expected marker:
+
+```text
+VIOMI_SSH_OK: file settings saved and robotManager startup restored.
 ```
 
-If any command fails, keep ADB open and restore the original settings or seek help. Do not remove the server's original host keys or authorized keys. The reference firmware already had a Dropbear autostart link; no new SSH server was installed. If yours does not, do not enable it blindly.
+This marker certifies file configuration, **not** a successful login. The new wrapper adds checks and backups to the manual procedure, and never reboots automatically. It does not install firmware, retrieve tokens, copy password hashes or alter map files.
 
-Find the robot's current LAN IP from the router's DHCP lease or the device's network configuration; verify it is the correct device. The default SSH port is 22, but use the actual configured port. Verify the SSH host key fingerprint using the device's local ADB access: inspect the actual Dropbear host-key file path and use `dropbearkey -y -f /path/to/actual/host-key` to print its public fingerprint, never its private contents. Compare the correct fingerprint (or verified public key) before accepting the host. Do not disable host verification.
+The vendor helper was observed to overwrite the password; its other possible vendor duties are not comprehensively qualified. Do not apply this procedure if the firmware or layout differs.
 
-From a new Windows PowerShell terminal (replace the example address with the actual LAN IP):
+## 4. Normal reboot and mandatory password-only test
+
+Keep USB recovery available. After the marker, reboot normally. Check that the normal robot application and existing maps return, with the robot stationary. Find the current IP in the router's DHCP table and confirm the device identity; use the actual configured SSH port.
+
+Verify the SSH host key against the device locally through authorized USB access before trusting it. Use the actual host-key path and dropbearkey -y -f to inspect the public fingerprint, not the private key contents. Do not ignore a changed or unknown key.
+
+From PowerShell on the trusted LAN (192.0.2.10 is a documentation placeholder):
 
 ```powershell
 $RobotIp = '192.0.2.10'
 $SshPort = 22
-ssh -p $SshPort -o PubkeyAuthentication=no -o PreferredAuthentications=password "root@$RobotIp"
+ssh -p $SshPort -o PubkeyAuthentication=no -o KbdInteractiveAuthentication=no -o PreferredAuthentications=password "root@$RobotIp"
 ```
 
-Enter your new password at the prompt. After login, run `id`; check for UID 0. If the SSH client says no matching host-key type and the trusted robot explicitly offers only `ssh-rsa`, a **per-connection** compatibility option may be needed:
+Enter the chosen password, then run id. Success means UID 0 with password-only authentication **after normal reboot**; do not mistake a cached/key login for password verification.
 
-```powershell
-ssh -p $SshPort -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAuthentication=no -o PreferredAuthentications=password "root@$RobotIp"
-```
+If the trusted server explicitly offers only the old RSA host-key signature, add -o HostKeyAlgorithms=+ssh-rsa for that connection only. Add other legacy options only when the negotiation explicitly requires them (see [OpenSSH legacy guidance](https://www.openssh.org/legacy.html)). Never disable host verification or weaken global SSH defaults.
 
-This enables legacy RSA/SHA-1 host signatures for that connection only. Use it only when necessary on an isolated LAN, after verifying the host key. Never change global SSH defaults or set StrictHostKeyChecking=no. If the server requires keyboard-interactive instead of password, inspect the negotiation (`ssh -v`, redact logs) and use only the method it actually supports. If login fails, do not guess passwords or attempt repeated login; verify the service, port, interface and UCI settings via ADB.
+If authentication fails, stop and inspect rc.local, the three saved UCI options and the service using the authorized recovery route. Do not guess or repeatedly try passwords. Do not start cleaning if normal services or maps have not returned.
 
-**Important:** a password accepted in maintenance is not proof of persistence. On the reference unit, password-only login failed after normal reboot. Do not leave a password-only setup without a verified recovery route. The next step is a dedicated SSH key.
+## 5. Optional: dedicated key for Home Assistant
 
-## 4. Recommended persistent access: dedicated key
-
-Generate a separate SSH key on the client that will need access (e.g. HA Terminal & SSH). RSA was verified on the reference unit; modern key types are preferable if your firmware supports them. In a Linux/HA terminal:
+After verifying the password route, a separate SSH key is recommended for unattended HA automation. On the intended HA/Linux client, generate a dedicated key (RSA worked on the reference unit; prefer modern key types if supported):
 
 ```sh
 umask 077
@@ -151,93 +134,45 @@ mkdir -p ~/.ssh
 ssh-keygen -t rsa -b 3072 -f ~/.ssh/viomi_v8
 ```
 
-Use a passphrase for interactive access. Unattended automation may need a dedicated unencrypted key stored with restricted permissions and an appropriate security policy. Do not reuse your personal SSH key or expose the private key. Never upload the private key to the robot. Copy **only** the `viomi_v8.pub` public file securely to the computer connected by USB if needed.
+Never upload the private key. Use a passphrase for interactive access or an appropriately protected dedicated key for unattended automation. Transfer only the .pub file securely. On the reference Dropbear installation authorized_keys was /etc/dropbear/authorized_keys. Verify this exact layout and preserve existing entries; the authorized root owner can append their own public key through the verified SSH session. Use the standard SSH public-key format and appropriate file permissions (0600); do not replace the file or the host keys.
 
-On the reference OpenWrt-style Dropbear layout the authorized-key file was `/etc/dropbear/authorized_keys`, not necessarily `/root/.ssh/authorized_keys`. Confirm that path on your device and preserve existing entries. If it exists, back it up privately via ADB before appending. From PowerShell, with the public file in the current directory:
+Test a second session with the dedicated key, strict host verification and password authentication disabled. For unattended use also test BatchMode=yes. If necessary add the specifically negotiated per-host legacy RSA options, not global defaults. The key must work after reboot.
 
-```powershell
-.\adb.exe -s $Serial push .\viomi_v8.pub /tmp/viomi_v8.pub
-.\adb.exe -s $Serial shell -x -tt
-```
+Once key and recovery have been independently confirmed, owners may choose to disable password authentication for hardening. This is optional and is not part of the password-first procedure. Do not disable your only working access method.
 
-In the authorized root shell, verify that the uploaded file is exactly your own public key (one `ssh-rsa` line; not a private key). If the directory/file is absent or symlinked unexpectedly, stop and verify the actual Dropbear layout. With the verified directory:
+## Recovery
 
-```sh
-umask 077
-test -d /etc/dropbear && test ! -L /etc/dropbear
-test ! -L /etc/dropbear/authorized_keys
-test -s /tmp/viomi_v8.pub
-```
+If the script fails or the expected marker is missing, keep the authorized ADB session open. Do not proceed to normal cleaning or blindly repeat the script. It prints the actual private backup directory after verifying the copies. Inspect it before restoring anything.
 
-Only if all checks succeed, and the uploaded public key is correct, append it without removing other keys:
+Restore only the two files from the actual backup directory printed by this invocation, in the authorized root maintenance shell. Revert pending Dropbear changes first. Example (replace the placeholder with the actual directory):
 
 ```sh
-touch /etc/dropbear/authorized_keys
-chmod 600 /etc/dropbear/authorized_keys
-if ! grep -qxF "$(cat /tmp/viomi_v8.pub)" /etc/dropbear/authorized_keys; then
-    printf '\n' >> /etc/dropbear/authorized_keys
-    cat /tmp/viomi_v8.pub >> /etc/dropbear/authorized_keys
-    printf '\n' >> /etc/dropbear/authorized_keys
-fi
-rm /tmp/viomi_v8.pub
+BACKUP=/etc/viomi-ssh-backup.REPLACE_ME
+test -f "$BACKUP/rc.local.ssh-backup" &&
+test -f "$BACKUP/dropbear.ssh-backup" &&
+uci revert dropbear &&
+cp -p "$BACKUP/rc.local.ssh-backup" /etc/rc.local &&
+cp -p "$BACKUP/dropbear.ssh-backup" /etc/config/dropbear &&
+/etc/init.d/robotManager enable &&
 sync
 ```
 
-Test from the intended client in a **second** session with the matching private key and trusted host key. For a Linux/HA terminal, set the actual IP/port first:
+Check both files against the backups and confirm the original enabled startup link before leaving maintenance. Restoring rc.local also restores its original vendor boot behavior if the helper was active at backup time. This does not independently recover a former password; passwd has changed it, and the vendor helper may reset it again on reboot. No original password hashes are exported by the script. For a password reset use your authorized recovery route. Do not reboot with uncertain robotManager startup.
 
-```sh
-ROBOT_IP=192.0.2.10
-SSH_PORT=22
-ssh -p "$SSH_PORT" -i ~/.ssh/viomi_v8 -o IdentitiesOnly=yes \
-    -o PasswordAuthentication=no -o KbdInteractiveAuthentication=no \
-    -o StrictHostKeyChecking=yes "root@$ROBOT_IP" id
-```
+## Troubleshooting
 
-For unattended access add `-o BatchMode=yes` and confirm no authentication prompt. A successful result must show UID 0 without a robot password. The reference unit's HA client also needed legacy compatibility for host/user RSA signatures and the offered HMAC. Add only the options indicated by negotiation errors, for this host alone: `-o HostKeyAlgorithms=+ssh-rsa`, `-o PubkeyAcceptedAlgorithms=+ssh-rsa`, or `-o MACs=+hmac-sha1`. See [OpenSSH legacy options](https://www.openssh.org/legacy.html). Keep strict host verification and never use a global legacy configuration.
-
-## 5. Restore normal operation and test after reboot
-
-If you disabled robotManager in section 2, restore its original enabled startup state before leaving ADB:
-
-```sh
-/etc/init.d/robotManager enable
-ls -l /etc/rc.d/S*robotManager
-sync
-```
-
-Verify the expected startup link is present. If not, stop; do not run the vacuum with disabled or uncertain control services. If you did not change the service state, leave it unchanged. Reboot normally, reconnect to the usual Wi-Fi network if necessary, find the current IP again and test the dedicated SSH key. Check that the normal robot interface reports a sensible stationary state and existing maps. Do not start cleaning from an unverified map. Avoid button combinations that reset Wi-Fi; the reference unit needed re-pairing after an earlier unsuccessful attempt.
-
-If you need to qualify password-only access, repeat the forced-password command from section 3 **after normal reboot**. Record success or failure separately from the key test. Password persistence failed in the reference experiment; the persistent key route was confirmed instead. If a password stopped working, do not keep trying it. Re-check settings from the authorized maintenance route.
-
-Once key access and recovery are independently confirmed, prefer disabling SSH password login again to reduce exposure (only on the verified single Dropbear instance):
-
-```sh
-uci set 'dropbear.@dropbear[0].PasswordAuth=off'
-uci set 'dropbear.@dropbear[0].RootPasswordAuth=off'
-uci commit dropbear
-/etc/init.d/dropbear restart
-sync
-```
-
-Keep a working recovery session/physical access and immediately retest key login. This hardening is a recommendation, not a verified persistence behavior on every Viomi firmware. If the original configuration differs, restore the original settings with your private backup and verify the service before closing the session. For password rollback, use an authorized recovery route; do not assume the former password can be recovered after `passwd`.
-
-## Troubleshooting and reporting
-
-| Symptom | Next safe check |
+| Symptom | Check |
 | --- | --- |
-| No USB ADB entry | Data cable, driver, actual service interface and boot window |
-| Brief ADB, no shell | Try the legacy read-only UID check; do not flash FEL |
-| SSH timeout/refused | Current IP, correct port, Wi-Fi, service status |
-| Host-key mismatch | Verify identity via trusted USB; do not ignore the warning |
-| Password fails after restart | Known limitation; verify authorized key and original configuration |
-| Service startup not restored | Stop device operation; restore and verify original startup via authorized access |
+| No ADB interface | Data cable, WinUSB driver, correct service interface and boot window |
+| ADB appears for a few seconds | Pre-start wait-for-device; use legacy shell -x -tt |
+| Preflight rejects rc.local | Different/ambiguous startup layout: stop, do not broaden the patch |
+| SSH refused | Correct IP/port, Wi-Fi and Dropbear startup |
+| Password works only before reboot | Verify exact boot hook disabled and all three committed UCI settings |
+| Host-key warning | Independently verify device identity; never bypass the warning |
+| Normal robot application absent | Restore original robotManager startup and verify before operating |
 
-Do not publish your MAC, IP, serial, root password, tokens, private keys, password hashes, real floor plans or complete configuration. A useful bug report contains model, firmware, host OS, ADB version, redacted command output, and separate pass/fail results for root ADB, maintenance boot, password login before/after reboot, key login before/after reboot and restored normal operation.
+## Reporting and evidence
 
-### References
+Never publish passwords, private keys, tokens, password hashes, MAC/serial identifiers or floor plans. Provide firmware, Windows/ADB version and redacted pass/fail results for root ADB, maintenance boot, VIOMI_SSH_OK, normal startup and password-only SSH after reboot. Independent physical reproductions are welcome.
 
-- [Official ADB documentation](https://developer.android.com/tools/adb)
-- [OpenWrt Dropbear configuration](https://openwrt.org/docs/guide-user/base-system/dropbear)
-- [OpenSSH legacy algorithm guidance](https://www.openssh.org/legacy.html)
-
-The commands are based on the maintainer's stock-firmware research and standard OpenWrt/ADB operations. The exact board variants and complete password persistence behavior still need independent reproduction. This document does not modify firmware or claim official vendor support.
+References: [official ADB documentation](https://developer.android.com/tools/adb), [OpenWrt Dropbear configuration](https://openwrt.org/docs/guide-user/base-system/dropbear), [OpenSSH legacy algorithms](https://www.openssh.org/legacy.html). The owner-confirmed result applies to the reference device, not all Viomi variants.
