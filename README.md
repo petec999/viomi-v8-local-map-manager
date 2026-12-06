@@ -2,7 +2,7 @@
 
 [![Offline checks](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml/badge.svg)](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml)
 
-**Release candidate: 0.1.0-rc.20 (local shell transfer executor rehearsal).** Licensed under [Apache-2.0](LICENSE); see [third-party attribution](NOTICE.md). No stable hardware-control release is asserted.
+**Release candidate: 0.1.0-rc.21 (SSH binary transport and stock-shell probe).** Licensed under [Apache-2.0](LICENSE); see [third-party attribution](NOTICE.md). No stable hardware-control release is asserted.
 
 Connect the stock Viomi V8 to Home Assistant over local MiIO, monitor its telemetry and basic controls, and collect diagnostic native-map files over owner-authorized SSH and inspect their reconstructed MRPT structures entirely offline. Offline tools also inspect visualization archives, generate PNG/SVG previews and audit restriction records. Native restoration and interactive map controls are not yet shipped.
 
@@ -29,6 +29,10 @@ The new image entity is populated by the [private archive publisher](tools/publi
 ## Native dashboard card
 
 The new [read-only HA card](docs/NATIVE-CARD.md) fits the native archive with 5% padding and retains a full-frame option. The MiIO position poll targets 15 seconds while active; the red marker is implemented but withheld for archives until a separate live source verifies matching map identity and pose registration. No map commands are attached.
+
+## SSH transport and stock-shell qualification
+
+The [SSH transport probe](docs/NATIVE-SSH-TRANSPORT.md) checks command availability and can explicitly test a generated binary tar/copy/compare/rename/readback roundtrip in /tmp. The pose observer now computes native fingerprints locally, without requiring remote sha256sum. No live map-write adapter is enabled.
 
 ## Local shell transfer executor rehearsal
 
@@ -127,7 +131,7 @@ The [candidate manifest](candidate-manifest.json) pins every included source fil
 
 ```sh
 python3 build_candidate.py --self-test
-python3 build_candidate.py --output /tmp/viomi-0.1.0-rc.20.zip
+python3 build_candidate.py --output /tmp/viomi-0.1.0-rc.21.zip
 ```
 
 The archive is deterministic and contains only explicitly allowlisted files. Existing output files are not overwritten. The project license and upstream notices are included in the archive. This is a candidate for review, not a stable release.

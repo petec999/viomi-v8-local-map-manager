@@ -71,6 +71,8 @@ cleanup, service-control action, restart action, or physical transfer
 command. Reports always retain false device-execution, device-restore,
 power-loss and physical-localization verification flags.
 
+The [rc.21 transport probe](NATIVE-SSH-TRANSPORT.md) adds a read-only tool check and an explicit synthetic /tmp scratch roundtrip, not a native-map write adapter.
+
 The next hardware gate is a supervised check of the actual stock shell,
 native inventory and maintenance state, followed by a separately
 qualified transport and real same-map/different-map recovery tests. Do

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-rc.21 — SSH binary transport and stock-shell probe
+
+- Add bounded full-duplex binary SSH exchange and a read-only tool/cmp capability probe, with an explicit docked synthetic /tmp scratch roundtrip and exact byte/cleanup acknowledgement.
+- Remove remote sha256sum dependency from native pose observation: validate bounded three-file tar reads and hash locally, preserving observation deadlines and unverified pose-frame flags.
+- Add transport and pose parser regression tests and documentation. rc.20 completed all CI jobs. No native map write adapter, device service change or household deployment.
+
 ## 0.1.0-rc.20 — local shell transfer executor rehearsal
 
 - Execute fixed POSIX shell staging, byte comparisons, atomic rename and scheme quarantine against a generated private device fixture. Verify exact pre/post state and synthetic service/boot/MAC/configuration guards.

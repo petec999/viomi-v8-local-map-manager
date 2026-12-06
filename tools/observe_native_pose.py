@@ -9,12 +9,14 @@ to it. Never move/start the robot, write its files or publish navigation flags.
 import argparse
 import base64
 from datetime import datetime, timezone
+import io
 import json
 import math
 import os
 from pathlib import Path
 import re
 import subprocess
+import tarfile
 import tempfile
 import time
 import zipfile
@@ -33,7 +35,8 @@ GRID = "log/carto_slam.data"
 POSE_WAIT = 25
 MAX_POSE_AGE = 20
 MAX_BRACKET = 60
-MAX_HASH_OUTPUT = 2048
+HASH_OVERHEAD = 64 * 1024
+HASH_TRAILER = b"\nVIOMI-POSE-END\t"
 HASH_TIMEOUT = 12
 
 def require(ok, message):
@@ -64,7 +67,8 @@ def load_reference(archive, mac):
             "hashes":hashes,"frame":frame,"cells":cells}
 
 def hash_script(reference):
-    # All substituted values come from the validated reference, not shell input.
+    # Fixed catalog/grid/scheme read, hashes computed locally. Some stock
+    # images have no remote sha256sum applet.
     mac=preview.normalize_mac(reference["mac"])
     mid=reference["map_id"]
     require(type(mid) is int and 0<mid<=0xffffffff,"Invalid map ID")
@@ -74,7 +78,6 @@ def hash_script(reference):
         "set -eu",
         '[ "$(id -u)" = 0 ]',
         '[ "$(cat /sys/class/net/wlan0/address)" = \''+mac+"' ]",
-        "command -v sha256sum >/dev/null",
         'boot=$(cat /proc/sys/kernel/random/boot_id)',
         "printf '%s\\n' \"$boot\"",
         "cd /mnt/UDISK",
@@ -82,40 +85,62 @@ def hash_script(reference):
         "set -- log/scheme_data.info*",
         '[ "$#" -eq 1 ] && [ "$1" = \''+names[2]+"' ]",
     ]
+    guards=[]
     for name in names:
         size=reference["hashes"][name]["bytes"]
         require(type(size) is int and 0<size<=capture.MAX_FILE,"Invalid native file size")
-        lines.extend([f"[ -f {name} ] && [ ! -L {name} ]",
-                      f'[ "$(wc -c < {name})" -eq {size} ]',
-                      f"sha256sum {name}",
-                      f'[ "$(wc -c < {name})" -eq {size} ]'])
+        guards.extend([f"[ -f {name} ] && [ ! -L {name} ]",
+                       f'[ "$(wc -c < {name})" -eq {size} ]'])
+    lines.extend(guards)
+    lines.append("tar -cf - "+" ".join(names))
+    lines.extend(guards)
     lines.extend(["set -- log/scheme_data.info*",
                   '[ "$#" -eq 1 ] && [ "$1" = \''+names[2]+"' ]",
-                  '[ "$(cat /proc/sys/kernel/random/boot_id)" = "$boot" ]'])
+                  '[ "$(cat /proc/sys/kernel/random/boot_id)" = "$boot" ]',
+                  "printf '\\nVIOMI-POSE-END\\t%s\\n' \"$boot\""])
     return ("\n".join(lines)+"\n").encode("ascii")
 
+def hash_limit(reference):
+    total=sum(v["bytes"] for v in reference["hashes"].values())
+    require(0<total<=capture.MAX_TOTAL,"Invalid pose archive size")
+    return min(total+HASH_OVERHEAD,capture.MAX_STREAM)
+
 def parse_hashes(raw, reference):
-    require(type(raw) is bytes and 0<len(raw)<=MAX_HASH_OUTPUT and raw.endswith(b"\n"),
-            "Unexpected hash response")
-    lines=raw.decode("ascii").splitlines()
-    require(len(lines)==4 and capture.BOOT.fullmatch(lines[0]),
-            "Invalid hash response boot identity or inventory")
-    require(lines[0]==reference["boot_id"],"Robot rebooted since reference capture")
-    seen={}
-    for line in lines[1:]:
-        match=re.fullmatch(r"([0-9a-f]{64})[ \t]+(log/[a-zA-Z0-9_.]+)",line)
-        require(match is not None,"Unexpected hash response line")
-        digest,name=match.groups()
-        require(name in reference["hashes"] and name not in seen,"Unexpected or duplicate hash file")
-        require(digest==reference["hashes"][name]["sha256"],"Persisted native file differs from reference")
-        seen[name]=digest
-    require(seen.keys()==reference["hashes"].keys(),"Missing persisted native file hash")
+    require(type(raw) is bytes and 0<len(raw)<=hash_limit(reference) and raw.endswith(b"\n"),
+            "Unexpected pose archive response")
+    boot,sep,payload=raw.partition(b"\n")
+    require(sep and len(boot)==36 and capture.BOOT.fullmatch(boot.decode("ascii")),
+            "Invalid pose archive boot identity")
+    require(boot.decode("ascii")==reference["boot_id"],"Robot rebooted since reference capture")
+    trailer=HASH_TRAILER+boot+b"\n"
+    require(payload.endswith(trailer),"Incomplete pose archive or changed boot")
+    payload=payload[:-len(trailer)]
+    require(len(payload)>=1024 and len(payload)%512==0 and payload.endswith(bytes(1024)),
+            "Incomplete pose tar")
+    seen=set()
+    with tarfile.open(fileobj=io.BytesIO(payload),mode="r:") as archive:
+        for member in archive:
+            require(member.name in reference["hashes"] and member.name not in seen and
+                    member.isfile() and not member.issparse(),"Unexpected or duplicate pose archive member")
+            expected=reference["hashes"][member.name]
+            require(member.size==expected["bytes"],"Persisted native file size differs from reference")
+            stream=archive.extractfile(member)
+            require(stream is not None,"Missing pose archive bytes")
+            data=stream.read(member.size+1)
+            require(len(data)==member.size and capture.sha(data)==expected["sha256"],
+                    "Persisted native file differs from reference")
+            seen.add(member.name)
+        require(not any(payload[archive.offset:]),"Unexpected bytes after pose archive inventory")
+    require(seen==reference["hashes"].keys(),"Missing persisted native file hash")
     return reference["persisted_map_fingerprint"]
 
 def read_hashes(ssh, reference):
     raw=capture.run_ssh_readonly(ssh,hash_script(reference),
-                                 max_stream=MAX_HASH_OUTPUT,timeout=HASH_TIMEOUT)
-    return parse_hashes(raw,reference)
+                                 max_stream=hash_limit(reference),timeout=HASH_TIMEOUT)
+    try:
+        return parse_hashes(raw,reference)
+    except tarfile.TarError:
+        raise ValueError("Malformed pose archive") from None
 
 def active_state(state, mac, now, previous_run=None):
     require(isinstance(state,dict) and isinstance(state.get("attributes"),dict),"Invalid HA state")

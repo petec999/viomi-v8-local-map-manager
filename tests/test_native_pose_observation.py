@@ -1,5 +1,7 @@
 """Synthetic matched-pose observation tests; no robot, network or HA."""
+import io
 from pathlib import Path
+import tarfile
 import subprocess
 import tempfile
 import unittest
@@ -43,8 +45,17 @@ class PoseTests(unittest.TestCase):
         attrs.update(overrides)
         return {"state":"cleaning","last_changed":"2026-12-06T12:00:00+00:00","attributes":attrs}
 
-    def hash_response(self):
-        return (BOOT+"\n"+"".join(v["sha256"]+"  "+k+"\n" for k,v in self.ref["hashes"].items())).encode()
+    def hash_response(self,change=None,extra=None):
+        _,files=obs.native_inspect.read_snapshot(self.path)
+        selected={name:files[name] for name in self.ref["hashes"]}
+        if change:change(selected)
+        buffer=io.BytesIO()
+        with tarfile.open(fileobj=buffer,mode="w",format=tarfile.USTAR_FORMAT) as z:
+            for name,data in selected.items():
+                member=tarfile.TarInfo(name);member.size=len(data)
+                z.addfile(member,io.BytesIO(data))
+            if extra is not None:z.addfile(extra)
+        return BOOT.encode()+b"\n"+buffer.getvalue()+obs.HASH_TRAILER+BOOT.encode()+b"\n"
 
     def hash_read(self,*args):
         self.clock.sleep(1)
@@ -64,27 +75,37 @@ class PoseTests(unittest.TestCase):
 
     def test_hash_script_is_bounded_and_fixed_inventory(self):
         script=obs.hash_script(self.ref)
-        self.assertIn(b"sha256sum log/carto_slam.data",script)
-        self.assertIn(b"command -v sha256sum",script)
-        self.assertIn(b'log/scheme_data.info*',script)
+        self.assertIn(b"tar -cf - log/customer_map_list_path.plan log/carto_slam.data",script)
+        self.assertNotIn(b"sha256sum",script)
+        self.assertIn(b"log/scheme_data.info*",script)
         self.assertNotIn(b"/etc/shadow",script)
         self.assertLessEqual(len(script),4096)
         subprocess.run(["sh","-n"],input=script,check=True)
         self.assertEqual(obs.parse_hashes(self.hash_response(),self.ref),
                          self.ref["persisted_map_fingerprint"])
         first=next(iter(self.ref["hashes"]))
-        bad=self.hash_response().replace(self.ref["hashes"][first]["sha256"].encode(),b"f"*64)
+        def changed(files):
+            files[first]=bytes([files[first][0]^1])+files[first][1:]
         with self.assertRaisesRegex(ValueError,"differs"):
-            obs.parse_hashes(bad,self.ref)
-        for raw in (self.hash_response().replace(BOOT.encode(),b"other"),
+            obs.parse_hashes(self.hash_response(changed),self.ref)
+        for raw in (self.hash_response().replace(BOOT.encode(),b"other",1),
                     self.hash_response()+b"extra\n",
                     self.hash_response()[:-1],
-                    self.hash_response().replace(first.encode(),b"log/unknown")):
+                    self.hash_response(lambda f:f.pop(first)),
+                    self.hash_response(lambda f:f.update({"log/unknown":b"bad"}))):
             with self.assertRaises(ValueError):
                 obs.parse_hashes(raw,self.ref)
+        duplicate=tarfile.TarInfo(first)
+        with self.assertRaises(ValueError):
+            obs.parse_hashes(self.hash_response(extra=duplicate),self.ref)
         with self.assertRaisesRegex(ValueError,"rebooted"):
             obs.parse_hashes(self.hash_response().replace(BOOT.encode(),
                 b"12345678-1234-1234-1234-123456789abd"),self.ref)
+        with patch.object(capture,"run_ssh_readonly",return_value=self.hash_response()) as read:
+            self.assertEqual(obs.read_hashes(["fixture"],self.ref),
+                             self.ref["persisted_map_fingerprint"])
+            self.assertEqual(read.call_args.kwargs["timeout"],12)
+            self.assertLessEqual(read.call_args.kwargs["max_stream"],capture.MAX_STREAM)
 
     def test_reference_is_device_bound(self):
         with self.assertRaisesRegex(ValueError,"another device"):
