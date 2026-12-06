@@ -1,0 +1,27 @@
+# Public release policy
+
+Two separate tracks are maintained:
+
+| Track | Branch | Scope |
+| --- | --- | --- |
+| Household/development | home-iot-telemetry / viomi/stabilization | Existing HA, native map experiments, dashboard and individual migrations |
+| Standalone release candidates | viomi-v8-local-map-manager / main | Portable, documented and separately validated modules only |
+
+The production HA remains pinned to known source revisions. Do not merge development code into a release candidate wholesale or use a public candidate to overwrite a working home installation. The standalone repository has independent history. Only reviewed portable files are imported; household state and experimental installers stay outside it. Repository visibility is not a license grant.
+
+## Promotion gates
+
+1. **Offline toolkit 0.1.0-rc.1:** synthetic CI passed. Before calling it stable, record independent smoke tests on redacted/consented real exports, confirm distribution/license notices, and verify exact packaged files.
+2. **Portable HA integration:** separate module; remove household-specific assumptions, preserve upstream licenses, consolidate runtime sources instead of chaining legacy installers, use configuration flow and per-device identity, test upgrades and rollback on a clean HA instance. Do not expose unsupported actions. Start with read-only telemetry; standard vacuum commands and the interactive card qualify separately.
+3. **Map management:** native backup, same-map replay, independent floor archives, fresh map/image identity, controlled relocation and navigation, restriction enforcement and interruption recovery. Native multi-floor is experimental until these gates pass. Do not advertise it as supported.
+4. **Publishing:** immutable source commit, manifest, changelog, support matrix, reproducible tests, documented limitations and privacy review. Release artifacts include only the portable allowlist, not the household branch or firmware.
+
+## Evidence classes
+
+Offline compilation and synthetic tests prove only the tested software behavior. Device readback is not navigation validation. Matching bytes after same-map replay are not a distinct-map restore. UI availability or heartbeat does not prove a fresh map. Each public release must state which evidence applies.
+
+## Upgrade strategy
+
+Users of the offline toolkit may retain their previous version in a separate directory and run the new one against copies of exported map files. No device state changes or HA restart are required. No migration to this candidate is needed on the household installation.
+
+The full local HA component is not part of this candidate. Existing installer snapshots remain available in the development checkpoint; the release lane will qualify a portable integration separately.

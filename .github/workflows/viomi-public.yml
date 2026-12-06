@@ -1,0 +1,40 @@
+name: Viomi public offline checks
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      matrix:
+        python: ['3.10', '3.13']
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Compile and run tests
+        run: |
+          python -m compileall -q .
+          python audit-map-sections.py --self-test
+          python audit-wall-readback.py --self-test
+          python -m unittest discover -s tests -v
+      - name: Verify the internal candidate archive
+        run: |
+          python build_candidate.py --self-test
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          python build_candidate.py --output "$work/candidate.zip"
+          python -m zipfile -e "$work/candidate.zip" "$work/unpacked"
+          cd "$work/unpacked"
+          python -m unittest discover -s tests -v

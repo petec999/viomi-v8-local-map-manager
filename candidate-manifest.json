@@ -1,0 +1,20 @@
+{
+  "version": "0.1.0-rc.1",
+  "classification": "internal-release-candidate",
+  "source_commit": "0f43ca270a97663b6fee77f5ca7121da6ba10a8a",
+  "source_repository": "petec999/home-iot-telemetry",
+  "source_checkpoint": "f3d868f0ef4e08bebdd391f9c6521209dbab124d",
+  "import_note": "Standalone import: identical Python sources and tests; README and release policy adapted; workflow relocated.",
+  "files": {
+    "README.md": "152554f55363de3302f9e43f5996cc8b1f341e8d",
+    "CHANGELOG.md": "9f944e6a899175a9012d60c8d657b93b9192728e",
+    "RELEASE.md": "04d9cf9ba504f87920b056aa22fe8e4d1e7a3b91",
+    "NOTICE.md": "7abea7275346a28ffb61b6d3a5586351885e7333",
+    "audit-map-sections.py": "ac14773bd69556c8d563ffd2d5c14b72124bc5f0",
+    "audit-wall-readback.py": "f87a2d997ef6a289b8a3c13e68346bf5203436bc",
+    "viomi_archive_preview.py": "6e99acd3ce461c17186ecf7e715aeface41b61c5",
+    "tests/test_audit_guards.py": "cc32a58bdbe0521baa0c1d783c3781cf27c57a46",
+    "tests/test_viomi_archive_preview.py": "712aa3cf942c46e097738629ec280e6b7720175d",
+    "build_candidate.py": "eb57240b64c9d2a3f7b8c4190a6dbf7ed34f4f2a"
+  }
+}

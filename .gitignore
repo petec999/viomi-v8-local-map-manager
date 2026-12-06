@@ -1,0 +1,22 @@
+# Python generated files
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Local/private inputs, previews, credentials and build outputs
+*.bin
+*.zip
+*.png
+*.svg
+*.log
+*.pem
+*.key
+.env
+.env.*
+id_rsa*
+id_ed25519*
+/previews/
+/exports/
+/private/
+/dist/
