@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-rc.4 — 2026-12-06
+
+- Document the reference Home Assistant installation, separate MiIO and SSH channels, map-image provider and temporary device-side map transaction code.
+- Clarify prerequisites, confirmed hardware evidence and the remaining portable integration gates.
+- No new live device or HA changes; the public offline toolkit and SSH setup logic are unchanged.
+
 ## 0.1.0-rc.3 — 2026-12-06
 
 - Recover the successful 3.5.3_0017 password-persistence procedure from the previous maintenance session; the boot helper in /etc/rc.local was the password overwrite cause. The owner confirms password login after normal reboot.

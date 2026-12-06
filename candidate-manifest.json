@@ -1,27 +1,28 @@
 {
-  "version": "0.1.0-rc.3",
+  "version": "0.1.0-rc.4",
   "classification": "internal-release-candidate",
-  "source_commit": "671469cbd2a8e9892f64b1549660cc8b77f1d3f9",
+  "source_commit": "0f8e6657e45d7d54c7e4c54b46e5e52af5206e96",
   "source_repository": "petec999/viomi-v8-local-map-manager",
   "source_checkpoint": "f3d868f0ef4e08bebdd391f9c6521209dbab124d",
   "source_checkpoint_repository": "petec999/home-iot-telemetry",
   "license": "Apache-2.0",
-  "import_note": "Standalone rc.2 base; recovered reference-device persistent SSH procedure, guarded interactive owner setup wrapper, corrected evidence and shell fixture checks. Offline toolkit logic unchanged.",
+  "import_note": "Standalone rc.3 base; HA architecture and deployment prerequisites documented, including temporary device-side execution. No new device changes or portable HA installer.",
   "files": {
-    "README.md": "b6c2648906063cbf606c00fb411cab27f87ca4b6",
-    "CHANGELOG.md": "0c47b628bb590509838f180cf703d261692fbed1",
-    "RELEASE.md": "6eff5e9743e8362078af504e935badbcc1dc393c",
+    "README.md": "ab5c116d6ce112cc9a3197a5c4d38832d48c9d62",
+    "CHANGELOG.md": "7ae85e5ed7eeed512f1353a8220b1c8598be6de0",
+    "RELEASE.md": "3161301789bd71a48d0da023c2b183530beccbf9",
     "NOTICE.md": "bf2f6c20e471562b010a327814dd5580eaf17d64",
     "audit-map-sections.py": "735b8ed5d804553e6c2330a18152ca3643a9ee97",
     "audit-wall-readback.py": "b1085eeab874dbd94d2e3cc1d593c4f4c5d60398",
     "viomi_archive_preview.py": "8ad798525f91d4de67c18b12247129b6c1bf3bd2",
     "tests/test_audit_guards.py": "cc32a58bdbe0521baa0c1d783c3781cf27c57a46",
     "tests/test_viomi_archive_preview.py": "712aa3cf942c46e097738629ec280e6b7720175d",
-    "build_candidate.py": "d3e981d372a1a13171cf25f8bb1550552dba8798",
+    "build_candidate.py": "7ec41b989fe893b75f622e0c0458a27249e30176",
     "LICENSE": "7a4a3ea2424c09fbe48d455aed1eaa94d9124835",
     "licenses/viomi-parser-LICENSE.txt": "52aa60176d15fa98c5b245eb748645d269dac00b",
     "licenses/xiaomi-cloud-map-extractor-LICENSE.txt": "6d56b8e0ad3c0fbad40d655fb7ef8acabee7d6b5",
     "docs/ADB-SSH.md": "6694c2cd18d9dde70790c3b6540643fba5949e7e",
-    "tools/prepare-ssh.sh": "f64716aa2e942d9817039e106e69aa32cfc028ed"
+    "tools/prepare-ssh.sh": "f64716aa2e942d9817039e106e69aa32cfc028ed",
+    "docs/HOME-ASSISTANT.md": "27b87edc866bbeb547bb3c93f9070fab375ef0a2"
   }
 }

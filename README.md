@@ -1,8 +1,8 @@
-# Viomi V8 Local Map Manager — Offline Toolkit
+# Viomi V8 Local Map Manager for Home Assistant
 
 [![Offline checks](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml/badge.svg)](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml)
 
-**Release candidate: 0.1.0-rc.3 (offline toolkit and owner setup guide).** Licensed under [Apache-2.0](LICENSE); see [third-party attribution](NOTICE.md). No stable hardware-control release is asserted.
+**Release candidate: 0.1.0-rc.4 (offline toolkit, owner setup and HA deployment architecture).** Licensed under [Apache-2.0](LICENSE); see [third-party attribution](NOTICE.md). No stable hardware-control release is asserted.
 
 Inspect archived Viomi V8 visualization maps, generate standalone PNG/SVG previews and audit virtual wall records without connecting to a vacuum, Home Assistant or Xiaomi Cloud. This is the first portable module of a larger project investigating stock-firmware map management.
 
@@ -13,6 +13,10 @@ Inspect archived Viomi V8 visualization maps, generate standalone PNG/SVG previe
 - Restriction-record inspection: absent section is not the same as an explicitly empty list; duplicates and unknown metadata are retained.
 - Strict mode rejects partial layouts, unknown flags and inferred section boundaries.
 - No third-party Python runtime dependencies. No embedded household addresses, credentials or private maps. The offline parsers do not issue device commands. The separate optional owner setup script does modify authentication and startup configuration when explicitly invoked on the authorized device.
+
+## Home Assistant deployment
+
+[Home Assistant installation path and architecture](docs/HOME-ASSISTANT.md) describes the local MiIO integration, map-image provider, dedicated SSH connection and HA-side native map controller. The reference household deployment is not yet a portable public HA integration; the current candidate does not install it. Temporary transaction code executes on the robot through SSH, without a required resident map daemon.
 
 ## Getting started with native access (optional)
 
@@ -58,7 +62,7 @@ The [candidate manifest](candidate-manifest.json) pins every included source fil
 
 ```sh
 python3 build_candidate.py --self-test
-python3 build_candidate.py --output /tmp/viomi-offline-0.1.0-rc.3.zip
+python3 build_candidate.py --output /tmp/viomi-offline-0.1.0-rc.4.zip
 ```
 
 The archive is deterministic and contains only explicitly allowlisted files. Existing output files are not overwritten. The project license and upstream notices are included in the archive. This is a candidate for review, not a stable release.

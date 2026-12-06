@@ -12,11 +12,11 @@ import re
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "0.1.0-rc.3"
+VERSION = "0.1.0-rc.4"
 FILES = (
     "README.md", "CHANGELOG.md", "RELEASE.md", "NOTICE.md", "LICENSE",
     "licenses/viomi-parser-LICENSE.txt", "licenses/xiaomi-cloud-map-extractor-LICENSE.txt",
-    "docs/ADB-SSH.md", "tools/prepare-ssh.sh",
+    "docs/ADB-SSH.md", "docs/HOME-ASSISTANT.md", "tools/prepare-ssh.sh",
     "audit-map-sections.py", "audit-wall-readback.py", "viomi_archive_preview.py",
     "tests/test_audit_guards.py", "tests/test_viomi_archive_preview.py",
     "build_candidate.py",
