@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-rc.17 — local filesystem transfer rehearsal
+
+- Add an isolated private filesystem simulator with copied source/target ZIPs, intent journal, fsynced staging, atomic replacements, quarantine and exact-state restart reconciliation.
+- Exercise abrupt child-process interruption before and after each modeled change, journal write windows, interrupted rollback, tampering and lock contention. Preserve source/target archives and the lifecycle marker.
+- Document the distinct process-crash and power-loss evidence gates. rc.16 completed all CI jobs. No device executor, live restore, HA component change or household deployment.
+
 ## 0.1.0-rc.16 — off-dock capture and offline floor transfer planning
 
 - Port reference household transfer invariants into an offline planner. Require distinct device-bound archives, exact source rollback input and narrow five-file inventory; preserve the empty marker and commit the catalog last.

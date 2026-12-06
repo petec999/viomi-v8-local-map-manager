@@ -58,6 +58,10 @@ command. Reports always set execution_allowed=false, device_restore_verified=fal
 writer_isolation_verified=false, complete_native_backup_verified=false and
 physical_localization_verified=false.
 
+## Local filesystem rehearsal (rc.17)
+
+The [journal simulator](NATIVE-TRANSFER-JOURNAL.md) exercises the same prefix model using dedicated local filesystem state, fsynced intents, atomic staging and abrupt process interruption. It is still offline and does not qualify power loss or a real device executor.
+
 ## Remaining qualification
 
 A supervised executor would require fresh runtime inventory, an exact verified

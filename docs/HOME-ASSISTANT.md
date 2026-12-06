@@ -1,6 +1,6 @@
 # Home Assistant deployment: portable candidate
 
-**Current public candidate:** 0.1.0-rc.16. Target: stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. This candidate contains an actual HA custom component, a local native-map diagnostic collector, reconstructed MRPT inspector and private HA archive image, the owner SSH setup guide and the original offline tools. The public component is adapted from the working household implementation, but it has not yet been installed and exercised on a second physical V8.
+**Current public candidate:** 0.1.0-rc.17. Target: stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. This candidate contains an actual HA custom component, a local native-map diagnostic collector, reconstructed MRPT inspector and private HA archive image, the owner SSH setup guide and the original offline tools. The public component is adapted from the working household implementation, but it has not yet been installed and exercised on a second physical V8.
 
 ## What is included
 
@@ -134,6 +134,10 @@ Use the [floor library](NATIVE-FLOORS.md) to import complete device-bound captur
 ## 4i. Off-dock capture and offline transfer planning
 
 See [stationary off-dock capture](NATIVE-FLOORS.md#capture-an-upper-floor-without-a-dock-rc16) for a manual, explicitly confirmed upper-floor capture. The default collector and refresh worker still require docking. The [transfer planner](NATIVE-TRANSFER.md) checks two named archives and separate exact source bytes and exercises recovery in memory. It never writes to the robot. Physical validation remains pending.
+
+## 4j. Optional local transfer rehearsal
+
+The [durable local simulator](NATIVE-TRANSFER-JOURNAL.md) exercises the transfer journal, staging and recovery on its own private filesystem directory. It does not connect to HA or the robot, and is not an installation or restore procedure.
 
 ## 5. Device-side code and future transactions
 

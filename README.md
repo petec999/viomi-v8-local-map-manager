@@ -2,7 +2,7 @@
 
 [![Offline checks](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml/badge.svg)](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml)
 
-**Release candidate: 0.1.0-rc.16 (off-dock capture and offline floor transfer planning).** Licensed under [Apache-2.0](LICENSE); see [third-party attribution](NOTICE.md). No stable hardware-control release is asserted.
+**Release candidate: 0.1.0-rc.17 (local filesystem transfer rehearsal).** Licensed under [Apache-2.0](LICENSE); see [third-party attribution](NOTICE.md). No stable hardware-control release is asserted.
 
 Connect the stock Viomi V8 to Home Assistant over local MiIO, monitor its telemetry and basic controls, and collect diagnostic native-map files over owner-authorized SSH and inspect their reconstructed MRPT structures entirely offline. Offline tools also inspect visualization archives, generate PNG/SVG previews and audit restriction records. Native restoration and interactive map controls are not yet shipped.
 
@@ -29,6 +29,10 @@ The new image entity is populated by the [private archive publisher](tools/publi
 ## Native dashboard card
 
 The new [read-only HA card](docs/NATIVE-CARD.md) fits the native archive with 5% padding and retains a full-frame option. The MiIO position poll targets 15 seconds while active; the red marker is implemented but withheld for archives until a separate live source verifies matching map identity and pose registration. No map commands are attached.
+
+## Durable local transfer rehearsal
+
+The [local filesystem simulator](docs/NATIVE-TRANSFER-JOURNAL.md) adds an intent journal, atomic staging, quarantine and restart recovery to the offline transfer model. Synthetic tests abruptly terminate a child process during forward transfer and rollback, then verify exact archived bytes. This is not a robot executor or a power-loss qualification.
 
 ## Native floor transfer planning (offline only)
 
@@ -111,7 +115,7 @@ The [candidate manifest](candidate-manifest.json) pins every included source fil
 
 ```sh
 python3 build_candidate.py --self-test
-python3 build_candidate.py --output /tmp/viomi-0.1.0-rc.16.zip
+python3 build_candidate.py --output /tmp/viomi-0.1.0-rc.17.zip
 ```
 
 The archive is deterministic and contains only explicitly allowlisted files. Existing output files are not overwritten. The project license and upstream notices are included in the archive. This is a candidate for review, not a stable release.
