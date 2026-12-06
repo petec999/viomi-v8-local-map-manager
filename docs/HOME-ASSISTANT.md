@@ -1,6 +1,6 @@
 # Home Assistant deployment: portable candidate
 
-**Current public candidate:** 0.1.0-rc.22. Target: stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. This candidate contains an actual HA custom component, a local native-map diagnostic collector, reconstructed MRPT inspector and private HA archive image, the owner SSH setup guide and the original offline tools. The public component is adapted from the working household implementation, but it has not yet been installed and exercised on a second physical V8.
+**Current public candidate:** 0.1.0-rc.23. Target: stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. This candidate contains an actual HA custom component, a local native-map diagnostic collector, reconstructed MRPT inspector and private HA archive image, the owner SSH setup guide and the original offline tools. The public component is adapted from the working household implementation, but it has not yet been installed and exercised on a second physical V8.
 
 ## What is included
 
@@ -173,3 +173,7 @@ Reference native files include carto_slam.data, resume_data.info, customer_map_l
 | Live image unavailable | Use independent offline tools for exported visualization maps; live image integration is future work |
 
 Never publish real maps, device identifiers, passwords, tokens, private keys or full HA configuration/logs. Report model, firmware, component version, HA version and redacted pass/fail results. The household development project stays independent; no deployment or changes to it are performed by this release.
+
+## Reference-only off-dock experiment
+
+See [NO-DOCK-ACQUISITION.md](NO-DOCK-ACQUISITION.md). The optional adapter requires the existing xiaomi_viomi coordinator patch and explicit operator preparation; it is not part of the portable component.

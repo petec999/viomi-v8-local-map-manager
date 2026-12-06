@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-rc.23 — guarded off-dock acquisition experiment
+
+- Add an optional reference-integration telemetry lease, one-shot guarded waiting-map acceptance, battery reserve pause, and bounded partial native snapshot monitor. Preserve ground evidence and require distinct consistent stationary readbacks before a candidate is produced.
+- Add offline guard, lease, patch, shell and state-machine tests. No firmware or robot map change is performed by preparation; no off-dock hardware result or restore qualification is asserted.
+
 ## 0.1.0-rc.22 — reference normal-service topology
 
 - Record the owner-reported successful reference SSH scratch roundtrip and native source capture, without publishing private maps or identifiers.
