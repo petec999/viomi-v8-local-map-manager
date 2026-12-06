@@ -11,7 +11,7 @@ The production HA remains pinned to known source revisions. Do not merge develop
 
 ## Promotion gates
 
-1. **Offline toolkit 0.1.0-rc.10:** builds on the standalone rc.2 synthetic CI; adds the consolidated owner setup guide and offline tests of the exact startup-line patch. Apache-2.0 project license and upstream Apache/MIT texts are included; the exact historical parser reference revision was not recorded. Before calling it stable, record independent smoke tests on redacted/consented real exports, verify the new packaged files and CI, and review any additional third-party material before inclusion.
+1. **Offline toolkit 0.1.0-rc.11:** builds on the standalone rc.2 synthetic CI; adds the consolidated owner setup guide and offline tests of the exact startup-line patch. Apache-2.0 project license and upstream Apache/MIT texts are included; the exact historical parser reference revision was not recorded. Before calling it stable, record independent smoke tests on redacted/consented real exports, verify the new packaged files and CI, and review any additional third-party material before inclusion.
 2. **Portable HA integration:** a distinct-domain candidate now exists with config flow, basic standard vacuum controls and telemetry. A read-only native diagnostic collector uses owner-authorized SSH and current HA state. Complete real HA installation/upgrade/rollback and supervised control/capture qualification before promoting to stable. The reconstructed native structural decoder is now shipped with a raw-grid diagnostic preview and synthetic tests. The local HA archive image is included. A read-only native dashboard card is now shipped; the interactive room controls, verified live/calibrated map image provider and restore controller are not shipped.
 3. **Map management:** native backup, same-map replay, independent floor archives, fresh map/image identity, controlled relocation and navigation, restriction enforcement and interruption recovery. Native multi-floor is experimental until these gates pass. Do not advertise it as supported.
 4. **Publishing:** immutable source commit, manifest, changelog, support matrix, reproducible tests, documented limitations and privacy review. Release artifacts include only the portable allowlist, not the household branch or firmware.
@@ -39,6 +39,10 @@ The area/room overlay has archive-based evidence on one stock V8: matching candi
 ## Native dashboard display gate
 
 The rc.10 card implements a display-only 5% crop and a guarded red-marker projection. Archive views never assert current pose registration or active-map identity. A qualified live producer is still required; synthetic projection tests are not physical evidence. See [native dashboard card](docs/NATIVE-CARD.md).
+
+## Candidate room interiors gate
+
+The rc.11 offline tool uses packed boundary coordinates and independently separated seeded free-space components at three thresholds. The reference archived stock sample demonstrated stable separate components. Candidate masks remain explicitly unverified, and ambiguous or unstable components are refused; unassigned areas stay unassigned. See [native interior evidence](docs/NATIVE-INTERIORS.md). No interactive room action or live pose qualification is enabled.
 
 ## Evidence classes
 

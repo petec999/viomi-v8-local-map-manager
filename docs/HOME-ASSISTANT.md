@@ -1,6 +1,6 @@
 # Home Assistant deployment: portable candidate
 
-**Current public candidate:** 0.1.0-rc.10. Target: stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. This candidate contains an actual HA custom component, a local native-map diagnostic collector, reconstructed MRPT inspector and private HA archive image, the owner SSH setup guide and the original offline tools. The public component is adapted from the working household implementation, but it has not yet been installed and exercised on a second physical V8.
+**Current public candidate:** 0.1.0-rc.11. Target: stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. This candidate contains an actual HA custom component, a local native-map diagnostic collector, reconstructed MRPT inspector and private HA archive image, the owner SSH setup guide and the original offline tools. The public component is adapted from the working household implementation, but it has not yet been installed and exercised on a second physical V8.
 
 ## What is included
 
@@ -92,7 +92,7 @@ The PNG represents unsigned serialized 8-bit values in storage row order, not ca
 
 ## 4c. Display the private native archive in HA
 
-Install/update the complete rc.10 component as described in section 2 and restart HA. The integration creates a separate image entity named **Native map archive (uncalibrated)** for the configured robot. It is initially unavailable. It never issues SSH or MiIO commands and does not infer a live floor from a stored image.
+Install/update the complete rc.11 component as described in section 2 and restart HA. The integration creates a separate image entity named **Native map archive (uncalibrated)** for the configured robot. It is initially unavailable. It never issues SSH or MiIO commands and does not infer a live floor from a stored image.
 
 Capture a new archive with rc.7 or later using section 4. The collector records the verified Wi-Fi MAC. Old archives without that field remain valid inputs to the offline inspector, but cannot be published as a device-bound preview. Do not edit an old manifest to add a MAC; recapture instead.
 
@@ -114,6 +114,10 @@ See [native dashboard card](NATIVE-CARD.md) for the read-only card, 5% content p
 ## 4d. Inspect native room boundary candidates (offline)
 
 See [native room evidence and SVG overlay](NATIVE-ROOMS.md). The optional diagnostic CLI checks catalog/area identifiers, anchor consistency and packed-cell corroboration and writes only a private SVG. It does not alter the HA image, edit rooms, infer closed masks or enable navigation.
+
+## 4e. Inspect candidate room interiors (offline)
+
+See [native room interior reconstruction](NATIVE-INTERIORS.md). The optional CLI generates diagnostic candidate interior cells and reports unassigned space, with an optional private colored SVG. It does not modify the image entity, map card or robot and is not qualified for navigation.
 
 ## 5. Device-side code and future transactions
 

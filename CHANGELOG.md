@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-rc.11 — candidate room interiors
+
+- Reconstruct conservative candidate interior cells from packed native boundaries and signed SLAM freeness, using separate four-connected seed components across three thresholds. Refuse shared or unstable components; retain unassigned free-space counts.
+- Add private colored diagnostic SVG and synthetic tests. One private archived real sample supported the approach; exact vendor masks and physical navigation remain unqualified.
+- rc.10 completed all CI jobs; the 5% crop and guarded red-marker card are unchanged. No household deployment, live control or restore.
+
 ## 0.1.0-rc.10 — native dashboard card
 
 - Port the household 5% longer-side display padding (minimum two cells), using non-neutral native grid bounds, and preserve the original frame.
