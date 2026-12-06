@@ -11,7 +11,7 @@ The production HA remains pinned to known source revisions. Do not merge develop
 
 ## Promotion gates
 
-1. **Offline toolkit 0.1.0-rc.13:** builds on the standalone rc.2 synthetic CI; adds the consolidated owner setup guide and offline tests of the exact startup-line patch. Apache-2.0 project license and upstream Apache/MIT texts are included; the exact historical parser reference revision was not recorded. Before calling it stable, record independent smoke tests on redacted/consented real exports, verify the new packaged files and CI, and review any additional third-party material before inclusion.
+1. **Offline toolkit 0.1.0-rc.14:** builds on the standalone rc.2 synthetic CI; adds the consolidated owner setup guide and offline tests of the exact startup-line patch. Apache-2.0 project license and upstream Apache/MIT texts are included; the exact historical parser reference revision was not recorded. Before calling it stable, record independent smoke tests on redacted/consented real exports, verify the new packaged files and CI, and review any additional third-party material before inclusion.
 2. **Portable HA integration:** a distinct-domain candidate now exists with config flow, basic standard vacuum controls and telemetry. A read-only native diagnostic collector uses owner-authorized SSH and current HA state. Complete real HA installation/upgrade/rollback and supervised control/capture qualification before promoting to stable. The reconstructed native structural decoder is now shipped with a raw-grid diagnostic preview and synthetic tests. The local HA archive image is included. A read-only native dashboard card is now shipped; the interactive room controls, verified live/calibrated map image provider and restore controller are not shipped.
 3. **Map management:** native backup, same-map replay, independent floor archives, fresh map/image identity, controlled relocation and navigation, restriction enforcement and interruption recovery. Native multi-floor is experimental until these gates pass. Do not advertise it as supported.
 4. **Publishing:** immutable source commit, manifest, changelog, support matrix, reproducible tests, documented limitations and privacy review. Release artifacts include only the portable allowlist, not the household branch or firmware.
@@ -51,6 +51,10 @@ rc.12 optionally publishes reconstructed candidate interiors into the private HA
 ## Automatic native archive refresh gate
 
 rc.13 adds an explicitly started Linux/HA-terminal worker combining the existing read-only docked capture and private publisher. A per-device worker lock and compare-and-swap publication revision guard prevent overlapping workers and unintended concurrent overwrites. Status never upgrades an archive to a live map. Synthetic tests qualify the orchestration; supervised real-device operation, host persistence, live identity and pose registration remain separate gates. See [NATIVE-REFRESH.md](docs/NATIVE-REFRESH.md).
+
+## Native pose observation gate
+
+rc.14 adds one-shot, bounded, owner-operated hash-bracketed pose evidence collection and private SVG projection. It uses a complete device-bound same-boot capture and fresh HA active-state telemetry. Synthetic tests check the observation contract. Matching disk files and a plausible projected position do not verify the active in-memory map or physical localization. Physical observations and independent registration remain mandatory before the live marker is enabled. See [NATIVE-POSE.md](docs/NATIVE-POSE.md).
 
 ## Evidence classes
 

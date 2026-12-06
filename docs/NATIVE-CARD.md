@@ -52,6 +52,10 @@ The future live-provider contract tested in synthetic fixtures requires a native
 
 The browser checks freshness periodically and reprojects on normal HA state updates. Only HA's matching local image proxy URL is accepted. No private map is served from the public static resource. No household installation or robot is changed by this release.
 
+## Recorded pose diagnostic
+
+[Native pose observation](NATIVE-POSE.md) can collect a private candidate red-point SVG and timed report during an existing supervised run. It requires matching persisted native hashes and a new get_curpos sample. It does not feed the card or set its live verification flags. The HA component and card are unchanged from rc.13.
+
 ## Remaining work
 
 Qualify matched native identity and MiIO pose coordinates on the physical reference robot; add a verified read-only live producer before enabling the red marker on native data. Integrate the native boundary overlay and validated room interiors separately. Neither room-targeted navigation nor floor switching is qualified by this card.

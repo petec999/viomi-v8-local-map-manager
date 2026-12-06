@@ -1,6 +1,6 @@
 # Home Assistant deployment: portable candidate
 
-**Current public candidate:** 0.1.0-rc.13. Target: stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. This candidate contains an actual HA custom component, a local native-map diagnostic collector, reconstructed MRPT inspector and private HA archive image, the owner SSH setup guide and the original offline tools. The public component is adapted from the working household implementation, but it has not yet been installed and exercised on a second physical V8.
+**Current public candidate:** 0.1.0-rc.14. Target: stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. This candidate contains an actual HA custom component, a local native-map diagnostic collector, reconstructed MRPT inspector and private HA archive image, the owner SSH setup guide and the original offline tools. The public component is adapted from the working household implementation, but it has not yet been installed and exercised on a second physical V8.
 
 ## What is included
 
@@ -122,6 +122,10 @@ See [native room interior reconstruction](NATIVE-INTERIORS.md). The optional CLI
 ## 4f. Optional automatic local archive refresh
 
 The [native refresh worker](NATIVE-REFRESH.md) provides one-shot and periodic foreground capture/publication while docked. It uses the same validated local map, optional room colors and private image entity, with status and concurrency guards. It is not a live navigation map provider.
+
+## 4g. Optional supervised native pose observation
+
+The [pose qualification aid](NATIVE-POSE.md) collects one new local position bracketed by matching persisted native map hashes, with a private report and optional red-point SVG. It requires a complete same-boot capture and an already-running supervised cleaning/returning session. This is diagnostic only and never enables a live marker or navigation.
 
 ## 5. Device-side code and future transactions
 

@@ -134,7 +134,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
         return None
 
-def check_ha(entity, mac, url):
+def fetch_ha_state(entity, url, *, timeout=15):
     require(ENTITY.fullmatch(entity), "Invalid vacuum entity ID")
     supervisor = os.environ.get("SUPERVISOR_TOKEN")
     token = supervisor if url is None else os.environ.get("HA_TOKEN")
@@ -149,13 +149,17 @@ def check_ha(entity, mac, url):
     req = urllib.request.Request(base + "/states/" + entity,
                                  headers={"Authorization": "Bearer " + token})
     try:
-        with urllib.request.build_opener(NoRedirect()).open(req, timeout=15) as f:
+        with urllib.request.build_opener(NoRedirect()).open(req, timeout=timeout) as f:
             raw = f.read(256 * 1024 + 1)
         require(len(raw) <= 256 * 1024, "HA state exceeds limit")
         state = json.loads(raw)
     except (OSError, ValueError):
         raise ValueError("HA state request failed") from None
-    validate_ha_state(state, mac, time.time())
+    require(isinstance(state, dict), "Invalid HA response")
+    return state
+
+def check_ha(entity, mac, url):
+    validate_ha_state(fetch_ha_state(entity, url), mac, time.time())
 
 def key_path(path, private=False):
     p = path.expanduser().absolute()
@@ -180,11 +184,13 @@ def ssh_args(host, port, key, known, legacy):
                  "-o", "PubkeyAcceptedAlgorithms=+ssh-rsa", "-o", "MACs=+hmac-sha1"]
     return args + ["root@" + host, "sh -s"]
 
-def read_ssh(args, mac):
-    require(MAC.fullmatch(mac), "Invalid expected Wi-Fi MAC")
-    # Only the validated hexadecimal MAC is substituted into fixed read-only code.
-    script = REMOTE.replace("@MAC@", mac.lower()).encode("ascii")
-    deadline = time.monotonic() + 120
+def run_ssh_readonly(args, script, *, max_stream, timeout):
+    """Bounded transport for fixed, locally generated read-only shell scripts."""
+    require(type(script) is bytes and 0 < len(script) <= 4096,
+            "Unexpected SSH script size")
+    require(type(max_stream) is int and 0 < max_stream <= MAX_STREAM and 0 < timeout <= 120,
+            "Unexpected SSH transport limits")
+    deadline = time.monotonic() + timeout
     with subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                           stderr=subprocess.DEVNULL) as proc:
         try:
@@ -196,18 +202,24 @@ def read_ssh(args, mac):
                 while True:
                     remain = deadline - time.monotonic()
                     require(remain > 0 and selector.select(remain), "SSH capture timed out")
-                    chunk = os.read(proc.stdout.fileno(), min(65536, MAX_STREAM + 1 - len(data)))
+                    chunk = os.read(proc.stdout.fileno(), min(65536, max_stream + 1 - len(data)))
                     if not chunk:
                         break
                     data.extend(chunk)
-                    require(len(data) <= MAX_STREAM, "SSH capture exceeds size limit")
+                    require(len(data) <= max_stream, "SSH capture exceeds size limit")
             require(proc.wait(timeout=max(0.1, deadline-time.monotonic())) == 0,
                     "Read-only SSH capture failed")
-            return parse_capture(bytes(data))
+            return bytes(data)
         finally:
             if proc.poll() is None:
                 proc.kill()
                 proc.wait()
+
+def read_ssh(args, mac):
+    require(MAC.fullmatch(mac), "Invalid expected Wi-Fi MAC")
+    script = REMOTE.replace("@MAC@", mac.lower()).encode("ascii")
+    return parse_capture(run_ssh_readonly(args, script, max_stream=MAX_STREAM, timeout=120))
+
 
 def save_archive(output, first, second, label, device_mac=None):
     confirm_same(first, second)

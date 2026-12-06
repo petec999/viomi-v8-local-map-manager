@@ -2,7 +2,7 @@
 
 [![Offline checks](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml/badge.svg)](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml)
 
-**Release candidate: 0.1.0-rc.13 (automatic local native archive refresh).** Licensed under [Apache-2.0](LICENSE); see [third-party attribution](NOTICE.md). No stable hardware-control release is asserted.
+**Release candidate: 0.1.0-rc.14 (native pose qualification aid).** Licensed under [Apache-2.0](LICENSE); see [third-party attribution](NOTICE.md). No stable hardware-control release is asserted.
 
 Connect the stock Viomi V8 to Home Assistant over local MiIO, monitor its telemetry and basic controls, and collect diagnostic native-map files over owner-authorized SSH and inspect their reconstructed MRPT structures entirely offline. Offline tools also inspect visualization archives, generate PNG/SVG previews and audit restriction records. Native restoration and interactive map controls are not yet shipped.
 
@@ -29,6 +29,10 @@ The new image entity is populated by the [private archive publisher](tools/publi
 ## Native dashboard card
 
 The new [read-only HA card](docs/NATIVE-CARD.md) fits the native archive with 5% padding and retains a full-frame option. The MiIO position poll targets 15 seconds while active; the red marker is implemented but withheld for archives until a separate live source verifies matching map identity and pose registration. No map commands are attached.
+
+## Native pose observation
+
+The optional [read-only pose observation](docs/NATIVE-POSE.md) brackets a fresh MiIO position with matching hashes of the persisted native map, catalog and scheme from the same boot. It saves a private diagnostic report and optional red-point SVG; it does not attest physical registration or enable the live marker. Run only during an existing supervised cleaning/returning session.
 
 ## Automatic local archive refresh
 
@@ -99,7 +103,7 @@ The [candidate manifest](candidate-manifest.json) pins every included source fil
 
 ```sh
 python3 build_candidate.py --self-test
-python3 build_candidate.py --output /tmp/viomi-0.1.0-rc.13.zip
+python3 build_candidate.py --output /tmp/viomi-0.1.0-rc.14.zip
 ```
 
 The archive is deterministic and contains only explicitly allowlisted files. Existing output files are not overwritten. The project license and upstream notices are included in the archive. This is a candidate for review, not a stable release.

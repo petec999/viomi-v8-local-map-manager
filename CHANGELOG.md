@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-rc.14 — native pose qualification aid
+
+- Add a supervised one-shot observation tool bracketing a new local get_curpos sample with matching SHA-256 hashes of the persisted catalog, finished grid and scheme from the same boot. Bound reads and timing; reject mismatches, stale telemetry and changing HA activity.
+- Save a private report and optional recorded red-point SVG on the full-frame reference image. Do not attest active map identity, pose calibration or enable the live HA dot.
+- Reuse the bounded SSH transport and HA state reader; preserve the docked capture workflow. Add synthetic observation tests and documentation. No HA component/card change or household deployment. rc.13 completed all CI jobs.
+
 ## 0.1.0-rc.13 — automatic local native archive refresh
 
 - Add an optional one-shot/periodic foreground worker for authenticated read-only native capture, validation and private grayscale or candidate-room preview publication while the robot is docked. Default five-minute delay; no automatic service installation.
