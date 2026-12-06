@@ -2,7 +2,7 @@
 
 [![Offline checks](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml/badge.svg)](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml)
 
-**Release candidate: 0.1.0-rc.7 (portable HA and local native archive image).** Licensed under [Apache-2.0](LICENSE); see [third-party attribution](NOTICE.md). No stable hardware-control release is asserted.
+**Release candidate: 0.1.0-rc.8 (local MRPT-reference archive image).** Licensed under [Apache-2.0](LICENSE); see [third-party attribution](NOTICE.md). No stable hardware-control release is asserted.
 
 Connect the stock Viomi V8 to Home Assistant over local MiIO, monitor its telemetry and basic controls, and collect diagnostic native-map files over owner-authorized SSH and inspect their reconstructed MRPT structures entirely offline. Offline tools also inspect visualization archives, generate PNG/SVG previews and audit restriction records. Native restoration and interactive map controls are not yet shipped.
 
@@ -24,7 +24,7 @@ Connect the stock Viomi V8 to Home Assistant over local MiIO, monitor its teleme
 
 ## Local native archive image in Home Assistant
 
-The new image entity is populated by the [private archive publisher](tools/publish_native_preview.py). Capture a new native ZIP with rc.7 or later (records the verified device MAC), then publish the validated archive from the HA terminal. The entity displays the raw grid without fetching any cloud image. It is an archive image, not a live or navigation-calibrated map; its original capture time and explicit status flags remain visible. Missing or invalid preview data makes the entity unavailable. See the [complete instructions](docs/HOME-ASSISTANT.md#4c-display-the-private-native-archive-in-ha).
+The new image entity is populated by the [private archive publisher](tools/publish_native_preview.py). Capture a new native ZIP with rc.7 or later (records the verified device MAC), then publish the validated archive from the HA terminal. The entity displays an MRPT-reference grayscale map from signed 8-bit log-odds and reversed storage rows by default, without fetching a cloud image. Use `--render raw` to retain the old unsigned storage-order image. It is an archive image, not a live or navigation-calibrated map; its original capture time and explicit status flags remain visible. Missing or invalid preview data makes the entity unavailable. See [native rendering evidence](docs/NATIVE-RENDERING.md) and the [complete instructions](docs/HOME-ASSISTANT.md#4c-display-the-private-native-archive-in-ha).
 
 ## Inspect native map snapshots
 
@@ -67,7 +67,7 @@ Original source CI: [run 47632080088](https://github.com/petec999/home-iot-telem
 - Restore native SLAM data, switch between floors, edit firmware or enforce virtual walls.
 - Verify that an archived visualization map matches the current physical or navigation map.
 
-The broader project's same-map native replay on stock firmware has separate hardware evidence; it does not establish two-floor restoration. The public component and collector are release candidates. The local archive image entity is included; the interactive HA card, calibrated native visualization, live refresh and safe distinct-floor restore require further development. The reconstructed structural inspector has offline tests; independent physical reproduction remains pending.
+The broader project's same-map native replay on stock firmware has separate hardware evidence; it does not establish two-floor restoration. The public component and collector are release candidates. The local archive image entity includes MRPT-reference rendering. A private archived stock 0017 capture produced a recognizable floor plan consistent in orientation with an earlier HA screenshot; physical pose-to-map alignment, room masks, live refresh, the interactive HA card and safe distinct-floor restore remain unqualified. The reconstructed structural inspector has offline tests; independent physical reproduction remains pending.
 
 ## Development and privacy
 
@@ -79,7 +79,7 @@ The [candidate manifest](candidate-manifest.json) pins every included source fil
 
 ```sh
 python3 build_candidate.py --self-test
-python3 build_candidate.py --output /tmp/viomi-0.1.0-rc.7.zip
+python3 build_candidate.py --output /tmp/viomi-0.1.0-rc.8.zip
 ```
 
 The archive is deterministic and contains only explicitly allowlisted files. Existing output files are not overwritten. The project license and upstream notices are included in the archive. This is a candidate for review, not a stable release.

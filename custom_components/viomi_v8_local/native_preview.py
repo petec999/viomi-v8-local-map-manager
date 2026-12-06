@@ -7,6 +7,7 @@ not loaded from an arbitrary path or untrusted image URL.
 from datetime import datetime, timezone, timedelta
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -17,6 +18,8 @@ import zipfile
 import zlib
 
 FORMAT = "viomi-native-preview-v1"
+REFERENCE_FORMAT = "viomi-native-preview-v2"
+REFERENCE_FIELDS = {"bounds_and_resolution"}
 ROOT_NAME = "viomi-native-previews"
 MAC = re.compile(r"(?:[0-9a-f]{2}:){5}[0-9a-f]{2}\Z", re.I)
 SHA = re.compile(r"[0-9a-f]{64}\Z")
@@ -55,9 +58,66 @@ def normalize_mac(mac):
 def device_path(config_dir, mac):
     return Path(config_dir) / ROOT_NAME / (normalize_mac(mac).replace(":", "") + ".zip")
 
+
+def display_model(metadata):
+    return "mrpt_1_5_7_reference" if metadata["format"] == REFERENCE_FORMAT else "raw_storage_order"
+
+def validate_frame(metadata):
+    """Check the upstream metric grid frame; do not attest the vendor pose frame."""
+    b = metadata["bounds_and_resolution"]
+    require(isinstance(b, list) and len(b) == 5 and
+            all(type(v) in (float, int) and abs(v) <= 100000 and math.isfinite(v) for v in b),
+            "Invalid metric grid frame")
+    xmin, xmax, ymin, ymax, res = b
+    w, h = metadata["width"], metadata["height"]
+    require(type(w) is int and type(h) is int and 0 < w <= 16384 and 0 < h <= 16384 and
+            0 < res <= 100 and xmin < xmax and ymin < ymax and
+            math.isclose(xmax-xmin, w*res, rel_tol=1e-5, abs_tol=res*0.05) and
+            math.isclose(ymax-ymin, h*res, rel_tol=1e-5, abs_tol=res*0.05),
+            "Metric grid extent does not match dimensions/resolution")
+    return xmin, xmax, ymin, ymax, res
+
+def pixel_center(metadata, column, row):
+    """Reference MRPT pixel center, not a calibrated navigation coordinate."""
+    require(metadata.get("format") == REFERENCE_FORMAT, "Reference grid frame required")
+    xmin, _, ymin, _, res = validate_frame(metadata)
+    w, h = metadata["width"], metadata["height"]
+    require(type(column) is int and type(row) is int and 0 <= column < w and 0 <= row < h,
+            "Pixel outside grid")
+    return xmin+(column+0.5)*res, ymin+(h-row-0.5)*res
+
+def reference_pixel(metadata, x, y):
+    """Reference metric-to-image cell index, with half-open bounds."""
+    require(metadata.get("format") == REFERENCE_FORMAT, "Reference grid frame required")
+    xmin, xmax, ymin, ymax, res = validate_frame(metadata)
+    require(all(type(v) in (int,float) and abs(v) <= 100000 and math.isfinite(v) for v in (x,y)),
+            "Invalid metric coordinate")
+    require(xmin <= x < xmax and ymin <= y < ymax, "Coordinate outside grid")
+    w, h = metadata["width"], metadata["height"]
+    col, cy = math.floor((x-xmin)/res), math.floor((y-ymin)/res)
+    require(0 <= col < w and 0 <= cy < h, "Coordinate outside represented grid")
+    return col, h-1-cy
+
+def _f32(value):
+    return struct.unpack("<f", struct.pack("<f", value))[0]
+
+def reference_lut():
+    """Signed 8-bit MRPT 1.5.7 log-odds reference, scale 16; clamp -128 to -127."""
+    result = []
+    for byte in range(256):
+        cell = byte if byte < 128 else byte-256
+        probability = _f32(1.0 / (1.0 + math.exp(-max(-127,cell)/16.0)))
+        result.append(int(_f32(probability*255.0)))
+    return bytes(result)
+
+REFERENCE_LUT = reference_lut()
+
 def validate(metadata, cells, expected_mac, now=None):
-    require(isinstance(metadata, dict) and set(metadata) == FIELDS and
-            metadata["format"] == FORMAT, "Unknown preview metadata")
+    require(isinstance(metadata, dict), "Unknown preview metadata")
+    fmt = metadata.get("format")
+    require((fmt == FORMAT and set(metadata) == FIELDS) or
+            (fmt == REFERENCE_FORMAT and set(metadata) == FIELDS | REFERENCE_FIELDS),
+            "Unknown preview metadata")
     require(metadata["device_mac"] == normalize_mac(expected_mac), "Preview belongs to another device")
     stamp = captured_at(metadata["captured_at"], now)
     require(type(metadata["map_id"]) is int and 0 < metadata["map_id"] <= 0xffffffff,
@@ -73,6 +133,8 @@ def validate(metadata, cells, expected_mac, now=None):
             SHA.fullmatch(metadata["source_manifest_sha256"]), "Invalid source manifest fingerprint")
     require(metadata["snapshot_only"] is True and metadata["calibrated_navigation_image"] is False
             and metadata["active_map_verified"] is False, "Unqualified navigation or live-map claims")
+    if fmt == REFERENCE_FORMAT:
+        validate_frame(metadata)
     return stamp
 
 def private_directory(path, create=False):
@@ -160,10 +222,18 @@ def render_png(metadata, cells):
     validate(metadata, cells, metadata["device_mac"])
     w, h = metadata["width"], metadata["height"]
     encoder = zlib.compressobj()
-    pieces = [encoder.compress(b"\0" + cells[y*w:(y+1)*w]) for y in range(h)]
+    reference = metadata["format"] == REFERENCE_FORMAT
+    rows = range(h-1,-1,-1) if reference else range(h)
+    pieces = []
+    for y in rows:
+        row = cells[y*w:(y+1)*w]
+        if reference:
+            row = row.translate(REFERENCE_LUT)
+        pieces.append(encoder.compress(b"\0" + row))
     pieces.append(encoder.flush())
     hdr = struct.pack(">IIBBBBB", w, h, 8, 0, 0, 0, 0)
-    note = b"Description\0Archived raw native grid; storage row order; not calibrated for navigation"
+    note = (b"Description\0Archived MRPT 1.5.7 reference log-odds image; y reversed; not calibrated for navigation"
+            if reference else b"Description\0Archived raw native grid; storage row order; not calibrated for navigation")
     return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", hdr) + chunk(b"tEXt", note)
             + chunk(b"IDAT", b"".join(pieces)) + chunk(b"IEND", b""))
 
@@ -172,6 +242,7 @@ def snapshot_attributes(metadata, now=None):
     stamp = captured_at(metadata["captured_at"], now)
     return {
         "source": "native_archive",
+        "display_model": display_model(metadata),
         "archive_captured_at": stamp.isoformat(),
         "archive_map_id": metadata["map_id"],
         "floor_label": metadata["floor_label"],

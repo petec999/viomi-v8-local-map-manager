@@ -21,7 +21,8 @@ _spec = importlib.util.spec_from_file_location("viomi_native_preview", MODULE_PA
 preview = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(preview)
 
-def prepare(archive, expected_mac):
+def prepare(archive, expected_mac, render="mrpt-reference"):
+    preview.require(render in ("mrpt-reference", "raw"), "Unknown render mode")
     manifest, files = native_inspect.read_snapshot(archive)
     mac = preview.normalize_mac(expected_mac)
     preview.require(manifest.get("device_mac") == mac,
@@ -30,7 +31,7 @@ def prepare(archive, expected_mac):
     preview.require(report["consistent_map_set"], "Native map set is inconsistent")
     grid = report["finished_grid"]
     metadata = {
-        "format": preview.FORMAT,
+        "format": preview.REFERENCE_FORMAT if render == "mrpt-reference" else preview.FORMAT,
         "device_mac": mac,
         "captured_at": manifest["captured_at"],
         "map_id": report["map_id"],
@@ -43,6 +44,8 @@ def prepare(archive, expected_mac):
         "calibrated_navigation_image": False,
         "active_map_verified": False,
     }
+    if render == "mrpt-reference":
+        metadata["bounds_and_resolution"] = grid["bounds_and_resolution_raw"]
     preview.validate(metadata, cells, mac)
     return metadata, cells
 
@@ -51,12 +54,14 @@ def main():
     parser.add_argument("archive", type=Path)
     parser.add_argument("--mac", required=True, help="Expected Wi-Fi MAC of the configured HA robot")
     parser.add_argument("--config-dir", type=Path, default=Path("/config"))
+    parser.add_argument("--render", choices=("mrpt-reference", "raw"), default="mrpt-reference",
+                        help="Reference signed log-odds display (default) or unchanged raw storage display")
     parser.add_argument("--replace", action="store_true", help="Explicitly replace this device's previous valid preview")
     args = parser.parse_args()
-    metadata, cells = prepare(args.archive, args.mac)
+    metadata, cells = prepare(args.archive, args.mac, args.render)
     preview.publish(args.config_dir, metadata, cells, args.mac, replace=args.replace)
     print("PASS: private native archive preview published; HA image polling will pick it up.")
-    print("Historical raw grid only; current map identity and navigation calibration NOT verified.")
+    print("Historical diagnostic grid only; current map identity and navigation calibration NOT verified.")
 
 if __name__ == "__main__":
     try:

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-rc.8 — MRPT-reference local rendering
+
+- Derive an independent signed 8-bit log-odds grayscale lookup from MRPT 1.5.7 parameters (scale 16); flip rows for a conventional image y-down view. Verify on a privately archived real stock V8 grid, visually compared to an earlier HA screenshot. No private map or screenshot is committed.
+- Default the private HA preview publisher to the v2 reference format, preserve raw v1 rendering and original cell bytes, and reject inconsistent grid bounds. Add reference pixel/metric conversions for diagnostics only.
+- Add regression tests for all byte values, rectangular orientation, boundary rejection, coordinate round trips, v1/v2 transition and the HA image entity. rc.7's entire CI passed before this change.
+- Document the reference and limits. Still no claim of live map, exact physical localization, room mask or navigation calibration.
+
 ## 0.1.0-rc.7 — local HA archive image
 
 - Record the device MAC verified by the native collector in new archive manifests. Retain inspection compatibility with older archives; refuse unbound or foreign archives for HA preview publication.

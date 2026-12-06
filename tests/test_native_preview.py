@@ -1,6 +1,9 @@
 """Offline publisher/reader tests with synthetic native map archives."""
 from datetime import datetime, timedelta, timezone
 import json
+import math
+import struct
+import zlib
 from pathlib import Path
 import tempfile
 import unittest
@@ -109,6 +112,64 @@ class PreviewTests(unittest.TestCase):
         capture.save_archive(bad, first, first, "ground", device_mac=MAC)
         with self.assertRaisesRegex(ValueError, "inconsistent"):
             publisher.prepare(bad, MAC)
+
+
+    def test_reference_signed_lut_and_row_orientation(self):
+        lut = preview.REFERENCE_LUT
+        self.assertEqual(len(lut), 256)
+        self.assertEqual(lut[0], 127)
+        self.assertEqual(lut[127], 254)
+        self.assertEqual(lut[128], lut[129])
+        self.assertEqual(lut[129], 0)
+        self.assertTrue(all(lut[i] <= lut[i+1] for i in range(127)))
+        self.assertTrue(all(lut[i] <= lut[i+1] for i in range(128,255)))
+        for b in range(256):
+            signed = max(-127, b if b < 128 else b-256)
+            expected = int(255/(1+math.exp(-signed/16)))
+            self.assertLessEqual(abs(lut[b]-expected),1)
+        m, cells = publisher.prepare(self.source, MAC)
+        self.assertEqual(m["format"], preview.REFERENCE_FORMAT)
+        self.assertEqual(preview.snapshot_attributes(m)["display_model"],"mrpt_1_5_7_reference")
+        def rows(data):
+            off=8; chunks={}
+            while off<len(data):
+                size=struct.unpack_from(">I",data,off)[0]
+                tag=data[off+4:off+8]
+                chunks[tag]=data[off+8:off+8+size]
+                off+=size+12
+            return zlib.decompress(chunks[b"IDAT"])
+        self.assertEqual(rows(preview.render_png(m,cells)),
+                         b"\0"+cells[3:].translate(lut)+b"\0"+cells[:3].translate(lut))
+        raw, original = publisher.prepare(self.source, MAC, "raw")
+        self.assertEqual(raw["format"],preview.FORMAT)
+        self.assertNotIn("bounds_and_resolution",raw)
+        self.assertEqual(preview.snapshot_attributes(raw)["display_model"],"raw_storage_order")
+        self.assertEqual(rows(preview.render_png(raw,original)),b"\0"+cells[:3]+b"\0"+cells[3:])
+        path=preview.publish(self.root,raw,original,MAC)
+        self.assertEqual(preview.read_bundle(self.root,MAC),(raw,original))
+        preview.publish(self.root,m,cells,MAC,replace=True)
+        self.assertEqual(preview.read_bundle(self.root,MAC),(m,cells))
+
+    def test_reference_frame_roundtrip_and_boundary_rejection(self):
+        m,cells=publisher.prepare(self.source,MAC)
+        self.assertEqual(m["bounds_and_resolution"],[-1,2,-1,1,1])
+        self.assertEqual(preview.reference_pixel(m,-1,-1),(0,1))
+        self.assertEqual(preview.reference_pixel(m,1.9,0.9),(2,0))
+        for row in range(m["height"]):
+            for col in range(m["width"]):
+                self.assertEqual(preview.reference_pixel(m,*preview.pixel_center(m,col,row)),(col,row))
+        for x,y in ((2,0),(0,1),(-1.01,0),(0,-1.01),(float("nan"),0)):
+            with self.subTest(x=x,y=y), self.assertRaises(ValueError):
+                preview.reference_pixel(m,x,y)
+        with self.assertRaises(ValueError):
+            preview.pixel_center(m,3,0)
+        for b in ([-1,2,-1,1,0],[-1,99,-1,1,1],[-1,2,-1,1,float("inf")],
+                  [-1,2,-1,1,True]):
+            with self.subTest(bounds=b), self.assertRaises(ValueError):
+                preview.validate(dict(m,bounds_and_resolution=b),cells,MAC)
+        raw,_=publisher.prepare(self.source,MAC,"raw")
+        with self.assertRaises(ValueError):
+            preview.reference_pixel(raw,0,0)
 
 if __name__ == "__main__":
     unittest.main()

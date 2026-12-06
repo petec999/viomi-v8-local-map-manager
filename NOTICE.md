@@ -52,7 +52,7 @@ v0.16 evidence bundle (viomi-native-ssh-capture.py, Git blob
 The parser grammar was reconstructed from stock 0017 serialization routines;
 MRPT framing and CPose2D encoding follow the upstream MRPT 1.5.7 format.
 This package includes no vendor binary or MRPT library source. Modifications
-add bounded object counts, a standalone ZIP inspector and raw-grid preview. Additional bundled
+add bounded object counts, a standalone ZIP inspector and raw-grid preview. The rc.8 renderer independently implements the MRPT 1.5.7 log-odds formula and metric frame conventions described by the upstream headers (see docs/NATIVE-RENDERING.md); no MRPT C++ implementation or library is redistributed. Additional bundled
 third-party material requires provenance/license review. Trademarks belong to their
 respective owners; this is an independent project, not vendor support.
 
