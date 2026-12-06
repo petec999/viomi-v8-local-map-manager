@@ -1,0 +1,63 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Home Assistant image entity for private native archive previews.
+
+Polling reads a local file only. It never contacts or controls the robot.
+"""
+from pathlib import Path
+import zipfile
+
+from homeassistant.components.image import ImageEntity
+
+from .const import DOMAIN
+from . import native_preview
+
+async def async_setup_entry(hass, entry, async_add_entities):
+    coordinator = hass.data[DOMAIN][entry.entry_id]
+    async_add_entities([ViomiNativeArchiveImage(hass, coordinator)], update_before_add=True)
+
+def load_image(config_dir, mac):
+    metadata, cells = native_preview.read_bundle(config_dir, mac)
+    return metadata, native_preview.render_png(metadata, cells)
+
+class ViomiNativeArchiveImage(ImageEntity):
+    _attr_has_entity_name = True
+    _attr_name = "Native map archive (uncalibrated)"
+    _attr_content_type = "image/png"
+    _attr_should_poll = True
+    _attr_available = False
+
+    def __init__(self, hass, coordinator):
+        super().__init__(hass)
+        self._attr_unique_id = coordinator.uid + "_native_archive"
+        self._attr_device_info = coordinator.device_info
+        self._config_dir = Path(hass.config.path())
+        self._mac = coordinator.mac
+        self._metadata = None
+        self._png = None
+
+    @property
+    def extra_state_attributes(self):
+        if self._metadata is None:
+            return {"source": "native_archive", "snapshot_only": True,
+                    "calibrated_navigation_image": False, "active_map_verified": False,
+                    "preview_status": "missing_or_invalid"}
+        return native_preview.snapshot_attributes(self._metadata)
+
+    async def async_update(self):
+        try:
+            metadata, png = await self.hass.async_add_executor_job(
+                load_image, self._config_dir, self._mac)
+        except (OSError, ValueError, TypeError, KeyError, RuntimeError, zipfile.BadZipFile):
+            # Never keep a stale image after a missing, malformed or foreign file.
+            self._metadata = None
+            self._png = None
+            self._attr_image_last_updated = None
+            self._attr_available = False
+            return
+        self._metadata = metadata
+        self._png = png
+        self._attr_image_last_updated = native_preview.captured_at(metadata["captured_at"])
+        self._attr_available = True
+
+    async def async_image(self):
+        return self._png if self.available else None

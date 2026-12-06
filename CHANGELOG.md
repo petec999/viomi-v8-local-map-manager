@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0-rc.7 — local HA archive image
+
+- Record the device MAC verified by the native collector in new archive manifests. Retain inspection compatibility with older archives; refuse unbound or foreign archives for HA preview publication.
+- Add a private per-device preview publisher and an HA image entity with the original capture timestamp, map ID, user floor label and explicit snapshot-only/uncalibrated status. Image data comes from native raw cells, not Xiaomi Cloud or a public web directory.
+- Reject inconsistent archives, invalid dimensions, unexpected entries, wrong device, tampered cells and invalid live/navigation claims. Remove cached image when the local preview is missing or invalid at the next poll.
+- Add offline publisher/reader tests, actual HA image-entity runtime smoke checks and setup instructions. rc.6's full CI passed; rerun the matrix for rc.7.
+- No live capture scheduling, calibrated geometry, device restore, cleaning commands or household deployment.
+
 ## 0.1.0-rc.6 — native map inspection
 
 - Extract the reconstructed MRPT list, plan, scheme and v5 occupancy-grid inspector from the project's earlier evidence bundle; preserve provenance and apply bounded object/file limits.

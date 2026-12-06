@@ -2,7 +2,7 @@
 
 [![Offline checks](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml/badge.svg)](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml)
 
-**Release candidate: 0.1.0-rc.6 (portable HA and offline native map inspection).** Licensed under [Apache-2.0](LICENSE); see [third-party attribution](NOTICE.md). No stable hardware-control release is asserted.
+**Release candidate: 0.1.0-rc.7 (portable HA and local native archive image).** Licensed under [Apache-2.0](LICENSE); see [third-party attribution](NOTICE.md). No stable hardware-control release is asserted.
 
 Connect the stock Viomi V8 to Home Assistant over local MiIO, monitor its telemetry and basic controls, and collect diagnostic native-map files over owner-authorized SSH and inspect their reconstructed MRPT structures entirely offline. Offline tools also inspect visualization archives, generate PNG/SVG previews and audit restriction records. Native restoration and interactive map controls are not yet shipped.
 
@@ -21,6 +21,10 @@ Connect the stock Viomi V8 to Home Assistant over local MiIO, monitor its teleme
 ## Getting started with native access (optional)
 
 [**USB ADB → SSH setup for Viomi V8 (Windows / stock firmware)**](docs/ADB-SSH.md) — a consolidated guide and [guarded interactive setup script](tools/prepare-ssh.sh) covering the brief ADB window, maintenance boot, the stock boot-time password overwrite, persistent password setup and optional dedicated key authentication. The manual fix and reboot marker were documented on the reference unit, and the owner confirmed password persistence after reboot. The new wrapper has offline tests; independent physical reproduction remains pending. SSH is not required for the offline tools below.
+
+## Local native archive image in Home Assistant
+
+The new image entity is populated by the [private archive publisher](tools/publish_native_preview.py). Capture a new native ZIP with rc.7 or later (records the verified device MAC), then publish the validated archive from the HA terminal. The entity displays the raw grid without fetching any cloud image. It is an archive image, not a live or navigation-calibrated map; its original capture time and explicit status flags remain visible. Missing or invalid preview data makes the entity unavailable. See the [complete instructions](docs/HOME-ASSISTANT.md#4c-display-the-private-native-archive-in-ha).
 
 ## Inspect native map snapshots
 
@@ -55,7 +59,7 @@ Normal inspection may return partial results with explicit warnings. Strict mode
 
 Research hardware: Viomi V8, firmware 3.5.3_0017. Compatibility with other variants and all firmware revisions has not been established. The test corpus is synthetic; it checks malformed inputs, orientations, masks, SVG escaping, output conflicts, inferred boundaries and restriction records. Public test fixtures do not contain real floor plans.
 
-Original source CI: [run 47632080088](https://github.com/petec999/home-iot-telemetry/actions/runs/47632080088), source commit `87105afa3d27cd201eca1d27fb8f76a9ec106293`: both Python versions passed compilation, two parser self-tests and 15 unittest cases. No hardware commands were issued by CI. The original source candidate also passed [packaging and extracted-archive tests](https://github.com/petec999/home-iot-telemetry/actions/runs/47632399385). Standalone CI repeats these checks and adds synthetic native-capture/telemetry/MRPT fixtures and a separate HA runtime import/poll smoke test. See Actions for actual outcomes.
+Original source CI: [run 47632080088](https://github.com/petec999/home-iot-telemetry/actions/runs/47632080088), source commit `87105afa3d27cd201eca1d27fb8f76a9ec106293`: both Python versions passed compilation, two parser self-tests and 15 unittest cases. No hardware commands were issued by CI. The original source candidate also passed [packaging and extracted-archive tests](https://github.com/petec999/home-iot-telemetry/actions/runs/47632399385). Standalone CI repeats these checks and adds synthetic native-capture/telemetry/MRPT fixtures and a separate HA runtime import/poll smoke test. The rc.6 CI completed successfully, including the HA 2026.12 runtime smoke test ([run 47646914477](https://github.com/petec999/viomi-v8-local-map-manager/actions/runs/47646914477)). See Actions for actual outcomes of newer commits.
 
 ## What this release candidate does NOT do
 
@@ -63,7 +67,7 @@ Original source CI: [run 47632080088](https://github.com/petec999/home-iot-telem
 - Restore native SLAM data, switch between floors, edit firmware or enforce virtual walls.
 - Verify that an archived visualization map matches the current physical or navigation map.
 
-The broader project's same-map native replay on stock firmware has separate hardware evidence; it does not establish two-floor restoration. The public component and collector are release candidates; the interactive HA card, calibrated native visualization and safe distinct-floor restore require further development. The reconstructed structural inspector has offline tests; independent physical reproduction remains pending.
+The broader project's same-map native replay on stock firmware has separate hardware evidence; it does not establish two-floor restoration. The public component and collector are release candidates. The local archive image entity is included; the interactive HA card, calibrated native visualization, live refresh and safe distinct-floor restore require further development. The reconstructed structural inspector has offline tests; independent physical reproduction remains pending.
 
 ## Development and privacy
 
@@ -75,7 +79,7 @@ The [candidate manifest](candidate-manifest.json) pins every included source fil
 
 ```sh
 python3 build_candidate.py --self-test
-python3 build_candidate.py --output /tmp/viomi-0.1.0-rc.6.zip
+python3 build_candidate.py --output /tmp/viomi-0.1.0-rc.7.zip
 ```
 
 The archive is deterministic and contains only explicitly allowlisted files. Existing output files are not overwritten. The project license and upstream notices are included in the archive. This is a candidate for review, not a stable release.

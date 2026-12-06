@@ -209,7 +209,7 @@ def read_ssh(args, mac):
                 proc.kill()
                 proc.wait()
 
-def save_archive(output, first, second, label):
+def save_archive(output, first, second, label, device_mac=None):
     confirm_same(first, second)
     require(re.fullmatch(r"[A-Za-z0-9_-]{1,40}", label), "Use a simple floor label")
     require(output.suffix == ".zip", "Output must be a new .zip file")
@@ -226,6 +226,9 @@ def save_archive(output, first, second, label):
         "files": {name: {"bytes": len(data), "sha256": sha(data)}
                   for name, data in sorted(first[1].items())},
     }
+    if device_mac is not None:
+        require(isinstance(device_mac, str) and MAC.fullmatch(device_mac), "Invalid capture MAC")
+        manifest["device_mac"] = device_mac.lower()
     # Publish a complete private file atomically and refuse overwrite.
     fd, tmp = tempfile.mkstemp(prefix=".viomi-native-", dir=parent)
     try:
@@ -264,7 +267,7 @@ def main():
     check_ha(a.entity, a.mac, a.ha_url)
     second = read_ssh(args, a.mac)
     check_ha(a.entity, a.mac, a.ha_url)
-    m = save_archive(a.output, first, second, a.label)
+    m = save_archive(a.output, first, second, a.label, device_mac=a.mac)
     print("PASS: two matching reads; %d native files saved privately" % len(m["files"]))
     print("Diagnostic archive only; native structure and restore NOT validated.")
 

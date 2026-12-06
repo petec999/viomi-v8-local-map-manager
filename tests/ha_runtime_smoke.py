@@ -8,6 +8,9 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
+from datetime import datetime, timezone
+import tempfile
 
 from homeassistant.components.vacuum import VacuumEntityFeature
 from homeassistant.const import CONF_HOST, CONF_TOKEN
@@ -19,6 +22,8 @@ component = importlib.import_module(PACKAGE)
 coordinator = importlib.import_module(PACKAGE+".coordinator")
 vacuum = importlib.import_module(PACKAGE+".vacuum")
 flow = importlib.import_module(PACKAGE+".config_flow")
+image = importlib.import_module(PACKAGE+".image")
+preview = importlib.import_module(PACKAGE+".native_preview")
 
 class RuntimeSmoke(unittest.TestCase):
     def test_domain_and_controls(self):
@@ -70,6 +75,50 @@ class RuntimeSmoke(unittest.TestCase):
         self.assertIsNone(result["position_x"])
         self.assertIsNone(result["position_sampled_at"])
         self.assertFalse(any(c in ("get_map","set_map","set_wall") for c,_ in fake.device.calls))
+
+
+class ImageRuntimeSmoke(unittest.IsolatedAsyncioTestCase):
+    async def test_native_image_entity_available_and_invalidated(self):
+        mac = "02:00:00:00:00:01"
+        cells = b"\x00\x01\x80\xff"
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            metadata = {
+                "format": preview.FORMAT, "device_mac": mac,
+                "captured_at": datetime.now(timezone.utc).isoformat(),
+                "map_id": 12345, "floor_label": "fixture",
+                "width": 2, "height": 2, "grid_sha256": preview.sha(cells),
+                "source_manifest_sha256": "a"*64, "snapshot_only": True,
+                "calibrated_navigation_image": False, "active_map_verified": False,
+            }
+            async def executor(fn, *args):
+                return fn(*args)
+            hass = SimpleNamespace(config=SimpleNamespace(path=lambda: str(root)),
+                                   async_add_executor_job=executor)
+            coordinator = SimpleNamespace(uid="fixture", mac=mac,
+                            device_info={"identifiers": {(component.DOMAIN, "fixture")}})
+            # Actual HA ImageEntity constructor and API, with HTTP client mocked.
+            with patch("homeassistant.components.image.entity.get_async_client", return_value=object()):
+                entity = image.ViomiNativeArchiveImage(hass, coordinator)
+            entity.hass = hass
+            self.assertFalse(entity.available)
+            await entity.async_update()
+            self.assertIsNone(await entity.async_image())
+            path = preview.publish(root, metadata, cells, mac)
+            await entity.async_update()
+            self.assertTrue(entity.available)
+            self.assertTrue(entity.should_poll)
+            self.assertEqual(entity.content_type, "image/png")
+            self.assertEqual(entity.image_last_updated, datetime.fromisoformat(metadata["captured_at"]))
+            self.assertTrue(entity.extra_state_attributes["snapshot_only"])
+            self.assertFalse(entity.extra_state_attributes["active_map_verified"])
+            self.assertTrue((await entity.async_image()).startswith(b"\x89PNG\r\n\x1a\n"))
+            path.unlink()
+            await entity.async_update()
+            self.assertFalse(entity.available)
+            self.assertIsNone(await entity.async_image())
+            self.assertIsNone(entity.image_last_updated)
+            self.assertEqual(entity.extra_state_attributes["preview_status"], "missing_or_invalid")
 
 if __name__ == "__main__":
     unittest.main()
