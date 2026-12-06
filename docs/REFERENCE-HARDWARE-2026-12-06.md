@@ -50,3 +50,27 @@ The current HA status confirms only the first saved floor; a second distinct
 native floor capture is still required. Do not reset the existing map merely
 to obtain this evidence. A previously saved archive, if available, should be
 reviewed before any new mapping run or restoration operation.
+
+## Historical upper-floor candidate inspection — correctly refused
+
+The owner ran the read-only legacy archive inspector against a previously
+retained emergency upstairs capture and the qualified portable ground-floor
+capture. Both legacy manifest checksum validation and the portable native
+structural parser passed. However, the catalog map ID and the finished-grid
+fingerprint (including dimensions) matched the ground-floor reference.
+The archived floor label and filename did not establish a separate map.
+The inspector refused distinct-floor eligibility and did not add a slot,
+modify either archive, or contact the robot. The old format also lacks a
+recorded device binding and boot identity. No cross-floor target exists
+for hardware restoration qualification yet.
+
+The preceding upstairs run had ended without a confirmed saved map. The
+Mi Robot Vacuum-Mop P manual describes smart mapping as updating the map
+following a completed cleaning and recharging cycle. A supervised ordinary
+completed cycle with the charging dock temporarily on the second floor is
+a reasonable next acquisition experiment; do not assume success, do not
+factory-reset or delete the current map, and retain the verified source
+backup. Physical stairs must be protected independently of stored virtual
+walls. Check the new native catalog ID and grid against the saved source
+before labeling it as a different floor. No such acquisition or restoration
+has been performed by this inspection.
