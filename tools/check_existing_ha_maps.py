@@ -238,6 +238,109 @@ def inspect_normal(config,transport,work,archive):
     print("PASS: verified normal service observation:",dest,flush=True)
     return 0
 
+def inspect_legacy(config,transport,work,archive,ground):
+    """Inspect an old local archive without any device access or conversion."""
+    from tools import native_floor_library as library
+    from tools import native_transfer_plan as transfer
+    from tools import native_inspect as inspect
+    from tools import native_capture as capture
+    # The legacy format is deliberately not relabeled as a new two-pass
+    # capture: it has no recorded MAC or boot identity.
+    old=work/"existing";old.mkdir()
+    review=config["load_modules"](old)
+    mac=transport.preview.normalize_mac(config["MAC"])
+    # Both original ZIPs are immutable inputs to this inspection.
+    copy=work/"legacy.zip"
+    library.copy_private(archive,copy)
+    manifest,raw=review.c.read_bundle(copy)
+    gm,gfiles,gd,gh=transfer.read_private_snapshot(ground,mac)
+    legacy=manifest["analysis"]
+    old_validation=legacy.get("candidate_validation") or {}
+    root="mnt/UDISK/"
+    files={k[len(root):]:v for k,v in raw.items() if k.startswith(root)}
+    expected={transfer.CATALOG,transfer.GRID,transfer.RESUME,transfer.MARKER}
+    inventory=manifest["inventory"]
+    report={
+        "format":manifest["format"],
+        "declared_floor":manifest["floor_label_user_supplied"],
+        "captured_at":manifest["collected_utc"],
+        "transport":manifest["transport"],
+        "recorded_matching_read_passes":manifest["matching_read_passes"],
+        "legacy_manifest_and_file_checksums_match":True,
+        "device_mac_recorded":False,
+        "boot_identity_recorded":False,
+        "legacy_structure_status":legacy["structure_status"],
+        "legacy_selected_candidate_root":legacy["selected_candidate_root"],
+        "legacy_decoder_map_id":old_validation.get("map_id"),
+        "legacy_decoder_rooms":old_validation.get("room_count"),
+        "legacy_review_flags":old_validation.get("simulation_review_flags",[]),
+        "legacy_scheme_matches_finished_grid":old_validation.get("scheme_matches_finished_grid"),
+        "native_files_bytes":{name:len(data) for name,data in sorted(raw.items())},
+        "missing_fixed_files":sorted(expected-set(files)),
+        "additional_storage_root_files":sorted(k for k in raw if not k.startswith(root)),
+        "uncaptured_map_like_names":legacy.get("uncaptured_map_like_names",[]),
+        "nonregular_candidate_paths":legacy.get("nonregular_candidate_paths",[]),
+        "alias_conflicts":legacy.get("alias_conflicts",[]),
+        "unrepresentable_candidate_counts":inventory.get("unrepresentable_candidate_counts",{}),
+        "ground_reference":{"map_id":gd["map_id"],"rooms":gd["room_count"],
+                            "width":gd["width"],"height":gd["height"]},
+        "portable_import_ready":False,
+        "device_restore_verified":False,
+        "device_accessed":False
+    }
+    # Even a refused full-map inspection may have a useful map list or
+    # finished grid. Parse each within its own native storage root, never
+    # splice in a missing file from the ground-floor archive.
+    try:
+        if transfer.CATALOG in files:
+            listing=inspect.mrpt.map_list(files[transfer.CATALOG])
+            report["catalog_current_id"]=listing["current"]["map_id"]
+            report["catalog_ids"]=listing["map_ids"]
+            report["catalog_room_count"]=len(listing["current"]["rooms"])
+        if transfer.GRID in files:
+            grid,cells=inspect.mrpt.grid_cells(files[transfer.GRID])
+            report["finished_grid"]={"width":grid["width"],"height":grid["height"],
+                  "bounds_and_resolution":grid["bounds_and_resolution_raw"],
+                  "nonzero_cells":sum(c!=0 for c in cells)}
+            report["distinct_grid_from_ground"]=(grid["width"],grid["height"],grid["cells_sha256"])!=(
+                gd["width"],gd["height"],gd["grid_sha256"])
+    except (ValueError,TypeError,KeyError,OverflowError,UnicodeError) as err:
+        report["partial_decoder_error"]=str(err) if isinstance(err,ValueError) else type(err).__name__
+    report["legacy_five_file_candidate"]=False
+    try:
+        candidate,cells=inspect.inspect_files(files)
+        mid=candidate["map_id"]
+        report.update(portable_decoder_consistent=candidate["consistent_map_set"],
+                      portable_decoder_map_id=mid,portable_decoder_rooms=candidate["room_count"],
+                      portable_decoder_review_flags=candidate["review_flags"],
+                      distinct_id_from_ground=mid!=gd["map_id"])
+        exact=expected|{"log/scheme_data.info"+str(mid)}
+        known_inventory={root+n for n in exact}|{root+"config/"+n for n in (
+            "followWall-icp-params.ini","map_builder.lua","sparse_pose_graph.lua")}
+        report["legacy_five_file_candidate"]=bool(
+            candidate["consistent_map_set"] and set(files)==exact and
+            len(files)==len(raw) and files[transfer.MARKER]==b"" and
+            all(0<len(v)<=capture.MAX_FILE for k,v in files.items() if k!=transfer.MARKER) and
+            inventory["directories"]=={"mnt/UDISK/log":"present","mnt/UDISK/config":"present",
+                                       "data/log":"missing","data/config":"missing"} and
+            set(inventory["candidates"])==known_inventory and
+            all(v=="regular" for v in inventory["candidates"].values()) and
+            not inventory.get("unrepresentable_candidate_counts") and
+            manifest["transport"]=="authorized-ssh" and
+            manifest["floor_label_user_supplied"]=="pietro" and
+            report["distinct_id_from_ground"] and report.get("distinct_grid_from_ground") is True
+        )
+    except (ValueError,TypeError,KeyError,OverflowError,UnicodeError) as err:
+        report["portable_decoder_consistent"]=False
+        report["portable_decoder_error"]=str(err) if isinstance(err,ValueError) else type(err).__name__
+    print(json.dumps(report,indent=2,ensure_ascii=False),flush=True)
+    print("READ-ONLY: legacy and ground archives unchanged; no SSH or HA API accessed.",flush=True)
+    if report["legacy_five_file_candidate"]:
+        print("PASS: distinct legacy five-file candidate. Historical device binding still unverified.",flush=True)
+    else:
+        print("REVIEW REQUIRED: candidate not yet eligible for a floor transfer.",flush=True)
+    return 0
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--capture-config",required=True,type=Path)
@@ -245,17 +348,26 @@ def main():
     parser.add_argument("--confirm-floor")
     parser.add_argument("--inspect-normal",type=Path,
                         help="Read-only diagnostics against an existing capture")
+    parser.add_argument("--inspect-legacy",type=Path,
+                        help="Offline check of original native evidence ZIP")
+    parser.add_argument("--compare-ground",type=Path,
+                        help="Existing portable ground-floor capture for comparison")
     parser.add_argument("--stationary-off-dock",action="store_true")
     parser.add_argument("--output-dir",type=Path,default=Path("/config/viomi-public-qualification"))
     args=parser.parse_args()
-    if args.inspect_normal:
+    require(not (args.inspect_normal and args.inspect_legacy),"Choose only one inspection")
+    if args.inspect_legacy:
+        require(args.compare_ground is not None,"Legacy inspection requires the saved ground capture")
+    else:
+        require(args.compare_ground is None,"Ground comparison requires legacy inspection")
+    if args.inspect_normal or args.inspect_legacy:
         require(args.label is None and args.confirm_floor is None and not args.stationary_off_dock,
                 "Do not combine normal diagnostics with floor capture flags")
     else:
         require(args.label is not None and args.label==args.confirm_floor,"Confirm the actual physical floor label")
     require(args.capture_config.is_file() and not args.capture_config.is_symlink(),
             "Existing trusted capture configuration not found")
-    if not args.inspect_normal:
+    if not args.inspect_normal and not args.inspect_legacy:
         args.output_dir=args.output_dir.absolute()
         require(args.output_dir.parent.is_dir(),"Expected private qualification output parent")
         require(not args.output_dir.is_symlink(),"Qualification directory must not be a symlink")
@@ -265,6 +377,8 @@ def main():
         release=root/"release";release.mkdir()
         transport=load_release(release)
         config=runpy.run_path(str(args.capture_config),run_name="viomi_existing_config")
+        if args.inspect_legacy:
+            return inspect_legacy(config,transport,root,args.inspect_legacy,args.compare_ground)
         if args.inspect_normal:
             return inspect_normal(config,transport,root,args.inspect_normal)
         return qualify(config,transport,root,args.output_dir,args.label,args.stationary_off_dock)
