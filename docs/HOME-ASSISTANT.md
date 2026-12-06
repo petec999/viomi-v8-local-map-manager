@@ -1,6 +1,6 @@
 # Home Assistant deployment: portable candidate
 
-**Current public candidate:** 0.1.0-rc.19. Target: stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. This candidate contains an actual HA custom component, a local native-map diagnostic collector, reconstructed MRPT inspector and private HA archive image, the owner SSH setup guide and the original offline tools. The public component is adapted from the working household implementation, but it has not yet been installed and exercised on a second physical V8.
+**Current public candidate:** 0.1.0-rc.20. Target: stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. This candidate contains an actual HA custom component, a local native-map diagnostic collector, reconstructed MRPT inspector and private HA archive image, the owner SSH setup guide and the original offline tools. The public component is adapted from the working household implementation, but it has not yet been installed and exercised on a second physical V8.
 
 ## What is included
 
@@ -146,6 +146,10 @@ The [service-state observation tool](NATIVE-SERVICE-PREFLIGHT.md) compares boot 
 ## 4l. Service-bound transfer rehearsal
 
 The [transfer session](NATIVE-TRANSFER-SESSION.md) associates the local journal with source service observations, and can compare read-only target observations after an independently supervised experiment. It does not change the robot or authorize physical restoration.
+
+## 4m. Local shell transfer executor rehearsal
+
+The [shell executor rehearsal](NATIVE-TRANSFER-EXECUTOR.md) performs actual shell operations in a private generated fake device layout. It uses durable intents and exact readback, not a real robot connection. No live restore is enabled.
 
 ## 5. Device-side code and future transactions
 

@@ -66,6 +66,10 @@ The [journal simulator](NATIVE-TRANSFER-JOURNAL.md) exercises the same prefix mo
 
 The [transfer session](NATIVE-TRANSFER-SESSION.md) checks the source service observation chain against the exact local rehearsal archives, and can compare separately collected target maintenance and normal observations. It is not a device executor.
 
+## Shell execution rehearsal (rc.20)
+
+The [shell executor rehearsal](NATIVE-TRANSFER-EXECUTOR.md) tests fixed local POSIX shell staging, byte comparison, rename and quarantine under a durable controller journal. There is no production SSH write adapter.
+
 ## Remaining qualification
 
 A supervised executor would require fresh runtime inventory, an exact verified

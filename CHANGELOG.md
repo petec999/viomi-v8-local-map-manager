@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-rc.20 — local shell transfer executor rehearsal
+
+- Execute fixed POSIX shell staging, byte comparisons, atomic rename and scheme quarantine against a generated private device fixture. Verify exact pre/post state and synthetic service/boot/MAC/configuration guards.
+- Bind the local shell executor to a durable adjacent-boundary intent journal. Reopen after injected shell interruption and finish or roll back only recognized states. Preserve source/target ZIPs and bound staging accumulation.
+- Add actual shell fixture regression tests and documentation. rc.19 completed all CI jobs. No production SSH write transport, live restore, service change or household deployment.
+
 ## 0.1.0-rc.19 — service-bound transfer rehearsal
 
 - Bind the isolated local transfer journal to exact source/target archive identities and ordered source normal/maintenance evidence, with another archive check under the journal lock.
