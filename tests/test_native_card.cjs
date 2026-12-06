@@ -1,7 +1,7 @@
 /* Synthetic card tests. No browser, HA, network or device required. */
 const test=require("node:test");
 const assert=require("node:assert/strict");
-const {getCrop,liveDot,imageUrl}=require("../www/viomi-native-map-card.js");
+const {getCrop,liveDot,imageUrl,roomLegend}=require("../www/viomi-native-map-card.js");
 const now=1000;
 const identity="a".repeat(64);
 function fixture(){
@@ -67,4 +67,25 @@ test("only matching local HA image proxy accepted",()=>{
     map.attributes.entity_picture=url;
     assert.equal(imageUrl(map,"image.fixture"),null);
   }
+});
+
+test("candidate room legend is bounded and explicitly unverified",()=>{
+  const a={source:"native_archive",snapshot_only:true,active_map_verified:false,
+    calibrated_navigation_image:false,candidate_interiors_only:true,room_masks_verified:false,
+    candidate_rooms:[{room_id:10,area_m2:12.3,color:"#0072b2"},
+                     {room_id:11,area_m2:8.1,color:"#e69f00"}],
+    unassigned_area_m2:3.0};
+  assert.deepEqual(roomLegend(a),{rooms:[{id:10,area:12.3,color:"#0072b2"},
+    {id:11,area:8.1,color:"#e69f00"}],unassigned:3.0});
+  assert.equal(roomLegend({...a,room_masks_verified:true}),null);
+  assert.equal(roomLegend({...a,candidate_rooms:[...a.candidate_rooms,a.candidate_rooms[0]]}),null);
+  assert.equal(roomLegend({...a,candidate_rooms:[{room_id:10,area_m2:NaN,color:"#0072b2"}]}),null);
+  assert.equal(roomLegend({...a,candidate_rooms:[{room_id:10,area_m2:1,color:"url(https://example.com)"}]}),null);
+});
+test("same archive timestamp refreshes image after a preview variant changes",()=>{
+  const {map}=fixture();
+  map.attributes.preview_revision="a".repeat(64);
+  const a=imageUrl(map,"image.fixture");
+  map.attributes.preview_revision="b".repeat(64);
+  assert.notEqual(a,imageUrl(map,"image.fixture"));
 });

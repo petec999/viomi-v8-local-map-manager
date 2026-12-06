@@ -2,7 +2,7 @@
 
 [![Offline checks](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml/badge.svg)](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml)
 
-**Release candidate: 0.1.0-rc.11 (candidate native room interiors).** Licensed under [Apache-2.0](LICENSE); see [third-party attribution](NOTICE.md). No stable hardware-control release is asserted.
+**Release candidate: 0.1.0-rc.12 (colored native archive dashboard).** Licensed under [Apache-2.0](LICENSE); see [third-party attribution](NOTICE.md). No stable hardware-control release is asserted.
 
 Connect the stock Viomi V8 to Home Assistant over local MiIO, monitor its telemetry and basic controls, and collect diagnostic native-map files over owner-authorized SSH and inspect their reconstructed MRPT structures entirely offline. Offline tools also inspect visualization archives, generate PNG/SVG previews and audit restriction records. Native restoration and interactive map controls are not yet shipped.
 
@@ -29,6 +29,10 @@ The new image entity is populated by the [private archive publisher](tools/publi
 ## Native dashboard card
 
 The new [read-only HA card](docs/NATIVE-CARD.md) fits the native archive with 5% padding and retains a full-frame option. The MiIO position poll targets 15 seconds while active; the red marker is implemented but withheld for archives until a separate live source verifies matching map identity and pose registration. No map commands are attached.
+
+## Colored native archive in HA
+
+Publish a device-bound, consistent capture with `tools/publish_native_preview.py --render rooms` to display reconstructed candidate room interiors in the private image entity, with room-area legend and unassigned space. Ambiguous reconstruction fails without replacing the existing preview. The card now ignores weak signed log-odds when stronger content is available, preserves 5% padding, and has a full-frame toggle. See [card instructions](docs/NATIVE-CARD.md). No live-map or navigation claim is made.
 
 ## Native room interiors (diagnostic)
 
@@ -91,7 +95,7 @@ The [candidate manifest](candidate-manifest.json) pins every included source fil
 
 ```sh
 python3 build_candidate.py --self-test
-python3 build_candidate.py --output /tmp/viomi-0.1.0-rc.11.zip
+python3 build_candidate.py --output /tmp/viomi-0.1.0-rc.12.zip
 ```
 
 The archive is deterministic and contains only explicitly allowlisted files. Existing output files are not overwritten. The project license and upstream notices are included in the archive. This is a candidate for review, not a stable release.

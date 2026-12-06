@@ -65,6 +65,23 @@
     if (!(r>l && b>t && px>=l && px<=r && py>=t && py<=b)) return null;
     return {left:100*(px-l)/(r-l),top:100*(py-t)/(b-t),age:Math.max(0,now-v.position_sampled_at)};
   }
+  const colors=["#0072b2","#e69f00","#009e73","#cc79a7","#d55e00","#56b4e9"];
+  function roomLegend(a) {
+    if (a?.source!=="native_archive" || a.snapshot_only!==true ||
+        a.candidate_interiors_only!==true || a.room_masks_verified!==false ||
+        a.active_map_verified!==false || a.calibrated_navigation_image!==false ||
+        !Array.isArray(a.candidate_rooms) || a.candidate_rooms.length<1 ||
+        a.candidate_rooms.length>64 || !number(a.unassigned_area_m2) || a.unassigned_area_m2<0) return null;
+    let last=-1;
+    const rooms=[];
+    for(const [i,r] of a.candidate_rooms.entries()){
+      if(!integer(r?.room_id)||r.room_id<=last||r.room_id>255||!number(r.area_m2)||
+         r.area_m2<0||r.color!==colors[i%colors.length])return null;
+      last=r.room_id;
+      rooms.push({id:r.room_id,area:r.area_m2,color:r.color});
+    }
+    return {rooms,unassigned:a.unassigned_area_m2};
+  }
   function imageUrl(map, id) {
     const url=map?.attributes?.entity_picture;
     if (!entityId(id,"image") || typeof url!=="string" || url.length>2048) return null;
@@ -74,12 +91,13 @@
     // Force refresh when a local preview changes with the same access token.
     const a=map.attributes;
     const stamp=[map.state,a.display_model,a.archive_map_id,a.map_identity,
+      sha(a.preview_revision)?a.preview_revision:"",
       a.grid_width,a.grid_height].map(v=>String(v??"")).join("|");
     return url+(url.includes("?")?"&":"?")+"v="+encodeURIComponent(stamp);
   }
 
   if (typeof module !== "undefined" && module.exports)
-    module.exports={getCrop,liveDot,imageUrl};
+    module.exports={getCrop,liveDot,imageUrl,roomLegend};
 
   if (typeof HTMLElement === "undefined" || typeof customElements === "undefined") return;
   if (customElements.get("viomi-native-map-card")) return;
@@ -91,6 +109,7 @@
         throw new Error("Provide an image map_entity and a vacuum_entity.");
       this.config={map_entity:config.map_entity,vacuum_entity:config.vacuum_entity,
                    full_map:config.full_map===true};
+      this._full=this.config.full_map;
       this.update();
     }
     set hass(value) { this._hass=value; this.update(); }
@@ -104,10 +123,15 @@
       if (this._card) return;
       this.attachShadow({mode:"open"});
       const style=document.createElement("style");
-      style.textContent="ha-card{padding:16px} h2{margin:0 0 8px;font-size:16px} .status{font-size:12px;color:var(--secondary-text-color);white-space:pre-line;overflow-wrap:anywhere} .viewport{position:relative;width:100%;overflow:hidden;margin:12px 0;background:#7f7f7f;border-radius:4px} img{position:absolute;max-width:none;display:block;image-rendering:pixelated} .dot{position:absolute;width:13px;height:13px;border-radius:50%;background:#e21c29;border:2px solid white;box-shadow:0 1px 5px #000b;transform:translate(-50%,-50%);pointer-events:none;box-sizing:border-box;z-index:2} [hidden]{display:none!important}";
+      style.textContent="ha-card{padding:16px} h2{margin:0 0 8px;font-size:16px} .status{font-size:12px;color:var(--secondary-text-color);white-space:pre-line;overflow-wrap:anywhere} .toolbar{display:flex;justify-content:flex-end;margin-top:8px} button{font:inherit;color:var(--primary-text-color);background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:8px;padding:5px 9px;cursor:pointer} .legend{display:flex;flex-wrap:wrap;gap:8px;font-size:12px;margin:8px 0} .room{display:inline-flex;align-items:center;gap:5px} .swatch{width:12px;height:12px;border-radius:3px;display:inline-block} .viewport{position:relative;width:100%;overflow:hidden;margin:12px 0;background:#7f7f7f;border-radius:4px} img{position:absolute;max-width:none;display:block;image-rendering:pixelated} .dot{position:absolute;width:13px;height:13px;border-radius:50%;background:#e21c29;border:2px solid white;box-shadow:0 1px 5px #000b;transform:translate(-50%,-50%);pointer-events:none;box-sizing:border-box;z-index:2} [hidden]{display:none!important}";
       this._card=document.createElement("ha-card");
       const title=document.createElement("h2"); title.textContent="Viomi native map";
       this._status=document.createElement("div"); this._status.className="status";
+      const toolbar=document.createElement("div"); toolbar.className="toolbar";
+      this._toggle=document.createElement("button");this._toggle.type="button";
+      this._toggle.addEventListener("click",()=>{this._full=!this._full;this.update();});
+      toolbar.append(this._toggle);
+      this._legend=document.createElement("div");this._legend.className="legend";this._legend.hidden=true;
       this._box=document.createElement("div"); this._box.className="viewport"; this._box.hidden=true;
       this._img=document.createElement("img"); this._img.alt="Native map";
       this._dot=document.createElement("span"); this._dot.className="dot"; this._dot.hidden=true;
@@ -116,7 +140,7 @@
       this._img.addEventListener("error",()=>{this._box.hidden=true;this._dot.hidden=true;
         this._status.textContent="Map image unavailable.";});
       this._box.append(this._img,this._dot);
-      this._card.append(title,this._status,this._box); this.shadowRoot.append(style,this._card);
+      this._card.append(title,this._status,toolbar,this._box,this._legend); this.shadowRoot.append(style,this._card);
     }
     update() {
       if (!this.config || !this._hass) return;
@@ -124,7 +148,9 @@
       const map=this._hass.states[this.config.map_entity], v=this._hass.states[this.config.vacuum_entity];
       const a=map?.attributes;
       this._dot.hidden=true;
-      const crop=getCrop(a,this.config.full_map), url=imageUrl(map,this.config.map_entity);
+      this._legend.replaceChildren();this._legend.hidden=true;
+      this._toggle.textContent=this._full?"Fit map":"Full frame";
+      const crop=getCrop(a,this._full), url=imageUrl(map,this.config.map_entity);
       if (!crop || !url || ["unknown","unavailable"].includes(map.state) ||
           !["native_archive","native_live"].includes(a.source)) {
         this._box.hidden=true; this._status.textContent="Native map unavailable."; return;
@@ -151,6 +177,21 @@
         }
         if (typeof a.floor_label==="string") lines.push("Floor label: "+a.floor_label.slice(0,40));
       } else lines.push("Native map — position requires current identity and calibration.");
+      const legend=loaded?roomLegend(a):null;
+      if(legend){
+        lines.push("Candidate room interiors — not verified native masks.");
+        for(const room of legend.rooms){
+          const item=document.createElement("span");item.className="room";
+          const swatch=document.createElement("span");swatch.className="swatch";
+          swatch.style.backgroundColor=room.color;
+          const label=document.createElement("span");
+          label.textContent="Room "+room.id+" · "+room.area.toFixed(2)+" m² (est.)";
+          item.append(swatch,label);this._legend.append(item);
+        }
+        const unassigned=document.createElement("span");
+        unassigned.textContent="Unassigned · "+legend.unassigned.toFixed(2)+" m² (est.)";
+        this._legend.append(unassigned);this._legend.hidden=false;
+      }
       const p=loaded?liveDot(map,v,crop):null;
       if (p) {
         this._dot.style.left=p.left+"%"; this._dot.style.top=p.top+"%"; this._dot.hidden=false;
@@ -163,7 +204,7 @@
           lines.push("Local pose sampled "+Math.round(Math.max(0,age))+" s ago; marker withheld until map identity and frame are verified.");
         else lines.push("Position marker unavailable.");
       }
-      lines.push(this.config.full_map?"Full frame":"Content fit with 5% padding (clipped at grid edges).");
+      lines.push(this._full?"Full frame":"Content fit with 5% padding (clipped at grid edges).");
       this._status.textContent=lines.join("\n");
     }
   }

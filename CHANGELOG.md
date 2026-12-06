@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-rc.12 — colored native archive dashboard
+
+- Add optional private v3 candidate-interior image publication, RGB rendering, strict label/hash/count/free-space checks and backward-compatible v1/v2 reading. Preserve raw grid and capture timestamp; refuse ambiguous reconstruction before replacing a preview.
+- Show candidate room legend and approximate areas including unassigned space in the read-only HA card. Refresh image on preview revision even with the same archive timestamp. Add a full-frame / fitted-frame toggle.
+- Prefer stronger signed MRPT cells for the 5% content crop; preserve weak cells in the full image and fall back safely if all content is weak. Tested extent comparison on a private reference archive; no private maps are shipped.
+- Add end-to-end serialized native fixture publication tests, frontend legend/revision checks and runtime image tests. rc.11 completed all CI jobs. The guarded red dot remains withheld on archive images, with no live identity/pose registration claim or household deployment.
+
 ## 0.1.0-rc.11 — candidate room interiors
 
 - Reconstruct conservative candidate interior cells from packed native boundaries and signed SLAM freeness, using separate four-connected seed components across three thresholds. Refuse shared or unstable components; retain unassigned free-space counts.

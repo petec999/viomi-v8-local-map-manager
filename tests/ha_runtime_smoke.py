@@ -127,6 +127,21 @@ class ImageRuntimeSmoke(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(entity.extra_state_attributes["display_model"],"mrpt_1_5_7_reference")
             self.assertIn(b"MRPT 1.5.7 reference",(await entity.async_image()))
             self.assertFalse(entity.extra_state_attributes["calibrated_navigation_image"])
+            # v3 labels cover only selected-threshold eligible cells.
+            colored_cells=b"\x7f\x7f\x00\xff"
+            labels=b"\x01\x00\x00\x00"
+            colored=dict(reference, format=preview.ROOM_FORMAT,
+                         grid_sha256=preview.sha(colored_cells), labels_sha256=preview.sha(labels),
+                         rooms=[{"room_id":10,"cells":1,"weak_cells":1,"strong_cells":1}],
+                         unassigned_free_cells=1,boundary_free_cells=0,
+                         candidate_interiors_only=True,room_masks_verified=False)
+            preview.publish(root,colored,colored_cells,mac,replace=True,labels=labels)
+            await entity.async_update()
+            self.assertTrue(entity.available)
+            self.assertEqual(entity.extra_state_attributes["candidate_rooms"][0]["room_id"],10)
+            self.assertFalse(entity.extra_state_attributes["room_masks_verified"])
+            self.assertIn(b"Inferred candidate room interiors",(await entity.async_image()))
+            self.assertEqual(entity.extra_state_attributes["unassigned_area_m2"],1.0)
             path.unlink()
             await entity.async_update()
             self.assertFalse(entity.available)

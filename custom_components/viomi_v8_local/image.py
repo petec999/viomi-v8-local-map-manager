@@ -16,8 +16,9 @@ async def async_setup_entry(hass, entry, async_add_entities):
     async_add_entities([ViomiNativeArchiveImage(hass, coordinator)], update_before_add=True)
 
 def load_image(config_dir, mac):
-    metadata, cells = native_preview.read_bundle(config_dir, mac)
-    return metadata, native_preview.render_png(metadata, cells), native_preview.content_crop(metadata, cells)
+    metadata, cells, labels = native_preview.read_bundle(config_dir, mac, include_labels=True)
+    return (metadata, native_preview.render_png(metadata, cells, labels),
+            native_preview.content_crop(metadata, cells, labels))
 
 class ViomiNativeArchiveImage(ImageEntity):
     _attr_has_entity_name = True
