@@ -1,0 +1,17 @@
+# Reference hardware evidence — 2026-12-06
+
+Scope: stock V8 reference unit, firmware 3.5.3_0017, existing owner SSH setup and Home Assistant. The owner supplied terminal screenshot of the successful rc.21 scratch test. No raw image, connection parameters, identifiers, private map data or logs are published.
+
+- Pinned implementation: 28c9897d70e7a37a493ace2c25d39401c56530de (rc.21).
+- One-shot adapter: ee9851fc39f0e9a1d5271c7000972d595b6f36a2.
+- All required commands (tar, cmp, cp, mv, mkdir, rm, rmdir, wc, cat, sync, readlink, grep) present.
+- sha256sum and stat absent.
+- cmp equality and inequality test passed.
+- Fresh docked HA reports: 0.0 s reported age in terminal.
+- 16,384 synthetic bytes sent and returned exactly through SSH; scratch cleanup acknowledgement passed.
+- Scope: generated synthetic data in /tmp only. No native map write requested, no service change, no restoration or power-loss/physical-localization qualification.
+- The owner-provided output is supporting hardware evidence for this specific reference unit, not an independently repeated or signed attestation.
+
+The next gate is a fresh, complete source capture and a second distinct native floor archive. The existing household integration does not expose the portable component's sampled_at/device_mac attributes. The optional existing-installation adapter uses fresh HA last_reported checks and the already established, independently checked SSH endpoint. It stores a separate private qualification catalog and never writes to the robot. Do not start a mapping run or reset an existing map just to satisfy the qualification.
+
+The new adapter is an unexecuted hardware-check candidate, separate from the rc.21 packaged allowlist. It must not be presented as a qualified restoration procedure.

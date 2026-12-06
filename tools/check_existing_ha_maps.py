@@ -1,0 +1,201 @@
+#!/usr/bin/env python3
+"""Capture and qualify a native floor from an existing owner HA installation.
+
+Uses trusted installed connection configuration and fresh HA reports.
+No device writes, movement, service changes, firmware changes, or map restore.
+Writes only a separate private qualification catalog and reports on HA.
+"""
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import runpy
+import sys
+import subprocess
+import tempfile
+import time
+import urllib.request
+import zipfile
+
+PIN="28c9897d70e7a37a493ace2c25d39401c56530de"
+REPO="petec999/viomi-v8-local-map-manager"
+MAX_DOWNLOAD=16*1024*1024
+
+def require(ok,msg):
+    if not ok: raise ValueError(msg)
+
+def load_release(directory):
+    url="https://codeload.github.com/"+REPO+"/zip/"+PIN
+    with urllib.request.urlopen(url,timeout=45) as response:
+        raw=response.read(MAX_DOWNLOAD+1)
+    require(0<len(raw)<=MAX_DOWNLOAD,"Unexpected candidate archive size")
+    prefix="viomi-v8-local-map-manager-"+PIN+"/"
+    with zipfile.ZipFile(io.BytesIO(raw)) as z:
+        manifest=json.loads(z.read(prefix+"candidate-manifest.json"))
+        require(manifest["version"]=="0.1.0-rc.21","Wrong release")
+        files=manifest["files"]
+        require(isinstance(files,dict) and len(files)==80,"Wrong manifest")
+        for name,expected in files.items():
+            path=Path(name)
+            require(not path.is_absolute() and ".." not in path.parts,
+                    "Unexpected release path")
+            member=z.getinfo(prefix+name)
+            require(0<member.file_size<=1024*1024,"Unexpected release file size")
+            data=z.read(member)
+            digest=hashlib.sha1(f"blob {len(data)}\0".encode()+data).hexdigest()
+            require(digest==expected,"Candidate source hash mismatch")
+            dest=directory/path
+            dest.parent.mkdir(parents=True,exist_ok=True)
+            dest.write_bytes(data)
+    sys.path.insert(0,str(directory))
+    from tools import native_ssh_transport as transport
+    return transport
+
+def make_ha_check(config,transport,off_dock=False):
+    entity=config["ENTITY"]
+    require(transport.capture.ENTITY.fullmatch(entity),"Invalid configured vacuum entity")
+    token=os.environ.get("SUPERVISOR_TOKEN") or os.environ.get("HA_TOKEN")
+    require(bool(token),"Missing authorized HA API token")
+    base="http://supervisor/core/api" if os.environ.get("SUPERVISOR_TOKEN") else "http://homeassistant:8123/api"
+    opener=urllib.request.build_opener(config["NoRedirect"]())
+    headers={"Authorization":"Bearer "+token,"Content-Type":"application/json"}
+    template="{% set e = states."+entity+" %}\n"+"""
+{{ dict(now=as_timestamp(now()), reported=as_timestamp(e.last_reported,0),
+state=e.state, firmware=e.attributes.get('firmware'),
+has_map=e.attributes.get('has_map'), charging=e.attributes.get('charging'),
+error_code=e.attributes.get('error_code'), changed=e.last_changed.isoformat(),
+map_conflict=e.attributes.get('map_conflict')) | to_json }}
+"""
+    def post(path,value,timeout=15):
+        req=urllib.request.Request(base+path,data=json.dumps(value).encode(),headers=headers,method="POST")
+        with opener.open(req,timeout=timeout) as response:
+            raw=response.read(256*1024+1)
+        require(len(raw)<=256*1024,"Unexpected HA API response size")
+        return json.loads(raw)
+    def state():
+        return post("/template",{"template":template})
+    run=None
+    def check():
+        nonlocal run
+        before=state()
+        require(abs(before["now"]-time.time())<10,"HA/terminal clocks disagree")
+        post("/services/homeassistant/update_entity",{"entity_id":entity},45)
+        for _ in range(12):
+            data=state()
+            require(data["firmware"]=="3.5.3_0017" and data["has_map"] in ("on",True,1)
+                    and data["map_conflict"] is not True,"Firmware/map state not confirmed")
+            if off_dock:
+                require(data["state"]=="idle" and data["charging"]=="off"
+                        and type(data["error_code"]) in (int,float) and data["error_code"]==0,
+                        "Robot must remain stationary and idle, not charging")
+            else:
+                require(data["state"]=="docked" and data["charging"]=="on"
+                        and data["error_code"] in (0,2103,2104,2105,2110),
+                        "Robot must remain normally docked and charging")
+            require(isinstance(data["changed"],str) and
+                    (run is None or run==data["changed"]),"HA activity changed during observation")
+            age=data["now"]-data["reported"]
+            require(abs(data["now"]-time.time())<10,"HA/terminal clocks disagree")
+            if (data["reported"]>before["reported"] and
+                data["reported"]>=before["now"]-1 and -2<=age<=45):
+                run=data["changed"]
+                print("PASS: new %s HA report; age %.1f s"%(data["state"],age),flush=True)
+                return
+            time.sleep(2)
+        raise ValueError("No fresh eligible HA report")
+    return check
+
+
+def qualify(config,transport,work,output,label,off_dock=False):
+    from tools import native_capture as capture
+    from tools import native_transfer_plan as transfer
+    from tools import native_floor_library as library
+    from tools import native_service_preflight as service
+    from tools import native_inspect as inspect
+
+    preview=transport.preview
+    preview.private_directory(output,create=True)
+    label=library.floors.slot_name(label)
+    old=work/"existing";old.mkdir()
+    review=config["load_modules"](old)
+    ssh=config["ssh_transport"](review).command
+    mac=preview.normalize_mac(config["MAC"])
+    check=make_ha_check(config,transport,off_dock=off_dock)
+    check()
+    first=capture.read_ssh(ssh,mac)
+    check()
+    second=capture.read_ssh(ssh,mac)
+    check()
+    capture.confirm_same(first,second)
+    stamp=datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    archive=output/(label+"-"+stamp+".zip")
+    capture.save_archive(archive,first,second,label,device_mac=mac,
+                capture_mode="stationary_off_dock" if off_dock else None)
+    print("PASS: private native archive saved:",archive,flush=True)
+    # Existing HA entity does not expose a MAC. The trusted installed
+    # capture configuration binds the chosen entity and SSH endpoint;
+    # the established SSH identity check independently verifies the robot.
+    manifest,files=inspect.read_snapshot(archive)
+    report,_=inspect.inspect_files(files)
+    require(report["consistent_map_set"],"Native structural consistency refused; archive retained")
+    candidate=transfer.exact_candidate(manifest,files,mac)
+    slots=library.floors.list_slots(output,mac)
+    if label in slots:
+        saved=library.verify(output,mac,label)
+        require(saved["map_id"]==candidate["map_id"] and
+                all(saved[k]==candidate[k] for k in ("width","height","grid_sha256")),
+                "Saved floor identity differs; archive retained; no overwrite")
+        print("PASS: existing named slot matches map ID and grid; fresh capture retained separately.",flush=True)
+    else:
+        library.save(output,mac,label,archive)
+        print("PASS: private named slot saved.",flush=True)
+    slots=library.floors.list_slots(output,mac)
+    print(json.dumps({"map_id":candidate["map_id"],"rooms":candidate["room_count"],
+                      "grid_width":candidate["width"],"grid_height":candidate["height"],
+                      "native_files":len(files),"saved_floor_labels":slots,
+                      "distinct_map_catalog":len(slots)>=2},indent=2),flush=True)
+    if not off_dock:
+        ref=service.reference(archive,mac)
+        try:
+            observation=service.observe(ssh,ref,"normal",check_ha=check)
+            dest=output/(label+"-"+stamp+"-service-normal.json")
+            transfer.write_report(dest,observation)
+            print("PASS: two normal service observations; reference bytes agree.",flush=True)
+            print("Private normal service report:",dest,flush=True)
+        except (ValueError,OSError,RuntimeError,subprocess.SubprocessError) as err:
+            print("NORMAL PREFLIGHT REFUSED:",str(err) if isinstance(err,ValueError)
+                  else "read or transport failure",flush=True)
+            print("Archive and floor slot retained. No service changes made.",flush=True)
+            return 2
+    print("PASS: capture and catalog verification. No robot map or service writes.",flush=True)
+    return 0
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--capture-config",required=True,type=Path)
+    parser.add_argument("--label",required=True)
+    parser.add_argument("--confirm-floor",required=True)
+    parser.add_argument("--stationary-off-dock",action="store_true")
+    parser.add_argument("--output-dir",type=Path,default=Path("/config/viomi-public-qualification"))
+    args=parser.parse_args()
+    require(args.label==args.confirm_floor,"Confirm the actual physical floor label")
+    require(args.capture_config.is_file() and not args.capture_config.is_symlink(),
+            "Existing trusted capture configuration not found")
+    require(args.output_dir.parent.is_dir() and not args.output_dir.parent.is_symlink(),
+            "Expected private qualification output parent")
+    with tempfile.TemporaryDirectory(prefix="viomi-rc21-maps-") as directory:
+        root=Path(directory)
+        release=root/"release";release.mkdir()
+        transport=load_release(release)
+        config=runpy.run_path(str(args.capture_config),run_name="viomi_existing_config")
+        return qualify(config,transport,root,args.output_dir,args.label,args.stationary_off_dock)
+
+if __name__=="__main__":
+    try:raise SystemExit(main())
+    except ValueError as err:
+        raise SystemExit("ERROR: "+str(err)+"; any saved private archive retained. No native map write requested.") from None
+    except (OSError,KeyError,TypeError,RuntimeError,zipfile.BadZipFile,subprocess.SubprocessError):
+        raise SystemExit("ERROR: capture or local operation incomplete; any saved private archive retained. No native map write requested.") from None
