@@ -27,3 +27,7 @@ precise process-count discrepancy is pending read-only investigation. No raw
 maps, floor geometry, identifiers, private paths or terminal images are published.
 A diagnostic-only adapter can now compare two observations against the saved
 archive and report the known process counts without relaxing the reference guard.
+
+## Normal-service discrepancy resolved in candidate code
+
+The next owner-provided read-only observation confirmed exactly one of all six watched processes, stable identities, unchanged boot and matching file fingerprints. The original guard incorrectly rejected the resident upgrade process. Earlier lifecycle evidence recorded the full Monitor parent/child topology with sleeping upgrade. The new rc.22 implementation e29da12cf47411c15f87f8ff6d04da45a12004aa checks that topology and requires sleeping upgrade in each sample; maintenance still requires all six absent. The adapter now loads the pinned rc.22 manifest and reports sampled states and parentage without publishing identifiers. The corrected hardware observation is still pending.

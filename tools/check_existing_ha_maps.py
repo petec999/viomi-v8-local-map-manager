@@ -20,7 +20,7 @@ import time
 import urllib.request
 import zipfile
 
-PIN="28c9897d70e7a37a493ace2c25d39401c56530de"
+PIN="e29da12cf47411c15f87f8ff6d04da45a12004aa"
 REPO="petec999/viomi-v8-local-map-manager"
 MAX_DOWNLOAD=16*1024*1024
 
@@ -35,9 +35,9 @@ def load_release(directory):
     prefix="viomi-v8-local-map-manager-"+PIN+"/"
     with zipfile.ZipFile(io.BytesIO(raw)) as z:
         manifest=json.loads(z.read(prefix+"candidate-manifest.json"))
-        require(manifest["version"]=="0.1.0-rc.21","Wrong release")
+        require(manifest["version"]=="0.1.0-rc.22","Wrong release")
         files=manifest["files"]
-        require(isinstance(files,dict) and len(files)==80,"Wrong manifest")
+        require(isinstance(files,dict) and len(files)==81,"Wrong manifest")
         for name,expected in files.items():
             path=Path(name)
             require(not path.is_absolute() and ".." not in path.parts,
@@ -203,21 +203,24 @@ def inspect_normal(config,transport,work,archive):
             "expected_exactly_one":list(service.NORMAL_REQUIRED),
             "missing_required":[n for n in service.NORMAL_REQUIRED if counts[n]==0],
             "duplicate_required":[n for n in service.NORMAL_REQUIRED if counts[n]>1],
-            "upgrade_running":counts["upgrade"]>0,
+            "upgrade_daemon_present":counts["upgrade"]>0,
+            "sampled_states":{p["name"]:p["state"] for p in probe["processes"]},
+            "monitor_is_init_child":any(p["name"]=="Monitor" and p["ppid"]==1 for p in probe["processes"]),
+            "all_helpers_are_monitor_children":counts["Monitor"]==1 and all(p["ppid"]==next(m["pid"] for m in probe["processes"] if m["name"]=="Monitor") for p in probe["processes"] if p["name"]!="Monitor"),
             "map_bytes_match":all(probe["files"][k]==v for k,v in ref["map_files"].items()),
             "manager_fingerprint_matches":probe["files"][service.MANAGER]==service.MANAGER_REFERENCE,
         }
     print(json.dumps({
         "first":summary(first),"second":summary(second),
         "same_boot":first["boot_id"]==second["boot_id"],
-        "same_processes":first["processes"]==second["processes"],
+        "same_process_identities":[{k:v for k,v in p.items() if k!="state"} for p in first["processes"]]==[{k:v for k,v in p.items() if k!="state"} for p in second["processes"]],
         "same_file_fingerprints":first["files"]==second["files"],
         "sample_gap_seconds":round(gap,2)
     },indent=2),flush=True)
     try:
         service.verify_probe(first,ref,"normal")
         service.verify_probe(second,ref,"normal")
-        require(first==second and service.SAMPLE_GAP<=gap<=120,
+        require(service.same_observation(first,second) and service.SAMPLE_GAP<=gap<=120,
                 "Service observations changed or interval invalid")
         report={"format":service.FORMAT,"device_mac":mac,
                 "archive_sha256":ref["archive_sha256"],"map_id":ref["map_id"],
