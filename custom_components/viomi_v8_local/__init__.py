@@ -4,7 +4,7 @@ from homeassistant.const import Platform
 from .const import DOMAIN
 from .coordinator import ViomiCoordinator
 
-PLATFORMS = [Platform.VACUUM, Platform.SENSOR, Platform.IMAGE]
+PLATFORMS = [Platform.VACUUM, Platform.SENSOR, Platform.IMAGE, Platform.SELECT]
 
 async def async_setup_entry(hass, entry):
     coordinator = ViomiCoordinator(hass, entry)

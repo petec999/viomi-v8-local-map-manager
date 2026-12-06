@@ -186,7 +186,7 @@
       this._box.hidden=!loaded;
       const lines=[];
       if (a.snapshot_only===true || a.source==="native_archive") {
-        lines.push("ARCHIVE — not live; navigation calibration unverified.");
+        lines.push(a.saved_floor_view===true?"SAVED FLOOR — archive view only; robot map unchanged.":"ARCHIVE — not live; navigation calibration unverified.");
         if (typeof a.archive_captured_at==="string") {
           const d=new Date(a.archive_captured_at);
           if (!Number.isNaN(d.getTime())) lines.push("Captured: "+d.toLocaleString());

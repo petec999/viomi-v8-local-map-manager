@@ -12,7 +12,7 @@ import re
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "0.1.0-rc.14"
+VERSION = "0.1.0-rc.15"
 FILES = (
     "README.md", "CHANGELOG.md", "RELEASE.md", "NOTICE.md", "LICENSE",
     "licenses/viomi-parser-LICENSE.txt", "licenses/xiaomi-cloud-map-extractor-LICENSE.txt",
@@ -59,6 +59,11 @@ FILES = (
     "tools/observe_native_pose.py",
     "tests/test_native_pose_observation.py",
     "docs/NATIVE-POSE.md",
+    "custom_components/viomi_v8_local/native_floors.py",
+    "custom_components/viomi_v8_local/select.py",
+    "tools/native_floor_library.py",
+    "tests/test_native_floors.py",
+    "docs/NATIVE-FLOORS.md",
     "build_candidate.py",
 )
 MANIFEST = "candidate-manifest.json"

@@ -1,6 +1,6 @@
 # Home Assistant deployment: portable candidate
 
-**Current public candidate:** 0.1.0-rc.14. Target: stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. This candidate contains an actual HA custom component, a local native-map diagnostic collector, reconstructed MRPT inspector and private HA archive image, the owner SSH setup guide and the original offline tools. The public component is adapted from the working household implementation, but it has not yet been installed and exercised on a second physical V8.
+**Current public candidate:** 0.1.0-rc.15. Target: stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. This candidate contains an actual HA custom component, a local native-map diagnostic collector, reconstructed MRPT inspector and private HA archive image, the owner SSH setup guide and the original offline tools. The public component is adapted from the working household implementation, but it has not yet been installed and exercised on a second physical V8.
 
 ## What is included
 
@@ -92,7 +92,7 @@ The PNG represents unsigned serialized 8-bit values in storage row order, not ca
 
 ## 4c. Display the private native archive in HA
 
-Install/update the complete rc.13 component as described in section 2 and restart HA. The integration creates a separate image entity named **Native map archive (uncalibrated)** for the configured robot. It is initially unavailable. It never issues SSH or MiIO commands and does not infer a live floor from a stored image.
+Install/update the complete rc.15 component as described in section 2 and restart HA. The integration creates a separate image entity named **Native map archive (uncalibrated)** for the configured robot. It is initially unavailable. It never issues SSH or MiIO commands and does not infer a live floor from a stored image.
 
 Capture a new archive with rc.7 or later using section 4. The collector records the verified Wi-Fi MAC. Old archives without that field remain valid inputs to the offline inspector, but cannot be published as a device-bound preview. Do not edit an old manifest to add a MAC; recapture instead.
 
@@ -126,6 +126,10 @@ The [native refresh worker](NATIVE-REFRESH.md) provides one-shot and periodic fo
 ## 4g. Optional supervised native pose observation
 
 The [pose qualification aid](NATIVE-POSE.md) collects one new local position bracketed by matching persisted native map hashes, with a private report and optional red-point SVG. It requires a complete same-boot capture and an already-running supervised cleaning/returning session. This is diagnostic only and never enables a live marker or navigation.
+
+## 4h. Save and view named floor archives
+
+Use the [floor library](NATIVE-FLOORS.md) to import complete device-bound captures as immutable named slots. A separate HA Select and Image allow review without replacing the latest snapshot or sending a robot command. Duplicate IDs/grids are refused; physical floor identity and native restore remain unverified.
 
 ## 5. Device-side code and future transactions
 

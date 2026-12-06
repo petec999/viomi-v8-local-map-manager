@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-rc.15 — named floor archive library
+
+- Save complete device-bound native diagnostic ZIPs and private previews under explicit immutable names; retain integrity index and explicit reconstruction verification. Refuse duplicate native map IDs and identical grids under different names.
+- Add separate HA floor selector and saved-floor image, independent of the latest archive/automatic refresh. Clear old image on selection, discard stale load, preserve crop and room-color support. Start unselected after reload.
+- Add synthetic library and HA runtime selection tests and documentation. rc.14 passed all CI jobs. No device restore, navigation, live marker or household deployment.
+
 ## 0.1.0-rc.14 — native pose qualification aid
 
 - Add a supervised one-shot observation tool bracketing a new local get_curpos sample with matching SHA-256 hashes of the persisted catalog, finished grid and scheme from the same boot. Bound reads and timing; reject mismatches, stale telemetry and changing HA activity.

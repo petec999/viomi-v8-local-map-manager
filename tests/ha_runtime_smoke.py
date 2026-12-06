@@ -164,5 +164,76 @@ class ImageRuntimeSmoke(unittest.IsolatedAsyncioTestCase):
             self.assertIsNone(entity.image_last_updated)
             self.assertEqual(entity.extra_state_attributes["preview_status"], "missing_or_invalid")
 
+
+class FloorRuntimeSmoke(unittest.IsolatedAsyncioTestCase):
+    async def test_saved_floor_selection_and_stale_load_guard(self):
+        from tools import native_floor_library as library
+        from test_native_floors import make_archive, MID, MAC
+        selection = importlib.import_module(PACKAGE+".select")
+        floors = importlib.import_module(PACKAGE+".native_floors")
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            first,second=root/"ground.zip",root/"upper.zip"
+            make_archive(first)
+            make_archive(second,mid=MID+1,variant=True)
+            library.save(root,MAC,"ground",first,"rooms")
+            library.save(root,MAC,"upper",second)
+            hold=asyncio.Event()
+            entered=asyncio.Event()
+            delay=False
+            async def executor(fn,*args):
+                result=fn(*args)
+                if delay and fn is image.load_saved_image:
+                    entered.set()
+                    await hold.wait()
+                return result
+            hass=SimpleNamespace(config=SimpleNamespace(path=lambda:str(root)),
+                                 async_add_executor_job=executor)
+            coord=SimpleNamespace(uid="fixture",mac=MAC,
+                       device_info={"identifiers":{(component.DOMAIN,"fixture")}})
+            with patch("homeassistant.components.image.entity.get_async_client",return_value=object()):
+                viewer=image.ViomiSavedFloorImage(hass,coord)
+            chooser=selection.ViomiFloorSelect(hass,coord)
+            viewer.hass=chooser.hass=hass
+            with patch.object(viewer,"async_write_ha_state"), \
+                 patch.object(viewer,"async_schedule_update_ha_state"), \
+                 patch.object(chooser,"async_write_ha_state"):
+                remove=viewer._view.listen(viewer._selection_changed)
+                self.addCleanup(remove)
+                await chooser.async_update()
+                self.assertEqual(chooser.options,[floors.NONE,"ground","upper"])
+                self.assertEqual(chooser.current_option,floors.NONE)
+                await viewer.async_update()
+                self.assertIsNone(await viewer.async_image())
+                await chooser.async_select_option("ground")
+                await viewer.async_update()
+                self.assertTrue(viewer.available)
+                self.assertEqual(chooser.current_option,"ground")
+                self.assertEqual(chooser.state,"ground")
+                self.assertEqual(viewer.extra_state_attributes["selected_floor"],"ground")
+                self.assertFalse(viewer.extra_state_attributes["active_map_verified"])
+                self.assertTrue(viewer.extra_state_attributes["saved_floor_view"])
+                self.assertIn(b"Inferred candidate room interiors",await viewer.async_image())
+                delay=True
+                old_load=asyncio.create_task(viewer.async_update())
+                await entered.wait()
+                await chooser.async_select_option("upper")
+                self.assertFalse(viewer.available)
+                self.assertIsNone(await viewer.async_image())
+                hold.set()
+                await old_load
+                self.assertIsNone(await viewer.async_image())
+                delay=False
+                await viewer.async_update()
+                self.assertEqual(viewer.extra_state_attributes["selected_floor"],"upper")
+                self.assertEqual(viewer.extra_state_attributes["archive_map_id"],MID+1)
+                self.assertTrue(viewer.available)
+                with self.assertRaises(HomeAssistantError):
+                    await chooser.async_select_option("missing")
+                await chooser.async_select_option(floors.NONE)
+                self.assertFalse(viewer.available)
+                self.assertIsNone(await viewer.async_image())
+                self.assertFalse(preview.device_path(root,MAC).exists())
+
 if __name__ == "__main__":
     unittest.main()
