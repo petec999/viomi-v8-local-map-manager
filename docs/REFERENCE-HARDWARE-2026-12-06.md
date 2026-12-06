@@ -31,3 +31,22 @@ archive and report the known process counts without relaxing the reference guard
 ## Normal-service discrepancy resolved in candidate code
 
 The next owner-provided read-only observation confirmed exactly one of all six watched processes, stable identities, unchanged boot and matching file fingerprints. The original guard incorrectly rejected the resident upgrade process. Earlier lifecycle evidence recorded the full Monitor parent/child topology with sleeping upgrade. The new rc.22 implementation e29da12cf47411c15f87f8ff6d04da45a12004aa checks that topology and requires sleeping upgrade in each sample; maintenance still requires all six absent. The adapter now loads the pinned rc.22 manifest and reports sampled states and parentage without publishing identifiers. The corrected hardware observation is still pending.
+
+## Corrected normal-service observation — PASS
+
+The owner subsequently ran the pinned rc.22 topology diagnostic against the
+retained complete native source capture. Both observations showed exactly one
+of each of the six watched processes, all sampled sleeping, Monitor parented
+by init and all helpers direct children of Monitor. The two samples had the
+same boot, process identities and file fingerprints; the observation gap was
+11.39 seconds. The native map bytes and service-manager fingerprint matched.
+Fresh docked HA reports bracketed the read. The new private v2 normal-service
+observation report was written successfully. This confirms the corrected
+normal-mode guard on the reference unit. It does not demonstrate maintenance
+isolation, exclusion of active firmware updates, restoration, or physical
+localization. All private paths and identifiers remain private.
+
+The current HA status confirms only the first saved floor; a second distinct
+native floor capture is still required. Do not reset the existing map merely
+to obtain this evidence. A previously saved archive, if available, should be
+reviewed before any new mapping run or restoration operation.
