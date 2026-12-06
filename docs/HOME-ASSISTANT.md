@@ -1,50 +1,97 @@
-# Home Assistant deployment architecture
+# Home Assistant deployment: portable candidate
 
-Viomi V8 Local Map Manager is intended for Home Assistant (HA), with an independent offline map toolkit. The reference hardware is the stock Viomi V8 running 3.5.3_0017. This page documents the reference deployment and the remaining public integration work; it is **not** a complete installable HA release.
+**Current public candidate:** 0.1.0-rc.5. Target: stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. This candidate contains an actual HA custom component, a local native-map diagnostic collector, the owner SSH setup guide and the original offline tools. The public component is adapted from the working household implementation, but it has not yet been installed and exercised on a second physical V8.
 
-## Two complementary connections
+## What is included
 
-| Layer | Transport | Purpose |
-| --- | --- | --- |
-| Local vacuum integration | MiIO, using the owner's local device token | Status, battery, cleaning controls, telemetry |
-| Map image provider | Separate compatible map integration | Visualization map and room metadata; the reference deployment still uses cloud-backed imagery |
-| Native map management | Owner-authorized SSH to stock Dropbear | Read native SLAM files; future qualified archive restoration |
-| HA interface | Local HA component, dashboard and bridge | Room selection, zones, history and floor management |
-
-The reference installation uses the local domain `xiaomi_viomi` and separate map provider domain `robot_vacuum_map`. A generic cloud-only vacuum entity does not guarantee these capabilities. Public installation should eventually be possible with a fresh HA instance; an existing working local integration is currently a prerequisite for the experimental household bridge, not an assumption that all users already have our custom integration.
-
-## Deployment sequence
-
-1. Pair the robot normally, confirm its firmware, stable LAN connection and normal operation. Do not reset a functioning device simply to install this project.
-2. Install or configure a compatible local HA vacuum integration using the owner's own device address and local MiIO token. Use an authorized private source of the token, never post it in issues or logs. Re-pairing may invalidate it; reconfigure affected integrations if necessary.
-3. Configure a compatible map-image provider, where supported. Verify that its image and room metadata actually describe the intended floor. An available image entity alone is not proof of fresh native geometry.
-4. For native map access, follow [USB ADB → SSH](ADB-SSH.md). The reference device uses the original Dropbear server; a dedicated HA public key is enrolled for unattended authorized access. Keep the private key only in the HA client environment, with restricted permissions and independently verified host identity. Confirm key access after a normal reboot.
-5. The HA-side native collector obtains read-only snapshots, verifies device identity, firmware and consistent map contents, and saves the archives privately. The reference implementation is `viomi-native-ssh-capture.py`.
-6. The HA-side floor controller and bridge are separate experimental components, `viomi-floor-control.py` and `install-native-floor-bridge.py`. They require confirmed backups and a compatible local HA integration. A public portable installation of these modules is not yet provided. Do not run household-specific installers from the research repository on a new installation.
-
-## What runs on the vacuum?
-
-Persistent changes confirmed for the reference setup are the owner-controlled SSH authentication/startup configuration and public-key enrollment. A dedicated permanent map daemon, extra runtime package or replacement firmware has **not** been established as necessary or installed.
-
-There **is** code executed on the vacuum during native map transactions. The controller runs on HA and sends temporary shell code through SSH; it uses the stock system utilities to enter a controlled maintenance state, stage and verify map-file changes, restore normal service startup and confirm the result. A transaction journal and rollback archive stay on HA. This is different from installing a resident map-management agent. Temporary transaction staging can remain after an interruption; recovery must be guided by the journal, not by deleting unknown files.
-
-The reference native snapshot includes stock navigation files such as `carto_slam.data`, `resume_data.info`, `customer_map_list_path.plan` and the map-specific scheme file. Native files and the visualization image are distinct artifacts; a PNG or SVG cannot restore navigation state.
-
-## Qualification status
-
-| Capability | Evidence |
+| Layer | Public candidate |
 | --- | --- |
-| Persistent SSH password and dedicated key on reference device | Owner-confirmed password result; key route tested |
-| Native read-only capture and private archive | Confirmed on reference device |
-| Replay of identical native map files | Verified before and after normal reboot |
-| Switching two genuinely distinct native floors | Not qualified |
-| Native image / cloud image identity, physical localization, room navigation | Require independent validation |
-| Fresh portable HA installation, UI and upgrade/rollback | Not yet qualified |
+| Local MiIO vacuum | Native HA config flow, serialized polling, basic start/pause/stop/dock/fan-speed controls |
+| Telemetry | Battery, cleaning time/area, status/error codes, accessories, consumables, firmware and fresh active position |
+| Dedicated SSH | Owner-configured stock Dropbear, strict host verification and separate key |
+| Native map collector | Two matching read-only captures, private ZIP, SHA-256 manifest |
+| Map images | Offline PNG/SVG tools for exported visualization maps; no live image provider shipped |
+| Interactive rooms, wall writes, floor switching | Not included; awaiting portable implementation and hardware qualification |
 
-Only the offline toolkit and owner setup guide are in this public candidate. The historical HA scripts contain household assumptions and must be refactored, tested and reviewed for licensing before public inclusion. The reference implementation used an HA OS Terminal & SSH add-on; support for other deployment types needs testing. Future work: portable HA config flow, a read-only native capture adapter, native visualization, then guarded floor management.
+MiIO and SSH are complementary. Normal vacuum telemetry/control does not require SSH; SSH enables read-only native map collection. A compatible separate map-image provider will be needed for future interactive map control. Never infer that a cloud image matches the current native map solely because the image is available.
 
-## Privacy and maintenance
+## 1. Prepare the device
 
-Never commit private maps, credentials, SSH private keys, tokens, full HA state exports or device identifiers. Preserve working HA and native map backups. Do not start cleaning while normal robot services or map identity are uncertain. No migration of an existing installation is performed by this document or by installing the offline toolkit.
+Pair the robot normally, confirm its model, LAN IP, firmware and normal operation. Do not factory-reset a functioning device to install this component. Use a reserved DHCP lease if possible.
 
-The separate household project remains the research and device-validation environment; only reviewed, portable components are promoted to this repository.
+For ordinary MiIO setup you need the **local MiIO token** of your own paired device. It is not the SSH password. Use an authorized private source and never share it. The optional helper described in section 3 can retrieve it over an already authorized SSH connection, if you do not already have it. Re-pairing may change the token.
+
+## 2. Install the standalone HA component
+
+This is a manual installation candidate, **not yet a HACS release**. Use a test HA instance first. The household component used HA 2026.11/12; only the CI results for this public candidate are evidence of its actual software compatibility.
+
+1. Back up HA and record the component version/source commit. Download or extract the pinned candidate source, not a random collection of old installers.
+2. Copy the complete directory custom_components/viomi_v8_local into your HA configuration directory under custom_components. On HA OS this usually becomes /config/custom_components/viomi_v8_local. Include the manifest, translations and MIT attribution file.
+3. If you already have another local integration polling this robot, disable it in the HA UI before enabling this candidate. This component deliberately uses the distinct domain viomi_v8_local so it does not overwrite the household xiaomi_viomi component. No automatic entity-ID migration is offered. Do not run two local polling integrations for one device.
+4. Restart HA Core through Settings → System. If the component cannot load, stop and inspect the logs; do not install arbitrary dependencies or overwrite the legacy component. HA reads the pinned requirements from manifest.json.
+5. In Settings → Devices & services → Add integration, search for **Viomi V8 Local Map Manager**. Supply your robot's own address, local token (32 hex characters) and display name. The config flow checks the actual device model and unique MAC before creating an entry.
+6. Verify the vacuum and diagnostic sensor entities. Check that the reported state, battery and firmware match the real stationary robot. Test only normal built-in vacuum controls under supervision on a safe floor; no arbitrary raw command service or map-changing command is provided by this component.
+
+If the token/address changes, remove/re-add this candidate entry using the HA UI; entity IDs and automations may need updating. No manual editing of .storage is necessary. For rollback, disable/remove the candidate entry, restore the former component/backup as applicable, and restart HA. Do not delete the other integration's configuration.
+
+## 3. SSH setup for native capture
+
+Follow [USB ADB → SSH](ADB-SSH.md) for owner-authorized access on the reference stock firmware. Confirm both the normal robot application and SSH after a normal reboot. Configure a separate RSA key for HA as described there. The private key remains on the HA client; the public key is enrolled on the vacuum. Do not upload a private key to the vacuum or put SSH credentials in the component's config flow.
+
+Use the Advanced SSH & Web Terminal add-on (reference deployment) or a Linux terminal with Python 3 and OpenSSH, access to the candidate source files, and authorized access to HA's API. Core installations or other add-ons may have different configuration mounts. A dedicated client key and trusted known_hosts file are required. Obtain and verify the host key independently through authorized device access; never use StrictHostKeyChecking=no.
+
+The optional [check-ha-access.py](../tools/check-ha-access.py) validates key login, root UID and the owner's expected Wi-Fi MAC. The default check reads no MiIO token. Use the actual IP/MAC and actual private-key and known-hosts paths; examples are placeholders:
+
+```sh
+python3 tools/check-ha-access.py \
+    --host 192.0.2.10 --mac 02:00:00:00:00:01 \
+    --key /config/.viomi-ssh/id_rsa \
+    --known-hosts /config/.viomi-ssh/known_hosts \
+    --legacy-v8
+```
+
+Omit --legacy-v8 unless the specific trusted stock server requires old RSA/HMAC compatibility. If you need your own local MiIO token, the same tool has an explicit --show-miio-token mode requiring an interactive private terminal and typed confirmation. Do not record, screenshot or publish its output; enter the token directly into the HA UI. This does not change HA or the robot, and is not required if the integration is already configured.
+
+## 4. Capture native map files (read-only)
+
+The [native collector](../tools/native_capture.py) is a separate CLI for the HA/Linux terminal, not a HA service. It requires the public component's live vacuum entity and the actual Wi-Fi MAC matching the SSH endpoint. The vacuum must stay docked, charging, with a known map, normal state and fresh telemetry during both captures. Keep it stationary, away from stairs; do not start a cleaning run or change maps during collection.
+
+In an HA terminal with SUPERVISOR_TOKEN available, prepare a private directory:
+
+```sh
+mkdir -p /config/viomi-private
+chmod 700 /config/viomi-private
+python3 tools/native_capture.py \
+    --host 192.0.2.10 --mac 02:00:00:00:00:01 \
+    --key /config/.viomi-ssh/id_rsa \
+    --known-hosts /config/.viomi-ssh/known_hosts \
+    --entity vacuum.REPLACE_WITH_YOUR_ENTITY \
+    --label ground \
+    --output /config/viomi-private/ground-native.zip \
+    --legacy-v8
+```
+
+Replace the example address, MAC, entity and paths. Use a new ZIP filename and a simple label each time. Omit legacy options if not needed. If using a separate authorized HA API, provide --ha-url with the HTTPS API base (ending in /api) and set HA_TOKEN privately in your shell environment. Never pass an HA token on the command line or use an untrusted API URL.
+
+The collector checks the fresh HA state before, between and after captures, verifies the SSH server key and Wi-Fi MAC, uses bounded read-only shell code, rejects symlinks/nonregular files, compares the boot ID and byte content from two independent captures, and stores the allowlisted native files with SHA-256 hashes. It saves no credentials or device firmware. The ZIP is private and is not overwritten.
+
+**Important:** this portable collector captures the tested stock file set, not every possible navigation dependency. It does not decode MRPT structures, identify physical localization or prove restorable map contents. Its manifest explicitly sets structure_verified=false and restore_verified=false. The file format is distinct from the household research archive; never feed it into the old floor restore controller. The next public stage is portable native structural validation and visualization.
+
+## 5. Device-side code and future transactions
+
+No new permanent native-map daemon is required by the reference implementation. The collector/controller live on HA; temporary shell code is sent over SSH to the stock system. The public collector's temporary shell code only reads files. The household research controller also sent state-changing code to isolate writers, stage and verify map files, restart the normal application, and retain a transaction journal/rollback on HA. That **write path is not shipped in this public candidate**.
+
+Reference native files include carto_slam.data, resume_data.info, customer_map_list_path.plan, map-specific scheme_data.info files and the lifecycle marker memory_map_specail.ini. They are not equivalent to a visualization map. See [release gates](../RELEASE.md) for the distinction between the confirmed identical-map replay and not-yet-qualified multi-floor navigation. Never restore an unknown map or start cleaning from unverified geometry.
+
+## 6. Status and troubleshooting
+
+| Result | Next safe action |
+| --- | --- |
+| Config flow refuses model/token | Confirm model and current local token; avoid repeated guessing |
+| SSH host mismatch | Verify identity via authorized physical access |
+| Native capture refuses HA state | Confirm the correct entity, fresh telemetry, firmware, dock and map |
+| Two reads differ | Keep robot stationary; investigate, do not treat as restorable backup |
+| Existing archive path | Choose a new filename; preserve prior copies |
+| Live image unavailable | Use independent offline tools for exported visualization maps; live image integration is future work |
+
+Never publish real maps, device identifiers, passwords, tokens, private keys or full HA configuration/logs. Report model, firmware, component version, HA version and redacted pass/fail results. The household development project stays independent; no deployment or changes to it are performed by this release.

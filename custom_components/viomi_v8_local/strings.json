@@ -1,0 +1,22 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Viomi V8 Local Map Manager",
+        "data": {
+          "host": "IP address",
+          "token": "Local API token",
+          "name": "Name"
+        },
+        "description": "Use your own robot address and local MiIO token. SSH is configured separately. Do not run two local polling integrations for the same robot."
+      }
+    },
+    "error": {
+      "cannot_connect": "Cannot connect to vacuum. Check IP and token.",
+      "unsupported_model": "This version supports viomi.vacuum.v8 only."
+    },
+    "abort": {
+      "already_configured": "Already configured"
+    }
+  }
+}

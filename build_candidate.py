@@ -12,13 +12,29 @@ import re
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "0.1.0-rc.4"
+VERSION = "0.1.0-rc.5"
 FILES = (
     "README.md", "CHANGELOG.md", "RELEASE.md", "NOTICE.md", "LICENSE",
     "licenses/viomi-parser-LICENSE.txt", "licenses/xiaomi-cloud-map-extractor-LICENSE.txt",
     "docs/ADB-SSH.md", "docs/HOME-ASSISTANT.md", "tools/prepare-ssh.sh",
     "audit-map-sections.py", "audit-wall-readback.py", "viomi_archive_preview.py",
     "tests/test_audit_guards.py", "tests/test_viomi_archive_preview.py",
+    "custom_components/viomi_v8_local/__init__.py",
+    "custom_components/viomi_v8_local/const.py",
+    "custom_components/viomi_v8_local/manifest.json",
+    "custom_components/viomi_v8_local/config_flow.py",
+    "custom_components/viomi_v8_local/telemetry.py",
+    "custom_components/viomi_v8_local/vacuum.py",
+    "custom_components/viomi_v8_local/sensor.py",
+    "custom_components/viomi_v8_local/strings.json",
+    "custom_components/viomi_v8_local/translations/en.json",
+    "custom_components/viomi_v8_local/translations/pl.json",
+    "custom_components/viomi_v8_local/LICENSE",
+    "custom_components/viomi_v8_local/coordinator.py",
+    "tools/native_capture.py",
+    "tools/check-ha-access.py",
+    "tests/test_native_capture.py",
+    "tests/ha_runtime_smoke.py",
     "build_candidate.py",
 )
 MANIFEST = "candidate-manifest.json"

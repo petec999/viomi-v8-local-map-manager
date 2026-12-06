@@ -11,8 +11,8 @@ The production HA remains pinned to known source revisions. Do not merge develop
 
 ## Promotion gates
 
-1. **Offline toolkit 0.1.0-rc.4:** builds on the standalone rc.2 synthetic CI; adds the consolidated owner setup guide and offline tests of the exact startup-line patch. Apache-2.0 project license and upstream Apache/MIT texts are included; the exact historical parser reference revision was not recorded. Before calling it stable, record independent smoke tests on redacted/consented real exports, verify the new packaged files and CI, and review any additional third-party material before inclusion.
-2. **Portable HA integration:** separate module; remove household-specific assumptions, preserve upstream licenses, consolidate runtime sources instead of chaining legacy installers, use configuration flow and per-device identity, test upgrades and rollback on a clean HA instance. Do not expose unsupported actions. Start with read-only telemetry; standard vacuum commands and the interactive card qualify separately.
+1. **Offline toolkit 0.1.0-rc.5:** builds on the standalone rc.2 synthetic CI; adds the consolidated owner setup guide and offline tests of the exact startup-line patch. Apache-2.0 project license and upstream Apache/MIT texts are included; the exact historical parser reference revision was not recorded. Before calling it stable, record independent smoke tests on redacted/consented real exports, verify the new packaged files and CI, and review any additional third-party material before inclusion.
+2. **Portable HA integration:** a distinct-domain candidate now exists with config flow, basic standard vacuum controls and telemetry. A read-only native diagnostic collector uses owner-authorized SSH and current HA state. Complete real HA installation/upgrade/rollback and supervised control/capture qualification before promoting to stable. The interactive card, live map image provider, native structural decoder and restore controller are not shipped.
 3. **Map management:** native backup, same-map replay, independent floor archives, fresh map/image identity, controlled relocation and navigation, restriction enforcement and interruption recovery. Native multi-floor is experimental until these gates pass. Do not advertise it as supported.
 4. **Publishing:** immutable source commit, manifest, changelog, support matrix, reproducible tests, documented limitations and privacy review. Release artifacts include only the portable allowlist, not the household branch or firmware.
 
@@ -22,7 +22,7 @@ The optional [USB ADB / SSH guide](docs/ADB-SSH.md) records the identified boot-
 
 ## Home Assistant architecture
 
-See [the HA deployment guide](docs/HOME-ASSISTANT.md) for the reference sequence, the two complementary local connections, the location of persistent and temporary code, and the remaining portability gates. No household-specific HA installer is promoted by this documentation change.
+See [the HA deployment guide](docs/HOME-ASSISTANT.md) for the reference sequence, the two complementary local connections, the location of persistent and temporary code, and the remaining portability gates. The portable component and read-only collector are included; no household-specific installer or state-changing map controller is promoted.
 
 ## Evidence classes
 
@@ -32,4 +32,4 @@ Offline compilation and synthetic tests prove only the tested software behavior.
 
 Users of the offline toolkit may retain their previous version in a separate directory and run the new one against copies of exported map files. No device state changes or HA restart are required. No migration to this candidate is needed on the household installation.
 
-The full local HA component is not part of this candidate. Existing installer snapshots remain available in the development checkpoint; the release lane will qualify a portable integration separately.
+For the portable HA component, use the manual setup in docs/HOME-ASSISTANT.md on a test instance. Keep the legacy integration/backup intact; no automatic migration or simultaneous polling is supported.

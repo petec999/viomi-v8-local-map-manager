@@ -1,0 +1,22 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Viomi V8 Local Map Manager",
+        "data": {
+          "host": "Adres IP",
+          "token": "Token lokalny",
+          "name": "Nazwa"
+        },
+        "description": "Podaj adres własnego robota i lokalny token MiIO. SSH konfiguruje się osobno. Nie uruchamiaj dwóch integracji lokalnych dla tego samego robota."
+      }
+    },
+    "error": {
+      "cannot_connect": "Nie można połączyć się z odkurzaczem. Sprawdź IP i token.",
+      "unsupported_model": "Ta wersja obsługuje viomi.vacuum.v8."
+    },
+    "abort": {
+      "already_configured": "Urządzenie już dodane"
+    }
+  }
+}

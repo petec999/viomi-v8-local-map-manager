@@ -36,10 +36,17 @@ third-party Python packages at runtime. No vendor firmware, binaries, maps,
 tokens, private SSH keys, Google Platform-Tools or Dropbear distributions
 are included; ADB/SSH commands in the documentation refer to external tools.
 
-The legacy household HA component, including MIT-licensed work by Artem
-Poliukhovych and python-miio dependencies, is not shipped in this repository.
-Any future HA integration or bundled third-party code needs its own
-provenance and license review before inclusion. Trademarks belong to their
+The portable custom_components/viomi_v8_local component is adapted from the
+household install-viomi-local.py source at home-iot-telemetry commit
+005148c0391548bbed06a635c6a09da4c71c5146 (0.1.11 baseline). It preserves the
+embedded MIT text, Copyright (c) 2021 Artem Poliukhovych, in its own LICENSE.
+Modifications include a distinct config domain, narrowed commands, status
+and polling fixes, fresh position validation and portable packaging. The
+HA component depends on Home Assistant and python-miio/construct; those
+packages are not vendored. The native collector is a new bounded read-only
+implementation based on the verified stock map file inventory; the legacy
+bundled decoder and write controller are not shipped. Additional bundled
+third-party material requires provenance/license review. Trademarks belong to their
 respective owners; this is an independent project, not vendor support.
 
 ## Scope of the project license

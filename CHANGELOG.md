@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-rc.5 — portable HA and native capture
+
+- Extract the reference MiIO integration into a standalone `viomi_v8_local` component with its own config flow, basic vacuum controls, diagnostics and translations; preserve MIT attribution.
+- Include guarded, read-only native map capture over authorized SSH with fresh HA-state/MAC verification, two matching reads, bounded files and private SHA-256 archive.
+- Add optional local access check, synthetic fixtures, HA runtime smoke check and complete manual setup instructions.
+- No interactive room control, restore, floor switching, native structural decoder or household deployment. Hardware and clean HA installation still require qualification.
+
 ## 0.1.0-rc.4 — 2026-12-06
 
 - Document the reference Home Assistant installation, separate MiIO and SSH channels, map-image provider and temporary device-side map transaction code.

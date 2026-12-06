@@ -1,0 +1,277 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Capture diagnostic native-map files from the owner's docked stock V8.
+
+No device writes, reboots, restore commands, or token extraction. The snapshot
+is NOT a validated restoration archive. Only run on your authorized device.
+"""
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import io
+import ipaddress
+import json
+import os
+from pathlib import Path
+import re
+import selectors
+import stat
+import subprocess
+import sys
+import tarfile
+import tempfile
+import time
+import urllib.parse
+import urllib.request
+import zipfile
+
+FIXED = frozenset("log/" + n for n in
+                  ("carto_slam.data", "resume_data.info", "customer_map_list_path.plan"))
+OPTIONAL = frozenset(("log/unfinished_carto_slam.data", "config/memory_map_specail.ini"))
+SCHEME = re.compile(r"log/scheme_data\.info[0-9]{1,10}\Z")
+MAC = re.compile(r"(?:[0-9a-f]{2}:){5}[0-9a-f]{2}\Z", re.I)
+BOOT = re.compile(r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\Z")
+ENTITY = re.compile(r"vacuum\.[a-z0-9_]+\Z")
+MAX_FILE = 8 * 1024 * 1024
+MAX_FILES = 12
+MAX_TOTAL = 48 * 1024 * 1024
+MAX_STREAM = MAX_TOTAL + 128 * 1024
+REMOTE = r"""set -eu
+[ "$(id -u)" = 0 ]
+[ "$(cat /sys/class/net/wlan0/address)" = '@MAC@' ]
+boot=$(cat /proc/sys/kernel/random/boot_id)
+printf '%s\n' "$boot"
+cd /mnt/UDISK
+[ -d log ] && [ ! -L log ]
+[ -d config ] && [ ! -L config ]
+set -- log/carto_slam.data log/resume_data.info log/customer_map_list_path.plan
+for p in log/unfinished_carto_slam.data config/memory_map_specail.ini; do
+    if [ -e "$p" ] || [ -L "$p" ]; then set -- "$@" "$p"; fi
+done
+schemes=0
+for p in log/scheme_data.info*; do
+    if [ ! -e "$p" ] && [ ! -L "$p" ]; then continue; fi
+    suffix=$(basename "$p")
+    suffix=${suffix#scheme_data.info}
+    case "$suffix" in ''|*[!0-9]*) exit 31;; esac
+    [ "${#suffix}" -le 10 ]
+    schemes=$((schemes + 1))
+    set -- "$@" "$p"
+done
+[ "$schemes" -ge 1 ] && [ "$#" -le 12 ]
+total=0
+for p in "$@"; do
+    [ -f "$p" ] && [ ! -L "$p" ]
+    n=$(wc -c < "$p")
+    [ "$n" -le 8388608 ]
+    if [ "$p" != config/memory_map_specail.ini ]; then [ "$n" -gt 0 ]; fi
+    total=$((total + n))
+    [ "$total" -le 50331648 ]
+done
+tar -cf - "$@"
+[ "$(cat /proc/sys/kernel/random/boot_id)" = "$boot" ]
+"""
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+def allowed(name):
+    return name in FIXED or name in OPTIONAL or SCHEME.fullmatch(name) is not None
+
+def parse_capture(raw):
+    require(len(raw) <= MAX_STREAM, "SSH output exceeds limit")
+    first, sep, payload = raw.partition(b"\n")
+    boot = first.decode("ascii", "replace")
+    require(sep and BOOT.fullmatch(boot), "Missing valid boot identity")
+    require(len(payload) >= 1024 and len(payload) % 512 == 0 and payload.endswith(bytes(1024)),
+            "Incomplete tar stream")
+    files = {}
+    total = 0
+    with tarfile.open(fileobj=io.BytesIO(payload), mode="r:") as archive:
+        for member in archive:
+            require(len(files) < MAX_FILES and member.name not in files,
+                    "Duplicate or excessive archive entries")
+            require(member.isfile() and not member.issparse() and allowed(member.name),
+                    "Unexpected file name or type")
+            require(0 <= member.size <= MAX_FILE, "File size exceeds limit")
+            require(member.size > 0 or member.name == "config/memory_map_specail.ini",
+                    "Unexpected empty map file")
+            total += member.size
+            require(total <= MAX_TOTAL, "Total file size exceeds limit")
+            f = archive.extractfile(member)
+            require(f is not None, "Missing tar data")
+            data = f.read(member.size + 1)
+            require(len(data) == member.size, "Truncated file")
+            files[member.name] = data
+    require(FIXED <= files.keys() and any(SCHEME.fullmatch(n) for n in files),
+            "Required native map files missing")
+    return boot, files
+
+def confirm_same(a, b):
+    require(a[0] == b[0] and a[1] == b[1],
+            "Boot identity, map inventory or bytes changed between reads")
+
+def validate_ha_state(state, mac, now):
+    require(isinstance(state, dict), "Invalid HA response")
+    attrs = state.get("attributes") or {}
+    require(isinstance(attrs, dict), "Invalid HA attributes")
+    require(state.get("state") == "docked" and attrs.get("charging") == "on",
+            "Vacuum must be docked and charging")
+    require(attrs.get("firmware") == "3.5.3_0017", "Stock firmware 0017 not verified")
+    require(isinstance(attrs.get("device_mac"), str) and attrs["device_mac"].lower() == mac.lower(), "HA entity MAC mismatch")
+    require(attrs.get("has_map") == "on", "HA has not confirmed a map")
+    require(attrs.get("error_code") in (0, 2103, 2104, 2105, 2110),
+            "Vacuum has an error or unknown status")
+    stamp = attrs.get("sampled_at")
+    require(type(stamp) in (int, float) and now-90 <= stamp <= now+5,
+            "HA telemetry not fresh; refresh the entity and try again")
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+def check_ha(entity, mac, url):
+    require(ENTITY.fullmatch(entity), "Invalid vacuum entity ID")
+    supervisor = os.environ.get("SUPERVISOR_TOKEN")
+    token = supervisor if url is None else os.environ.get("HA_TOKEN")
+    base = "http://supervisor/core/api" if url is None else url.rstrip("/")
+    require(bool(token), "Set SUPERVISOR_TOKEN or HA_TOKEN for an authorized HA API")
+    u = urllib.parse.urlsplit(base)
+    require(u.scheme in ("http", "https") and bool(u.hostname) and
+            u.username is None and u.password is None and not u.query and not u.fragment,
+            "Invalid HA API URL")
+    require(url is None or u.scheme == "https" or u.hostname in ("localhost", "127.0.0.1"),
+            "Use HTTPS for an explicitly supplied HA URL (loopback excepted)")
+    req = urllib.request.Request(base + "/states/" + entity,
+                                 headers={"Authorization": "Bearer " + token})
+    try:
+        with urllib.request.build_opener(NoRedirect()).open(req, timeout=15) as f:
+            raw = f.read(256 * 1024 + 1)
+        require(len(raw) <= 256 * 1024, "HA state exceeds limit")
+        state = json.loads(raw)
+    except (OSError, ValueError):
+        raise ValueError("HA state request failed") from None
+    validate_ha_state(state, mac, time.time())
+
+def key_path(path, private=False):
+    p = path.expanduser().absolute()
+    require(p.is_file() and not p.is_symlink(), "Missing or unexpected SSH file")
+    if private:
+        require(stat.S_IMODE(p.stat().st_mode) & 0o077 == 0, "Private key permissions must be restricted")
+    return p
+
+def ssh_args(host, port, key, known, legacy):
+    try:
+        require(ipaddress.ip_address(host).version == 4, "Use IPv4 on the trusted LAN")
+    except ValueError:
+        raise ValueError("Use an explicit IPv4 address on the trusted LAN") from None
+    require(1 <= port <= 65535, "Invalid SSH port")
+    args = ["ssh", "-F", "/dev/null", "-T", "-p", str(port),
+            "-i", str(key), "-o", "IdentitiesOnly=yes", "-o", "BatchMode=yes",
+            "-o", "PasswordAuthentication=no", "-o", "KbdInteractiveAuthentication=no",
+            "-o", "StrictHostKeyChecking=yes", "-o", "UserKnownHostsFile=" + str(known),
+            "-o", "GlobalKnownHostsFile=/dev/null", "-o", "ConnectTimeout=8"]
+    if legacy:
+        args += ["-o", "HostKeyAlgorithms=+ssh-rsa",
+                 "-o", "PubkeyAcceptedAlgorithms=+ssh-rsa", "-o", "MACs=+hmac-sha1"]
+    return args + ["root@" + host, "sh -s"]
+
+def read_ssh(args, mac):
+    require(MAC.fullmatch(mac), "Invalid expected Wi-Fi MAC")
+    # Only the validated hexadecimal MAC is substituted into fixed read-only code.
+    script = REMOTE.replace("@MAC@", mac.lower()).encode("ascii")
+    deadline = time.monotonic() + 120
+    with subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                          stderr=subprocess.DEVNULL) as proc:
+        try:
+            proc.stdin.write(script)
+            proc.stdin.close()
+            data = bytearray()
+            with selectors.DefaultSelector() as selector:
+                selector.register(proc.stdout, selectors.EVENT_READ)
+                while True:
+                    remain = deadline - time.monotonic()
+                    require(remain > 0 and selector.select(remain), "SSH capture timed out")
+                    chunk = os.read(proc.stdout.fileno(), min(65536, MAX_STREAM + 1 - len(data)))
+                    if not chunk:
+                        break
+                    data.extend(chunk)
+                    require(len(data) <= MAX_STREAM, "SSH capture exceeds size limit")
+            require(proc.wait(timeout=max(0.1, deadline-time.monotonic())) == 0,
+                    "Read-only SSH capture failed")
+            return parse_capture(bytes(data))
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait()
+
+def save_archive(output, first, second, label):
+    confirm_same(first, second)
+    require(re.fullmatch(r"[A-Za-z0-9_-]{1,40}", label), "Use a simple floor label")
+    require(output.suffix == ".zip", "Output must be a new .zip file")
+    parent = output.parent
+    require(parent.is_dir() and not parent.is_symlink() and
+            stat.S_IMODE(parent.stat().st_mode) & 0o077 == 0,
+            "Use an existing private output directory (chmod 700)")
+    require(not output.exists() and not output.is_symlink(), "Output already exists")
+    manifest = {
+        "format": "viomi-native-diagnostic-v1", "firmware": "3.5.3_0017",
+        "captured_at": datetime.now(timezone.utc).isoformat(),
+        "floor_label_user_supplied": label, "matching_read_passes": 2,
+        "boot_id": first[0], "restore_verified": False, "structure_verified": False,
+        "files": {name: {"bytes": len(data), "sha256": sha(data)}
+                  for name, data in sorted(first[1].items())},
+    }
+    # Publish a complete private file atomically and refuse overwrite.
+    fd, tmp = tempfile.mkstemp(prefix=".viomi-native-", dir=parent)
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            with zipfile.ZipFile(stream, "w", compression=zipfile.ZIP_DEFLATED) as z:
+                z.writestr("manifest.json", json.dumps(manifest, indent=2) + "\n")
+                for name, data in sorted(first[1].items()):
+                    z.writestr("files/" + name, data)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.link(tmp, output)
+    finally:
+        os.unlink(tmp)
+    return manifest
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--host", required=True, help="Robot IPv4 address")
+    p.add_argument("--mac", required=True, help="Expected Wi-Fi MAC verified by the owner")
+    p.add_argument("--port", type=int, default=22)
+    p.add_argument("--key", required=True, type=Path)
+    p.add_argument("--known-hosts", required=True, type=Path)
+    p.add_argument("--entity", required=True, help="Vacuum entity from the new local HA component")
+    p.add_argument("--ha-url", help="Explicit HA API base, e.g. https://ha.example/api; defaults to Supervisor API")
+    p.add_argument("--legacy-v8", action="store_true", help="Explicit legacy SSH options for this device only")
+    p.add_argument("--label", required=True, help="User-assigned floor label")
+    p.add_argument("--output", required=True, type=Path, help="New ZIP path in a private local directory")
+    a = p.parse_args()
+    require(MAC.fullmatch(a.mac), "Invalid expected Wi-Fi MAC")
+    require(re.fullmatch(r"[A-Za-z0-9_-]{1,40}", a.label), "Invalid floor label")
+    require(a.output.parent.is_dir() and not a.output.exists() and not a.output.is_symlink(),
+            "Use an existing directory and a new archive path")
+    args = ssh_args(a.host, a.port, key_path(a.key, True), key_path(a.known_hosts), a.legacy_v8)
+    check_ha(a.entity, a.mac, a.ha_url)
+    first = read_ssh(args, a.mac)
+    check_ha(a.entity, a.mac, a.ha_url)
+    second = read_ssh(args, a.mac)
+    check_ha(a.entity, a.mac, a.ha_url)
+    m = save_archive(a.output, first, second, a.label)
+    print("PASS: two matching reads; %d native files saved privately" % len(m["files"]))
+    print("Diagnostic archive only; native structure and restore NOT validated.")
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError, tarfile.TarError) as err:
+        # Never output remote payloads, secrets, or full HA states.
+        print("ERROR: " + (str(err) if isinstance(err, ValueError) else "Local or capture operation failed"), file=sys.stderr)
+        sys.exit(1)
