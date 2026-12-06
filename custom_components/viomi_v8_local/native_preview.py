@@ -237,6 +237,33 @@ def render_png(metadata, cells):
     return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", hdr) + chunk(b"tEXt", note)
             + chunk(b"IDAT", b"".join(pieces)) + chunk(b"IEND", b""))
 
+
+def content_crop(metadata, cells):
+    """Display-only crop of non-neutral cells, padded by 5% of the longer side.
+
+    Return half-open [left, top, right, bottom] in the rendered image frame.
+    A neutral (zero) cell is not proof of unseen space; the original full
+    grid and coordinates are retained. Empty content falls back to full map.
+    """
+    validate(metadata, cells, metadata["device_mac"])
+    w, h = metadata["width"], metadata["height"]
+    xmin, ymin, xmax, ymax = w, h, 0, 0
+    reference = metadata["format"] == REFERENCE_FORMAT
+    for y in range(h):
+        row = cells[y*w:(y+1)*w]
+        trimmed = row.strip(b"\0")
+        if not trimmed:
+            continue
+        left = w-len(row.lstrip(b"\0"))
+        right = len(row.rstrip(b"\0"))
+        r = h-1-y if reference else y
+        xmin, xmax = min(xmin,left), max(xmax,right)
+        ymin, ymax = min(ymin,r), max(ymax,r+1)
+    if xmax <= xmin or ymax <= ymin:
+        return [0,0,w,h]
+    pad = max(2, math.ceil(max(xmax-xmin,ymax-ymin)*0.05))
+    return [max(0,xmin-pad),max(0,ymin-pad),min(w,xmax+pad),min(h,ymax+pad)]
+
 def snapshot_attributes(metadata, now=None):
     now = now or datetime.now(timezone.utc)
     stamp = captured_at(metadata["captured_at"], now)

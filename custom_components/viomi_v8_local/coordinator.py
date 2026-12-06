@@ -90,14 +90,16 @@ class ViomiCoordinator(DataUpdateCoordinator):
         data.update(self.slow)
         data.update(has_map=fresh["has_map"], charging=fresh["charging"],
                     position_x=None, position_y=None, position_heading=None,
-                    position_sampled_at=None)
+                    position_sampled_at=None, position_source=None,
+                    position_poll_interval=15 if data["activity"] in ("cleaning", "returning") else 30)
         if data["activity"] in ("cleaning", "returning"):
             try:
                 point = self.device.get_current_position()
                 if point is not None:
                     x, y = float(point.pos_x), float(point.pos_y)
                     if math.isfinite(x) and math.isfinite(y) and abs(x) < 100 and abs(y) < 100:
-                        data.update(position_x=x, position_y=y, position_sampled_at=time.time())
+                        data.update(position_x=x, position_y=y, position_sampled_at=time.time(),
+                                    position_source="get_curpos")
                         try:
                             angle = float(point.phi)
                             if math.isfinite(angle):

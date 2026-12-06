@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-rc.10 — native dashboard card
+
+- Port the household 5% longer-side display padding (minimum two cells), using non-neutral native grid bounds, and preserve the original frame.
+- Include a standalone read-only HA card with a full-frame option, strict local image proxy handling and a guarded 13-pixel red position marker. Position polls target 15 seconds during cleaning/returning, and failure clears the sample. The current archive source never enables the live marker.
+- Add crop/position regression tests, HA runtime checks and manual dashboard resource instructions. Actual live map identity and pose-frame registration remain unqualified; no room/navigation/restore commands or household deployment.
+
 ## 0.1.0-rc.9 — native room boundary diagnostics
 
 - Retain packed area records only on explicit decoder request; preserve the default JSON contract.

@@ -1,0 +1,70 @@
+/* Synthetic card tests. No browser, HA, network or device required. */
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const {getCrop,liveDot,imageUrl}=require("../www/viomi-native-map-card.js");
+const now=1000;
+const identity="a".repeat(64);
+function fixture(){
+  return {
+    map:{state:"2026-12-06T12:00:00+00:00",attributes:{
+      source:"native_live",snapshot_only:false,active_map_verified:true,
+      calibrated_navigation_image:true,display_model:"mrpt_1_5_7_reference",
+      map_id:12345,map_identity:identity,device_mac:"02:00:00:00:00:01",
+      identity_verified_at:990,grid_width:100,grid_height:80,
+      bounds_and_resolution:[0,100,0,80,1],content_crop:[10,20,90,60],
+      entity_picture:"/api/image_proxy/image.fixture?token=fixture"
+    }},
+    vacuum:{state:"cleaning",attributes:{position_source:"get_curpos",
+      position_frame:"mrpt-reference",map_conflict:false,position_map_id:12345,
+      position_map_identity:identity,device_mac:"02:00:00:00:00:01",
+      position_sampled_at:985,position_x:30,position_y:50}}
+  };
+}
+test("crop preserves half-open frame, full-map and invalid fallback",()=>{
+  const {map}=fixture(),a=map.attributes;
+  assert.deepEqual(getCrop(a),[10,20,90,60]);
+  assert.deepEqual(getCrop(a,true),[0,0,100,80]);
+  for(const c of [[-1,0,99,80],[0,0,101,80],[10,10,10,30],[0,0,3.2,4],null])
+    assert.deepEqual(getCrop({...a,content_crop:c}),[0,0,100,80]);
+  assert.equal(getCrop({...a,grid_width:0}),null);
+});
+test("red dot follows the cropped y-down grid and 15 second samples",()=>{
+  const {map,vacuum}=fixture(),c=getCrop(map.attributes);
+  assert.deepEqual(liveDot(map,vacuum,c,now),{left:25,top:25,age:15});
+  vacuum.attributes.position_x=50;
+  vacuum.attributes.position_y=40;
+  vacuum.attributes.position_sampled_at=1000;
+  map.attributes.identity_verified_at=1000;
+  assert.deepEqual(liveDot(map,vacuum,c,1015),{left:50,top:50,age:15});
+  assert.equal(liveDot(map,vacuum,c,1046),null);
+});
+test("archive, stale pose, different device or map, uncalibrated or out of frame hide marker",()=>{
+  const mapCases=[
+    {snapshot_only:true},{source:"native_archive"},{active_map_verified:false},
+    {calibrated_navigation_image:false},{map_id:54321},{map_identity:"b".repeat(64)},
+    {device_mac:"02:00:00:00:00:02"},{identity_verified_at:949},
+    {bounds_and_resolution:[0,90,0,80,1]}
+  ];
+  for (const attrs of mapCases){
+    const {map,vacuum}=fixture();Object.assign(map.attributes,attrs);
+    assert.equal(liveDot(map,vacuum,getCrop(map.attributes),now),null,JSON.stringify(attrs));
+  }
+  for(const attrs of [{position_sampled_at:949},{position_sampled_at:1006},
+      {position_x:-1},{position_x:95},{position_y:90},{position_y:NaN},
+      {position_frame:undefined},{position_source:"path"},{map_conflict:true},
+      {position_map_identity:undefined},{position_map_id:0}]){
+    const {map,vacuum}=fixture();Object.assign(vacuum.attributes,attrs);
+    assert.equal(liveDot(map,vacuum,getCrop(map.attributes),now),null,JSON.stringify(attrs));
+  }
+  const {map,vacuum}=fixture();vacuum.state="unavailable";
+  assert.equal(liveDot(map,vacuum,getCrop(map.attributes),now),null);
+});
+test("only matching local HA image proxy accepted",()=>{
+  const {map}=fixture();
+  assert.match(imageUrl(map,"image.fixture"),/^\/api\/image_proxy\/image\.fixture\?token=fixture&v=/);
+  for(const url of ["https://example.com/image.png","//example.com/test","/local/private.png",
+                    "/api/image_proxy/image.other?token=x","/api/image_proxy/image.fixture/other"]){
+    map.attributes.entity_picture=url;
+    assert.equal(imageUrl(map,"image.fixture"),null);
+  }
+});

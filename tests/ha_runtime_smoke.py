@@ -69,11 +69,14 @@ class RuntimeSmoke(unittest.TestCase):
         result = coordinator.ViomiCoordinator._poll(fake)
         self.assertEqual(result["firmware"],"3.5.3_0017")
         self.assertEqual(result["position_x"],1)
+        self.assertEqual(result["position_source"],"get_curpos")
+        self.assertEqual(result["position_poll_interval"],15)
         self.assertEqual(result["map_support"],"legacy_single_map")
         fake.device.pose=False
         result = coordinator.ViomiCoordinator._poll(fake)
         self.assertIsNone(result["position_x"])
         self.assertIsNone(result["position_sampled_at"])
+        self.assertIsNone(result["position_source"])
         self.assertFalse(any(c in ("get_map","set_map","set_wall") for c,_ in fake.device.calls))
 
 
@@ -111,6 +114,8 @@ class ImageRuntimeSmoke(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(entity.content_type, "image/png")
             self.assertEqual(entity.image_last_updated, datetime.fromisoformat(metadata["captured_at"]))
             self.assertTrue(entity.extra_state_attributes["snapshot_only"])
+            self.assertEqual(entity.extra_state_attributes["content_crop"],[0,0,2,2])
+            self.assertEqual(entity.extra_state_attributes["crop_margin_percent"],5)
             self.assertFalse(entity.extra_state_attributes["active_map_verified"])
             self.assertTrue((await entity.async_image()).startswith(b"\x89PNG\r\n\x1a\n"))
             self.assertEqual(entity.extra_state_attributes["display_model"],"raw_storage_order")

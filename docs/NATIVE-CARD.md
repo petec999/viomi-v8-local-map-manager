@@ -1,0 +1,36 @@
+# Native map dashboard card (read-only candidate)
+
+The public card reproduces the display-only 5% padding convention and red position marker design from the household implementation. The native archive provider and the qualified live-map interface are intentionally separate.
+
+## Install
+
+Update the complete component to rc.10. Copy only `www/viomi-native-map-card.js` from this repository into the HA configuration directory's `www/viomi-native-map-card.js`. This is static code only: never copy real map files, credentials, or previews into www.
+
+In Settings > Dashboards > Resources, add `/local/viomi-native-map-card.js?v=0.1.0rc10` as a JavaScript module. Create a manual card using the actual entity IDs:
+
+```yaml
+type: custom:viomi-native-map-card
+map_entity: image.your_native_archive
+vacuum_entity: vacuum.your_viomi
+full_map: false
+```
+
+The example IDs are placeholders. The entity must be the configured native image entity. No room actions, arbitrary URLs, or service calls are included. Roll back by removing the resource and card; original image files and HA configuration are not altered.
+
+## Content crop
+
+The image entity computes half-open content bounds from the non-neutral (nonzero) serialized cells. It accounts for the chosen renderer's row orientation. On each side, pad by ceil(0.05 * max(content width, content height)), at least two cells, clipped to the original frame. Empty content falls back to the full frame. The card displays this rectangle without rewriting the image or changing coordinates. Set full_map: true to see the entire grid. This matches the household card's 5% longer-side rule, but derives content from native cells rather than dominant image-border color. A neutral cell is not proof of unseen space; this is a display crop, not a room segmentation mask.
+
+## Position
+
+The local MiIO coordinator already requests get_curpos during cleaning and return to dock with a 15-second target update interval (30-second regular polling when inactive). The actual sampling timestamp is attached to each fresh success; failed position reads clear it. A slow or unreachable device can delay samples. There is no path approximation, extrapolation or extra browser-side robot RPC.
+
+The red 13-pixel marker projects the latest matching pose into the same cropped image coordinate system. It is intentionally withheld for every current native archive, even if a recent pose exists. The card instead displays the age of the available local pose and explains why the marker is withheld. A new live provider must establish current native map identity and verified pose-frame registration before the marker is enabled. No manual YAML override disables this guard.
+
+The future live-provider contract tested in synthetic fixtures requires a native_live image, snapshot_only=false, active_map_verified=true, calibrated_navigation_image=true, MRPT-reference bounds and display, matching device MAC and positive map ID, matching map_identity / position_map_identity fingerprints, confirmed position_frame=mrpt-reference and position_source=get_curpos, map_conflict=false, and recent identity and pose timestamps (each at most 45 seconds old, with at most 30 seconds between observations). Missing, mismatched, stale or out-of-frame values hide the marker. These fields are **not produced by rc.10**, and tests do not attest a physical live source. Do not populate them manually to bypass qualification.
+
+The browser checks freshness periodically and reprojects on normal HA state updates. Only HA's matching local image proxy URL is accepted. No private map is served from the public static resource. No household installation or robot is changed by this release.
+
+## Remaining work
+
+Qualify matched native identity and MiIO pose coordinates on the physical reference robot; add a verified read-only live producer before enabling the red marker on native data. Integrate the native boundary overlay and validated room interiors separately. Neither room-targeted navigation nor floor switching is qualified by this card.

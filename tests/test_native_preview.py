@@ -171,5 +171,41 @@ class PreviewTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             preview.reference_pixel(raw,0,0)
 
+
+    def test_content_crop_five_percent_of_long_side(self):
+        m,_ = publisher.prepare(self.source,MAC)
+        w,h=100,80
+        cells=bytearray(w*h)
+        # Storage rows y=10..29; x=20..59. Reference image rows 50..69.
+        for y in range(10,30):
+            cells[y*w+20:y*w+60] = b"\xff"*40
+        cells=bytes(cells)
+        frame=dict(m,width=w,height=h,bounds_and_resolution=[0,100,0,80,1],
+                   grid_sha256=preview.sha(cells))
+        self.assertEqual(preview.content_crop(frame,cells),[18,48,62,72])
+        raw=dict(frame,format=preview.FORMAT)
+        del raw["bounds_and_resolution"]
+        self.assertEqual(preview.content_crop(raw,cells),[18,8,62,32])
+        # Larger extent: 5 percent of 80 cells = 4, not 5 percent of full frame.
+        cells=bytearray(w*h)
+        for y in range(25,35):
+            cells[y*w+10:y*w+90]=b"\x01"*80
+        cells=bytes(cells)
+        frame["grid_sha256"]=preview.sha(cells)
+        self.assertEqual(preview.content_crop(frame,cells),[6,41,94,59])
+
+    def test_crop_empty_clamped_and_source_unchanged(self):
+        m,_=publisher.prepare(self.source,MAC)
+        cells=bytes(100)
+        frame=dict(m,width=10,height=10,bounds_and_resolution=[0,10,0,10,1],
+                   grid_sha256=preview.sha(cells))
+        self.assertEqual(preview.content_crop(frame,cells),[0,0,10,10])
+        cells=b"\x80"+bytes(99)
+        frame["grid_sha256"]=preview.sha(cells)
+        self.assertEqual(preview.content_crop(frame,cells),[0,7,3,10])
+        self.assertEqual(preview.sha(cells),frame["grid_sha256"])
+        with self.assertRaises(ValueError):
+            preview.content_crop(frame,bytes(100))
+
 if __name__ == "__main__":
     unittest.main()

@@ -32,6 +32,8 @@ jobs:
           python audit-map-sections.py --self-test
           python audit-wall-readback.py --self-test
           python -m unittest discover -s tests -v
+          node --check www/viomi-native-map-card.js
+          node --test tests/test_native_card.cjs
       - name: Verify the internal candidate archive
         run: |
           python build_candidate.py --self-test
@@ -44,6 +46,8 @@ jobs:
           sh tools/prepare-ssh.sh --self-test
           python tools/check-ha-access.py --self-test
           python -m unittest discover -s tests -v
+          node --check www/viomi-native-map-card.js
+          node --test tests/test_native_card.cjs
   ha-runtime:
     runs-on: ubuntu-latest
     timeout-minutes: 12

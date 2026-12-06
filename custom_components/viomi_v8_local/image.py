@@ -17,7 +17,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
 def load_image(config_dir, mac):
     metadata, cells = native_preview.read_bundle(config_dir, mac)
-    return metadata, native_preview.render_png(metadata, cells)
+    return metadata, native_preview.render_png(metadata, cells), native_preview.content_crop(metadata, cells)
 
 class ViomiNativeArchiveImage(ImageEntity):
     _attr_has_entity_name = True
@@ -34,6 +34,7 @@ class ViomiNativeArchiveImage(ImageEntity):
         self._mac = coordinator.mac
         self._metadata = None
         self._png = None
+        self._crop = None
 
     @property
     def extra_state_attributes(self):
@@ -41,21 +42,24 @@ class ViomiNativeArchiveImage(ImageEntity):
             return {"source": "native_archive", "snapshot_only": True,
                     "calibrated_navigation_image": False, "active_map_verified": False,
                     "preview_status": "missing_or_invalid"}
-        return native_preview.snapshot_attributes(self._metadata)
+        return {**native_preview.snapshot_attributes(self._metadata),
+                "content_crop": self._crop, "crop_margin_percent": 5}
 
     async def async_update(self):
         try:
-            metadata, png = await self.hass.async_add_executor_job(
+            metadata, png, crop = await self.hass.async_add_executor_job(
                 load_image, self._config_dir, self._mac)
         except (OSError, ValueError, TypeError, KeyError, RuntimeError, zipfile.BadZipFile):
             # Never keep a stale image after a missing, malformed or foreign file.
             self._metadata = None
             self._png = None
+            self._crop = None
             self._attr_image_last_updated = None
             self._attr_available = False
             return
         self._metadata = metadata
         self._png = png
+        self._crop = crop
         self._attr_image_last_updated = native_preview.captured_at(metadata["captured_at"])
         self._attr_available = True
 
