@@ -266,7 +266,7 @@ def array_digest(r,size,limit):
     raw=r.take(n*size)
     return {'count':n,'sha256':hashlib.sha256(raw).hexdigest()}
 
-def area(r):
+def area(r, include_cells=False):
     # CAreaGeneration v1: writer 0x518a80; reader 0x51bb60.
     # Unknown field semantics remain numbered/raw. Large arrays are summarized.
     r.header('CAreaGeneration',(1,))
@@ -275,19 +275,23 @@ def area(r):
     doors=[candidate_door(r) for _ in range(r.count())]
     int_lists=[array_digest(r,4,MAX_CELLS) for _ in range(2)]
     # The cell writer emits int16, int16, int8 per entry, not an aligned C struct.
-    cells=array_digest(r,5,MAX_CELLS)
+    n=sized_count(r,5,MAX_CELLS)
+    raw=r.take(n*5)
+    cells={'count':n,'sha256':hashlib.sha256(raw).hexdigest()}
+    if include_cells:
+        cells['raw']=raw
     r.end()
     return {'two_uints':fields,'pose':origin,'pose_lists':lists,'doors':doors,
             'integer_arrays':int_lists,'packed_cells':cells}
 
-def scheme_file(data):
+def scheme_file(data, *, include_area_cells=False):
     # CSchemeData v1: 0x606368 writer, 0x6088ac reader. Both show
     # grid, two poses, then five counted containers. Reject unknown versions.
     r=Reader(data);r.header('CSchemeData',(1,));fields=list(r.num('2I'))
     occupancy=grid(r)
     poses=[pose(r),pose(r)]
     path=[pose(r) for _ in range(r.count())]
-    areas=[area(r) for _ in range(r.count())]
+    areas=[area(r, include_area_cells) for _ in range(r.count())]
     walls=[native_wall(r) for _ in range(r.count())]
     doors=[candidate_door(r) for _ in range(r.count())]
     extra_poses=[pose(r) for _ in range(r.count())]

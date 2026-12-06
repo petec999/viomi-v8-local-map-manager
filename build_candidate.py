@@ -12,7 +12,7 @@ import re
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "0.1.0-rc.8"
+VERSION = "0.1.0-rc.9"
 FILES = (
     "README.md", "CHANGELOG.md", "RELEASE.md", "NOTICE.md", "LICENSE",
     "licenses/viomi-parser-LICENSE.txt", "licenses/xiaomi-cloud-map-extractor-LICENSE.txt",
@@ -43,6 +43,9 @@ FILES = (
     "custom_components/viomi_v8_local/image.py",
     "tests/test_native_preview.py",
     "docs/NATIVE-RENDERING.md",
+    "tools/native_room_overlay.py",
+    "tests/test_native_room_overlay.py",
+    "docs/NATIVE-ROOMS.md",
     "build_candidate.py",
 )
 MANIFEST = "candidate-manifest.json"

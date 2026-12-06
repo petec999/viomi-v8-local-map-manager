@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-rc.9 — native room boundary diagnostics
+
+- Retain packed area records only on explicit decoder request; preserve the default JSON contract.
+- Corroborate candidate room IDs, anchors and cell-centered boundary points against native packed-cell coordinates. On one private archived stock V8 sample all 1352 points across three areas were corroborated.
+- Render an optional private SVG using a reference grayscale image and isolated colored cell marks, without inventing closed polygons or interior room masks. Add synthetic regression tests and evidence/usage documentation.
+- No live capture, room control, restore, calibration or household deployment. HA image behavior is unchanged.
+
 ## 0.1.0-rc.8 — MRPT-reference local rendering
 
 - Derive an independent signed 8-bit log-odds grayscale lookup from MRPT 1.5.7 parameters (scale 16); flip rows for a conventional image y-down view. Verify on a privately archived real stock V8 grid, visually compared to an earlier HA screenshot. No private map or screenshot is committed.
