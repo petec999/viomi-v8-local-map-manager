@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-rc.18 — read-only service-state preflight
+
+- Add a fixed-inventory stock V8 service observation, reference service-script fingerprint, known-process PID/start-time checks, and same-map boot-transition comparisons.
+- Hash bounded tar reads locally to avoid assuming a device-side SHA-256 utility; reject unknown, duplicate, nonregular and inconsistent members and unmatched final boot IDs.
+- Add actual shell fixture tests and synthetic transition/refusal tests. rc.17 completed all CI jobs. No device restart, service changes, native writes, HA component changes or household deployment.
+
 ## 0.1.0-rc.17 — local filesystem transfer rehearsal
 
 - Add an isolated private filesystem simulator with copied source/target ZIPs, intent journal, fsynced staging, atomic replacements, quarantine and exact-state restart reconciliation.

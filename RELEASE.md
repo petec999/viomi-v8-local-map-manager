@@ -11,7 +11,7 @@ The production HA remains pinned to known source revisions. Do not merge develop
 
 ## Promotion gates
 
-1. **Offline toolkit 0.1.0-rc.17:** builds on the standalone rc.2 synthetic CI; adds the consolidated owner setup guide and offline tests of the exact startup-line patch. Apache-2.0 project license and upstream Apache/MIT texts are included; the exact historical parser reference revision was not recorded. Before calling it stable, record independent smoke tests on redacted/consented real exports, verify the new packaged files and CI, and review any additional third-party material before inclusion.
+1. **Offline toolkit 0.1.0-rc.18:** builds on the standalone rc.2 synthetic CI; adds the consolidated owner setup guide and offline tests of the exact startup-line patch. Apache-2.0 project license and upstream Apache/MIT texts are included; the exact historical parser reference revision was not recorded. Before calling it stable, record independent smoke tests on redacted/consented real exports, verify the new packaged files and CI, and review any additional third-party material before inclusion.
 2. **Portable HA integration:** a distinct-domain candidate now exists with config flow, basic standard vacuum controls and telemetry. A read-only native diagnostic collector uses owner-authorized SSH and current HA state. Complete real HA installation/upgrade/rollback and supervised control/capture qualification before promoting to stable. The reconstructed native structural decoder is now shipped with a raw-grid diagnostic preview and synthetic tests. The local HA archive image is included. A read-only native dashboard card is now shipped; the interactive room controls, verified live/calibrated map image provider and restore controller are not shipped.
 3. **Map management:** native backup, same-map replay, independent floor archives, fresh map/image identity, controlled relocation and navigation, restriction enforcement and interruption recovery. Native multi-floor is experimental until these gates pass. Do not advertise it as supported.
 4. **Publishing:** immutable source commit, manifest, changelog, support matrix, reproducible tests, documented limitations and privacy review. Release artifacts include only the portable allowlist, not the household branch or firmware.
@@ -67,6 +67,10 @@ rc.16 validates distinct-map inputs and models exact-byte completion and rollbac
 ## Local transfer journal gate
 
 rc.17 adds a dedicated local filesystem simulator with exact archive binding, durable intent and stable journal records, atomic staging and quarantine, and prefix-checked restart recovery. Synthetic child-process interruption tests exercise the local filesystem path in both directions. This is not a power-cut test, remote executor, or qualification of device flash, service isolation or physical localization. See [NATIVE-TRANSFER-JOURNAL.md](docs/NATIVE-TRANSFER-JOURNAL.md).
+
+## Read-only service-state observation gate
+
+rc.18 adds a bounded, fixed-inventory SSH observation of the known reference service layout, process identities, boot and locally hashed native/configuration bytes. The device does not need a SHA-256 utility. Two matching observations and a changed boot with unchanged file fingerprints are supporting evidence only. Full writer isolation, durable hardware transactions, physical pose and distinct-floor restore remain unqualified. See [NATIVE-SERVICE-PREFLIGHT.md](docs/NATIVE-SERVICE-PREFLIGHT.md).
 
 ## Evidence classes
 
