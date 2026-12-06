@@ -1,7 +1,7 @@
 /* Synthetic card tests. No browser, HA, network or device required. */
 const test=require("node:test");
 const assert=require("node:assert/strict");
-const {getCrop,liveDot,imageUrl,roomLegend}=require("../www/viomi-native-map-card.js");
+const {getCrop,liveDot,imageUrl,roomLegend,refreshText}=require("../www/viomi-native-map-card.js");
 const now=1000;
 const identity="a".repeat(64);
 function fixture(){
@@ -88,4 +88,19 @@ test("same archive timestamp refreshes image after a preview variant changes",()
   const a=imageUrl(map,"image.fixture");
   map.attributes.preview_revision="b".repeat(64);
   assert.notEqual(a,imageUrl(map,"image.fixture"));
+});
+
+test("refresh status is separate from capture time and cannot make an archive live",()=>{
+  const a={source:"native_archive",refresh_last_result:"not_ready",
+    refresh_last_finished_at:"2026-12-06T12:00:00+00:00",refresh_matches_preview:false};
+  assert.match(refreshText(a),/Skipped.*displayed archive may be older/);
+  assert.match(refreshText({...a,refresh_last_result:"published"}),/not the displayed preview/);
+  assert.doesNotMatch(refreshText({...a,refresh_last_result:"published",refresh_matches_preview:true}),/not the displayed/);
+  assert.equal(refreshText({...a,refresh_last_result:"__proto__"}),null);
+  assert.equal(refreshText({...a,refresh_last_result:"arbitrary"}),null);
+  assert.equal(refreshText({...a,refresh_last_finished_at:"not a date"}),null);
+  assert.equal(refreshText({...a,source:"native_live"}),null);
+  const {map,vacuum}=fixture();
+  Object.assign(map.attributes,a,{snapshot_only:true,active_map_verified:false});
+  assert.equal(liveDot(map,vacuum,getCrop(map.attributes),now),null);
 });

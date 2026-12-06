@@ -6,6 +6,8 @@ not loaded from an arbitrary path or untrusted image URL.
 """
 from datetime import datetime, timezone, timedelta
 from collections import Counter
+from contextlib import contextmanager
+import fcntl
 import hashlib
 import json
 import math
@@ -29,6 +31,9 @@ MAX_ROOMS = 64
 ROOM_PALETTE = ("#0072b2", "#e69f00", "#009e73", "#cc79a7", "#d55e00", "#56b4e9")
 CROP_THRESHOLD = 16
 ROOT_NAME = "viomi-native-previews"
+REFRESH_ROOT = "viomi-native-refresh"
+ANY_REVISION = object()
+REFRESH_RESULTS = {"published", "not_ready", "capture_failed", "validation_failed", "publication_refused", "publication_uncertain", "local_failure"}
 MAC = re.compile(r"(?:[0-9a-f]{2}:){5}[0-9a-f]{2}\Z", re.I)
 SHA = re.compile(r"[0-9a-f]{64}\Z")
 LABEL = re.compile(r"[A-Za-z0-9_-]{1,40}\Z")
@@ -230,17 +235,118 @@ def read_bundle(config_dir, mac, now=None, *, include_labels=False):
     require(labels is None, "Room preview requires include_labels=True")
     return m, cells
 
-def publish(config_dir, metadata, cells, mac, replace=False, *, labels=None):
+@contextmanager
+def exclusive_file_lock(path):
+    """Linux advisory lock with a private regular non-symlink lock file."""
+    fd = os.open(path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
+    try:
+        info = os.fstat(fd)
+        require(stat.S_ISREG(info.st_mode) and stat.S_IMODE(info.st_mode) & 0o077 == 0,
+                "Invalid private lock")
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise ValueError("Another native map operation is running") from None
+        yield
+    finally:
+        os.close(fd)
+
+class PreviewConflict(ValueError):
+    """The preview revision changed before any publication write."""
+
+
+def current_revision(config_dir, mac):
+    path = device_path(config_dir, mac)
+    if not path.exists() and not path.is_symlink():
+        return None
+    metadata, _, _ = read_bundle(config_dir, mac, include_labels=True)
+    return sha(canonical(metadata))
+
+def publish(config_dir, metadata, cells, mac, replace=False, *, labels=None,
+            expected_revision=ANY_REVISION):
+    """Atomic publication, optionally compare against the pre-capture revision."""
+    validate(metadata, cells, mac, labels=labels)
+    path = device_path(config_dir, mac)
+    require(path.parent.parent.is_dir(), "HA configuration directory must exist")
+    private_directory(path.parent, create=True)
+    lock = path.with_suffix(".publish.lock")
+    with exclusive_file_lock(lock):
+        return _publish_locked(config_dir, metadata, cells, mac, replace, labels, expected_revision)
+
+def refresh_path(config_dir, mac, suffix=".json"):
+    return Path(config_dir) / REFRESH_ROOT / (normalize_mac(mac).replace(":", "") + suffix)
+
+def validate_refresh_status(data, now=None):
+    require(isinstance(data, dict) and set(data) == {
+        "format", "attempt_started_at", "attempt_finished_at", "result", "published_revision"},
+        "Unknown refresh status")
+    require(data["format"] == "viomi-native-refresh-v1" and data["result"] in REFRESH_RESULTS,
+            "Invalid refresh result")
+    start = captured_at(data["attempt_started_at"], now)
+    end = captured_at(data["attempt_finished_at"], now)
+    require(end >= start, "Invalid refresh time order")
+    revision = data["published_revision"]
+    require((data["result"] == "published" and isinstance(revision, str) and SHA.fullmatch(revision))
+            or (data["result"] != "published" and revision is None), "Invalid refresh revision")
+    return data
+
+def write_refresh_status(config_dir, mac, data):
+    validate_refresh_status(data)
+    path = refresh_path(config_dir, mac)
+    private_directory(path.parent, create=True)
+    require(not path.is_symlink(), "Unexpected status symlink")
+    fd, temp = tempfile.mkstemp(prefix=".refresh-status-", dir=path.parent)
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(canonical(data))
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temp, path)
+        dfd = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(dfd)
+        finally:
+            os.close(dfd)
+    finally:
+        if os.path.exists(temp):
+            os.unlink(temp)
+
+def read_refresh_status(config_dir, mac):
+    """Optional diagnostic status. Never trust arbitrary strings or path input."""
+    path = refresh_path(config_dir, mac)
+    try:
+        private_directory(path.parent)
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(fd, "rb") as stream:
+            info = os.fstat(stream.fileno())
+            require(stat.S_ISREG(info.st_mode) and stat.S_IMODE(info.st_mode) & 0o077 == 0
+                    and 0 < info.st_size <= 4096, "Invalid private refresh status")
+            raw = stream.read(4097)
+        require(len(raw) <= 4096, "Oversized refresh status")
+        return validate_refresh_status(json.loads(raw, object_pairs_hook=unique_pairs,
+                                                parse_constant=reject_constant))
+    except (OSError, ValueError, TypeError, KeyError):
+        return None
+
+def refresh_attributes(status, metadata):
+    if status is None:
+        return {}
+    revision = sha(canonical(metadata)) if metadata is not None else None
+    return {"refresh_last_result": status["result"],
+            "refresh_last_attempt_at": status["attempt_started_at"],
+            "refresh_last_finished_at": status["attempt_finished_at"],
+            "refresh_matches_preview": bool(revision and status["published_revision"] == revision)}
+
+def _publish_locked(config_dir, metadata, cells, mac, replace, labels, expected_revision):
     validate(metadata, cells, mac, labels=labels)
     require(len(canonical(metadata)) <= MAX_META, "Preview metadata exceeds limit")
     path = device_path(config_dir, mac)
     require(path.parent.parent.is_dir(), "HA configuration directory must exist")
     private_directory(path.parent, create=True)
-    if replace and (path.exists() or path.is_symlink()):
-        # Do not silently overwrite an invalid/foreign preview or symlink.
-        read_bundle(config_dir, mac, include_labels=True)
-    else:
-        require(not path.exists() and not path.is_symlink(), "Preview already exists; use --replace explicitly")
+    revision = current_revision(config_dir, mac)
+    if expected_revision is not ANY_REVISION and revision != expected_revision:
+        raise PreviewConflict("Preview changed during capture; retry rather than overwrite")
+    require(replace or revision is None, "Preview already exists; use --replace explicitly")
     fd, temp = tempfile.mkstemp(prefix=".native-preview-", dir=path.parent)
     try:
         with os.fdopen(fd, "wb") as stream:

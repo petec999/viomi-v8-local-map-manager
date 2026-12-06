@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-rc.13 — automatic local native archive refresh
+
+- Add an optional one-shot/periodic foreground worker for authenticated read-only native capture, validation and private grayscale or candidate-room preview publication while the robot is docked. Default five-minute delay; no automatic service installation.
+- Serialize per-device operations and guard against concurrent manual preview publication; keep prior previews on skipped/invalid captures. Report uncertain local publication separately rather than claiming rollback.
+- Expose the last completed refresh result and revision association in HA and the card, independently of the archive capture time. Automatic labels remain unverified_floor; no live position or navigation claims.
+- Add synthetic worker/concurrency/status tests and runtime/card checks. rc.12 completed all CI jobs; no household deployment or robot changes.
+
 ## 0.1.0-rc.12 — colored native archive dashboard
 
 - Add optional private v3 candidate-interior image publication, RGB rendering, strict label/hash/count/free-space checks and backward-compatible v1/v2 reading. Preserve raw grid and capture timestamp; refuse ambiguous reconstruction before replacing a preview.

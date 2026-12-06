@@ -1,6 +1,6 @@
 # Home Assistant deployment: portable candidate
 
-**Current public candidate:** 0.1.0-rc.12. Target: stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. This candidate contains an actual HA custom component, a local native-map diagnostic collector, reconstructed MRPT inspector and private HA archive image, the owner SSH setup guide and the original offline tools. The public component is adapted from the working household implementation, but it has not yet been installed and exercised on a second physical V8.
+**Current public candidate:** 0.1.0-rc.13. Target: stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. This candidate contains an actual HA custom component, a local native-map diagnostic collector, reconstructed MRPT inspector and private HA archive image, the owner SSH setup guide and the original offline tools. The public component is adapted from the working household implementation, but it has not yet been installed and exercised on a second physical V8.
 
 ## What is included
 
@@ -92,7 +92,7 @@ The PNG represents unsigned serialized 8-bit values in storage row order, not ca
 
 ## 4c. Display the private native archive in HA
 
-Install/update the complete rc.12 component as described in section 2 and restart HA. The integration creates a separate image entity named **Native map archive (uncalibrated)** for the configured robot. It is initially unavailable. It never issues SSH or MiIO commands and does not infer a live floor from a stored image.
+Install/update the complete rc.13 component as described in section 2 and restart HA. The integration creates a separate image entity named **Native map archive (uncalibrated)** for the configured robot. It is initially unavailable. It never issues SSH or MiIO commands and does not infer a live floor from a stored image.
 
 Capture a new archive with rc.7 or later using section 4. The collector records the verified Wi-Fi MAC. Old archives without that field remain valid inputs to the offline inspector, but cannot be published as a device-bound preview. Do not edit an old manifest to add a MAC; recapture instead.
 
@@ -107,7 +107,7 @@ Replace the example MAC and archive path with your own. The publisher checks arc
 
 After HA polls the local image entity, open the entity in HA to see the grayscale MRPT-reference grid. The default renderer uses signed 8-bit log-odds, scale 16, and reverses the row order (largest y at top); `--render raw` keeps the legacy unsigned storage-order representation. Both formats remain readable in rc.8. Use the actual image entity ID when adding an image/picture card to a dashboard. Do not configure map-click actions. The entity state is the original capture timestamp; attributes include `archive_map_id`, `floor_label`, `capture_age_category`, `snapshot_only=true`, `calibrated_navigation_image=false` and `active_map_verified=false`. An older-than-15-minute label is an age hint only; even a recent archive is not live. Deleting the local preview or replacing it with invalid data makes the image unavailable on the next poll. Access is through HA's normal image-entity mechanism, not a publicly served static file; protect HA access and do not share image proxy tokens.
 
-A private real-map comparison supports the reference renderer, but does not establish exact pose-frame registration or current floor identity. The entity exposes `display_model` as well as the unchanged false navigation/active-map flags. See [native rendering evidence](NATIVE-RENDERING.md). Do not connect this image to room selection, navigation or floor switching. Automatic capture and publication are intentionally not enabled in rc.8. Republish a valid device-bound archive using `--replace` to opt into the new default image. To roll back to rc.7 first republish with `--render raw` or move the preview bundle to a private backup; rc.7 does not understand the v2 bundle.
+A private real-map comparison supports the reference renderer, but does not establish exact pose-frame registration or current floor identity. The entity exposes `display_model` as well as the unchanged false navigation/active-map flags. See [native rendering evidence](NATIVE-RENDERING.md). Do not connect this image to room selection, navigation or floor switching. For opt-in automatic docked capture and publication in rc.13 see [NATIVE-REFRESH.md](NATIVE-REFRESH.md). The integration itself never starts an SSH worker. Republish a valid device-bound archive using `--replace` to opt into the new default image. To roll back to rc.7 first republish with `--render raw` or move the preview bundle to a private backup; rc.7 does not understand the v2 bundle.
 
 See [native dashboard card](NATIVE-CARD.md) for the read-only card, 5% content padding, full-frame option, and guarded 15-second position marker projection. The current archive source never enables the live dot.
 
@@ -118,6 +118,10 @@ See [native room evidence and SVG overlay](NATIVE-ROOMS.md). The optional diagno
 ## 4e. Inspect candidate room interiors (offline)
 
 See [native room interior reconstruction](NATIVE-INTERIORS.md). The optional CLI generates diagnostic candidate interior cells and reports unassigned space, with an optional private colored SVG. The CLI itself does not modify the image entity, map card or robot and is not qualified for navigation. To display the candidate colors in HA, use the explicit private preview publisher described in [NATIVE-CARD.md](NATIVE-CARD.md#colored-candidate-rooms).
+
+## 4f. Optional automatic local archive refresh
+
+The [native refresh worker](NATIVE-REFRESH.md) provides one-shot and periodic foreground capture/publication while docked. It uses the same validated local map, optional room colors and private image entity, with status and concurrency guards. It is not a live navigation map provider.
 
 ## 5. Device-side code and future transactions
 

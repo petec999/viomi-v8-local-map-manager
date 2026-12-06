@@ -36,17 +36,22 @@ class ViomiNativeArchiveImage(ImageEntity):
         self._metadata = None
         self._png = None
         self._crop = None
+        self._refresh_status = None
 
     @property
     def extra_state_attributes(self):
         if self._metadata is None:
             return {"source": "native_archive", "snapshot_only": True,
                     "calibrated_navigation_image": False, "active_map_verified": False,
-                    "preview_status": "missing_or_invalid"}
+                    "preview_status": "missing_or_invalid",
+                    **native_preview.refresh_attributes(self._refresh_status, None)}
         return {**native_preview.snapshot_attributes(self._metadata),
-                "content_crop": self._crop, "crop_margin_percent": 5}
+                "content_crop": self._crop, "crop_margin_percent": 5,
+                **native_preview.refresh_attributes(self._refresh_status, self._metadata)}
 
     async def async_update(self):
+        self._refresh_status = await self.hass.async_add_executor_job(
+            native_preview.read_refresh_status, self._config_dir, self._mac)
         try:
             metadata, png, crop = await self.hass.async_add_executor_job(
                 load_image, self._config_dir, self._mac)

@@ -142,6 +142,21 @@ class ImageRuntimeSmoke(unittest.IsolatedAsyncioTestCase):
             self.assertFalse(entity.extra_state_attributes["room_masks_verified"])
             self.assertIn(b"Inferred candidate room interiors",(await entity.async_image()))
             self.assertEqual(entity.extra_state_attributes["unassigned_area_m2"],1.0)
+            stamp=datetime.now(timezone.utc).isoformat()
+            status={"format":"viomi-native-refresh-v1","attempt_started_at":stamp,
+                    "attempt_finished_at":stamp,"result":"published",
+                    "published_revision":preview.current_revision(root,mac)}
+            preview.write_refresh_status(root,mac,status)
+            await entity.async_update()
+            self.assertEqual(entity.extra_state_attributes["refresh_last_result"],"published")
+            self.assertTrue(entity.extra_state_attributes["refresh_matches_preview"])
+            self.assertEqual(entity.image_last_updated, datetime.fromisoformat(metadata["captured_at"]))
+            preview.write_refresh_status(root,mac,dict(status,result="not_ready",published_revision=None))
+            await entity.async_update()
+            self.assertEqual(entity.extra_state_attributes["refresh_last_result"],"not_ready")
+            self.assertFalse(entity.extra_state_attributes["refresh_matches_preview"])
+            self.assertTrue(entity.available)
+            self.assertFalse(entity.extra_state_attributes["active_map_verified"])
             path.unlink()
             await entity.async_update()
             self.assertFalse(entity.available)

@@ -82,6 +82,22 @@
     }
     return {rooms,unassigned:a.unassigned_area_m2};
   }
+  function refreshText(a) {
+    const labels={published:"Published",not_ready:"Skipped — robot not ready / HA status unavailable",
+      capture_failed:"Capture failed",validation_failed:"Map validation refused",
+      publication_refused:"Publication refused",publication_uncertain:"Publication uncertain — inspect local preview",local_failure:"Local refresh failed"};
+    if (!a || a.source!=="native_archive" ||
+        !Object.prototype.hasOwnProperty.call(labels,a.refresh_last_result) ||
+        typeof a.refresh_last_finished_at!=="string") return null;
+    const d=new Date(a.refresh_last_finished_at);
+    if(Number.isNaN(d.getTime()))return null;
+    let message="Last refresh attempt: "+labels[a.refresh_last_result]+" · "+d.toLocaleString();
+    if(a.refresh_last_result==="published"&&a.refresh_matches_preview!==true)
+      message+=" (not the displayed preview)";
+    else if(a.refresh_last_result!=="published")
+      message+="; displayed archive may be older.";
+    return message;
+  }
   function imageUrl(map, id) {
     const url=map?.attributes?.entity_picture;
     if (!entityId(id,"image") || typeof url!=="string" || url.length>2048) return null;
@@ -97,7 +113,7 @@
   }
 
   if (typeof module !== "undefined" && module.exports)
-    module.exports={getCrop,liveDot,imageUrl,roomLegend};
+    module.exports={getCrop,liveDot,imageUrl,roomLegend,refreshText};
 
   if (typeof HTMLElement === "undefined" || typeof customElements === "undefined") return;
   if (customElements.get("viomi-native-map-card")) return;
@@ -176,6 +192,7 @@
           if (!Number.isNaN(d.getTime())) lines.push("Captured: "+d.toLocaleString());
         }
         if (typeof a.floor_label==="string") lines.push("Floor label: "+a.floor_label.slice(0,40));
+        const refresh=refreshText(a);if(refresh)lines.push(refresh);
       } else lines.push("Native map — position requires current identity and calibration.");
       const legend=loaded?roomLegend(a):null;
       if(legend){
