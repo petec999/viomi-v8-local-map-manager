@@ -67,7 +67,7 @@ class RoomOverlayTests(unittest.TestCase):
     def test_reject_ambiguous_or_inconsistent_area_data(self):
         for kwargs in ({"area_id":11},{"index":1},{"area_anchor":(1,0)},
                        {"packed":((0,0,-1),)},{"packed":((0,0,-1),(3,1,2))},
-                       {"points":((-0.4,-0.5),(1.5,0.5))},{"points":()},
+                       {"points":((-0.3,-0.5),(1.5,0.5))},{"points":()},
                        {"packed":()}):
             with self.subTest(kwargs=kwargs),self.assertRaises(ValueError):
                 overlay.inspect(fixture(**kwargs))
