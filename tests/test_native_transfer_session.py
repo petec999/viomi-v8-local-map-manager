@@ -44,7 +44,7 @@ class SessionTests(unittest.TestCase):
         files.update({name:{"bytes":7,"sha256":"a"*64} for name in service.HINTS})
         files[service.MANAGER]=dict(service.MANAGER_REFERENCE)
         return {"boot_id":boot,"autostart_enabled":mode=="normal","files":files,
-                "processes":[{"name":n,"pid":100+i,"start_ticks":500+i}
+                "processes":[{"name":n,"pid":100+i,"start_ticks":500+i,"ppid":1 if n=="Monitor" else 100,"state":"S"}
                              for i,n in enumerate(service.NORMAL_REQUIRED)]
                             if mode=="normal" else []}
 

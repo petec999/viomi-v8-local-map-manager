@@ -32,7 +32,7 @@ class ServiceTests(unittest.TestCase):
         self.files=dict(self.ref["map_files"],**{h:{"bytes":7,"sha256":"a"*64} for h in service.HINTS})
         self.files[service.MANAGER]=dict(service.MANAGER_REFERENCE)
         self.normal={"boot_id":BOOT,"autostart_enabled":True,"files":deepcopy(self.files),
-                     "processes":[{"name":n,"pid":100+i,"start_ticks":500+i}
+                     "processes":[{"name":n,"pid":100+i,"start_ticks":500+i,"ppid":1 if n=="Monitor" else 100,"state":"S"}
                                   for i,n in enumerate(service.NORMAL_REQUIRED)]}
         self.maintenance={"boot_id":BOOT2,"autostart_enabled":False,"files":deepcopy(self.files),
                           "processes":[]}
@@ -56,9 +56,9 @@ class ServiceTests(unittest.TestCase):
         payload={"mnt/UDISK/"+n:v for n,v in files.items()}
         payload.update({name:b"fixture" for name in service.HINTS})
         payload[service.MANAGER]=b"synthetic manager"
-        lines=["VIOMI-SERVICE-2","B\t"+probe["boot_id"],"A\t"+str(int(probe["autostart_enabled"]))]
+        lines=["VIOMI-SERVICE-3","B\t"+probe["boot_id"],"A\t"+str(int(probe["autostart_enabled"]))]
         lines.extend("F\t%s\t%d"%(n,len(v)) for n,v in payload.items())
-        lines.extend("P\t%s\t%d\t%d"%(p["name"],p["pid"],p["start_ticks"]) for p in probe["processes"])
+        lines.extend("P\t%s\t%d\t%d\t%d\t%s"%(p["name"],p["pid"],p["start_ticks"],p["ppid"],p["state"]) for p in probe["processes"])
         buffer=io.BytesIO()
         with tarfile.open(fileobj=buffer,mode="w",format=tarfile.USTAR_FORMAT) as z:
             for n,data in payload.items():
@@ -105,9 +105,32 @@ class ServiceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"layout not confirmed"):
             self.observe(bad,"normal")
         bad=deepcopy(self.normal)
-        bad["processes"].append({"name":"upgrade","pid":88,"start_ticks":999})
+        bad["processes"].append({"name":"upgrade","pid":88,"start_ticks":999,"ppid":100,"state":"S"})
         with self.assertRaisesRegex(ValueError,"layout not confirmed"):
             self.observe(bad,"normal")
+
+    def test_reference_daemon_topology_and_sleeping_upgrade(self):
+        normal=self.observe(self.normal,"normal")
+        self.assertEqual(len(normal["probe"]["processes"]),6)
+        for name,field,value in (
+            ("Monitor","ppid",7),("upgrade","ppid",1),
+            ("upgrade","state","R"),("RobotApp","state","Z"),
+            ("AuxCtrl","start_ticks",400),
+        ):
+            with self.subTest(name=name,field=field,value=value):
+                bad=deepcopy(self.normal)
+                next(p for p in bad["processes"] if p["name"]==name)[field]=value
+                with self.assertRaises(ValueError):
+                    self.observe(bad,"normal")
+        bad=deepcopy(self.normal)
+        next(p for p in bad["processes"] if p["name"]=="upgrade")["state"]="R"
+        with self.assertRaisesRegex(ValueError,"upgrade must be observed sleeping"):
+            self.observe(self.normal,"normal",second=bad)
+
+    def test_ordinary_scheduler_state_change_does_not_invalidate_identity(self):
+        other=deepcopy(self.normal)
+        next(p for p in other["processes"] if p["name"]=="RobotApp")["state"]="R"
+        self.observe(self.normal,"normal",second=other)
 
     def test_process_identity_and_files_must_match_between_samples(self):
         other=deepcopy(self.normal)
@@ -138,8 +161,8 @@ class ServiceTests(unittest.TestCase):
             service.verify_probe(parsed,self.ref,"normal")
         self.assertEqual(parsed["files"][service.HINTS[0]]["sha256"],capture.sha(b"fixture"))
         for bad in (raw[:-4],b"X\tunknown_map_candidate\n",
-                    raw.replace(b"END\n",b"P\tunknown\t101\t999\nEND\n",1),
-                    raw.replace(b"END\n",b"P\tMonitor\t100\t999\nEND\n",1),
+                    raw.replace(b"END\n",b"P\tunknown\t101\t999\t100\tS\nEND\n",1),
+                    raw.replace(b"END\n",b"P\tMonitor\t100\t999\t1\tS\nEND\n",1),
                     raw.replace(b"A\t1",b"A\t2",1),
                     raw.replace(b"END\n",b"F\tfoo\t0\nEND\n",1),
                     raw.replace(service.TRAILER_PREFIX+BOOT.encode(),
@@ -197,7 +220,7 @@ class ServiceTests(unittest.TestCase):
             pid=str(100+i);p=r/"proc"/pid;p.mkdir()
             (p/"comm").write_text(name+"\n")
             # /proc stat starts at field 3 after ') '; starttime is field 22.
-            (p/"stat").write_text(pid+" ("+name+") S "+"0 "*18+str(500+i)+" 0\n")
+            (p/"stat").write_text(pid+" ("+name+") S "+str(1 if name=="Monitor" else 100)+" "+"0 "*17+str(500+i)+" 0\n")
         return r
 
     def shell_read(self,r):

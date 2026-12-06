@@ -24,7 +24,7 @@ preview=service.preview
 capture=service.capture
 transfer=service.transfer
 floors=service.floors
-FORMAT="viomi-transfer-target-observation-v1"
+FORMAT="viomi-transfer-target-observation-v2"
 REPORT_KEYS={"format","binding","mode","observed_at","sample_gap_seconds",
              "probe","previous_target_sha256"}|set(service.FLAGS)
 
@@ -146,7 +146,7 @@ def observe_target(ctx,ssh,mode,*,previous=None,check_ha=None,
     sleep(service.SAMPLE_GAP)
     second=check_target_probe(ctx,service.read_probe(ssh,ctx["target"]),mode,previous)
     gap=mono()-start
-    require(service.SAMPLE_GAP<=gap<=120 and first==second,
+    require(service.SAMPLE_GAP<=gap<=120 and service.same_observation(first,second),
             "Target service observations changed or interval invalid")
     if mode=="normal":check_ha()
     result={"format":FORMAT,"binding":ctx["binding"],"mode":mode,

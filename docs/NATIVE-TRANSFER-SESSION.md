@@ -11,6 +11,8 @@ dedicated local simulator directory.
 
 ## Inputs and local rehearsal
 
+Use fresh service-observation v2 reports with the rc.22 topology checks. Target-observation reports now use format v2; do not convert older evidence by editing the JSON.
+
 Prepare a local workspace with the journal simulator described in
 [NATIVE-TRANSFER-JOURNAL.md](NATIVE-TRANSFER-JOURNAL.md), using the exact
 source and distinct target archives. Use the normal and maintenance
@@ -47,7 +49,7 @@ The target-maintenance observation requires the same boot identity as the
 source-maintenance observation, absence of the known writer process names,
 unchanged SLAM configuration/service fingerprints, and two matching
 read-only snapshots of the exact target archive bytes. Target-normal
-observation requires another boot identity, the expected normal service
+observation requires another boot identity, the expected rc.22 six-process normal service
 layout, identical target fingerprints, fresh docked HA state and the
 preceding target-maintenance report. The local simulator must have reached
 the target endpoint without outstanding intent or scratch files before

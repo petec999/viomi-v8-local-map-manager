@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-rc.22 — reference normal-service topology
+
+- Record the owner-reported successful reference SSH scratch roundtrip and native source capture, without publishing private maps or identifiers.
+- Correct normal service preflight to match the observed six singleton processes, Monitor parentage, direct children, PID/start-time stability and sleeping upgrade samples. Retain the strict maintenance absence guard and all native/configuration fingerprint checks.
+- Version the service wire/report and target-report formats; require fresh observations rather than promoting old evidence. Add topology and process-state regression coverage. rc.21 passed all CI jobs; no map writes, restart or household deployment.
+
 ## 0.1.0-rc.21 — SSH binary transport and stock-shell probe
 
 - Add bounded full-duplex binary SSH exchange and a read-only tool/cmp capability probe, with an explicit docked synthetic /tmp scratch roundtrip and exact byte/cleanup acknowledgement.

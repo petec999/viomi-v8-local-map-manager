@@ -37,9 +37,19 @@ python3 tools/native_service_preflight.py /config/viomi-private/current.zip \
     --output /config/viomi-private/service-normal.json
 ```
 
-The normal mode requires the reference autostart symlink, one instance
-each of Monitor, RobotApp and everest-server, and no observed upgrade
-process. The fixed read-only probe checks candidate directory layout,
+The normal mode requires the reference autostart symlink and exactly one
+instance of each of the six observed processes: Monitor, RobotApp, AuxCtrl,
+everest-server, upgrade and log-server. Monitor must be parented by init;
+the other five must be direct children with non-earlier start times. All
+must be sampled runnable or sleeping, and upgrade must be sleeping in both
+observations. Ordinary R/S transitions of other processes are permitted;
+PID, parent and start-time identities must remain stable. Two sleeping
+samples do not prove that no firmware update is in progress. This corrects
+the former assumption that upgrade must be absent in normal mode. See
+[reference evidence](REFERENCE-HARDWARE.md). In maintenance mode, absence
+of every watched process (including upgrade) remains mandatory.
+Report format v2 and wire format v3 require fresh observations; earlier
+reports are not accepted as equivalent evidence. The fixed read-only probe checks candidate directory layout,
 regular-file types and the map-related name inventory, and obtains
 bounded copies of the five native files, three known SLAM configuration
 hints and the reference service script. The response includes process

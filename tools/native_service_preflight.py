@@ -30,9 +30,9 @@ MANAGER_REFERENCE={"bytes":294,"sha256":"cca3694e4814dcd0ca532ce68633f4d582c1377
 HINTS=("mnt/UDISK/config/followWall-icp-params.ini",
        "mnt/UDISK/config/map_builder.lua","mnt/UDISK/config/sparse_pose_graph.lua")
 WATCHED=("Monitor","RobotApp","AuxCtrl","everest-server","upgrade","log-server")
-NORMAL_REQUIRED=("Monitor","RobotApp","everest-server")
+NORMAL_REQUIRED=WATCHED
 MODES=("normal","maintenance")
-FORMAT="viomi-service-observation-v1"
+FORMAT="viomi-service-observation-v2"
 MAX_HEADER=8192
 MAX_OUTPUT=capture.MAX_STREAM
 TRAILER_PREFIX=b"\nVIOMI-SERVICE-END\t"
@@ -66,7 +66,7 @@ fail() { printf 'X\t%s\n' "$1"; exit 0; }
 @ROOT_GUARD@
 [ "$(cat sys/class/net/wlan0/address)" = '@MAC@' ] || fail device_mismatch
 boot=$(cat proc/sys/kernel/random/boot_id)
-printf 'VIOMI-SERVICE-2\nB\t%s\n' "$boot"
+printf 'VIOMI-SERVICE-3\nB\t%s\n' "$boot"
 for d in mnt/UDISK mnt/UDISK/log mnt/UDISK/config etc/init.d etc/rc.d proc; do
     [ -d "$d" ] && [ ! -L "$d" ] || fail directory_layout
 done
@@ -117,9 +117,10 @@ for p in proc/[0-9]*/comm; do
         [ "$rest" != "$st" ] || fail process_changed
         set -- $rest
         [ "$#" -ge 20 ] || fail process_changed
+        state=$1; parent=$2
         shift 19
         [ "$(cat "$p" 2>/dev/null)" = "$n" ] || fail process_changed
-        printf 'P\t%s\t%s\t%s\n' "$n" "$pid" "$1"
+        printf 'P\t%s\t%s\t%s\t%s\t%s\n' "$n" "$pid" "$1" "$parent" "$state"
     ;; esac
 done
 [ "$(cat proc/sys/kernel/random/boot_id)" = "$boot" ] || fail boot_changed
@@ -156,7 +157,7 @@ def parse(raw,ref):
             failure=line[2:]
             require(failure in FAILURES,"Unknown probe refusal")
             raise ValueError("Service probe refused: "+failure)
-    require(sep and len(lines)>=4 and lines[0]=="VIOMI-SERVICE-2",
+    require(sep and len(lines)>=4 and lines[0]=="VIOMI-SERVICE-3",
             "Incomplete service probe")
     require(lines[1].startswith("B\t") and capture.BOOT.fullmatch(lines[1][2:]),
             "Invalid probe boot identity")
@@ -183,11 +184,13 @@ def parse(raw,ref):
             total+=int(a)
             require(total<=capture.MAX_TOTAL,"Service inventory exceeds byte limit")
         elif kind=="P":
-            require(len(fields)==4,"Unexpected service process record")
-            _,name,a,b=fields
+            require(len(fields)==6,"Unexpected service process record")
+            _,name,a,b,parent,state=fields
             require(name in WATCHED and positive_decimal(a) and positive_decimal(b)
+                    and positive_decimal(parent) and state in ("R","S","D","T","t","Z","X","x","I","W","P")
                     and a not in pids and len(processes)<32,"Invalid process identity")
-            pids.add(a);processes.append({"name":name,"pid":int(a),"start_ticks":int(b)})
+            pids.add(a);processes.append({"name":name,"pid":int(a),"start_ticks":int(b),
+                                        "ppid":int(parent),"state":state})
         else:
             raise ValueError("Unknown service probe record")
     require(set(sizes)==expected,"Incomplete candidate inventory")
@@ -226,18 +229,39 @@ def verify_probe(probe,ref,mode):
     require(isinstance(processes,list) and len(processes)<=32,"Invalid process inventory")
     pids=set();names=[]
     for p in processes:
-        require(isinstance(p,dict) and set(p)=={"name","pid","start_ticks"} and
+        require(isinstance(p,dict) and set(p)=={"name","pid","start_ticks","ppid","state"} and
                 p["name"] in WATCHED and all(type(p[k]) is int and 0<p[k]<10**16
-                                             for k in ("pid","start_ticks")) and
+                                             for k in ("pid","start_ticks","ppid")) and
+                p["state"] in ("R","S","D","T","t","Z","X","x","I","W","P") and
                 p["pid"] not in pids,"Invalid process identity")
         names.append(p["name"]);pids.add(p["pid"])
     if mode=="maintenance":
         require(not probe["autostart_enabled"] and not names,
                 "Known service processes or autostart still present")
     else:
-        require(probe["autostart_enabled"] and all(names.count(n)==1 for n in NORMAL_REQUIRED)
-                and "upgrade" not in names,"Normal service process layout not confirmed")
+        require(probe["autostart_enabled"] and all(names.count(n)==1 for n in NORMAL_REQUIRED),
+                "Normal service process layout not confirmed")
+        by_name={p["name"]:p for p in processes}
+        monitor=by_name["Monitor"]
+        require(monitor["ppid"]==1 and
+                all(by_name[n]["ppid"]==monitor["pid"] and
+                    by_name[n]["start_ticks"]>=monitor["start_ticks"]
+                    for n in NORMAL_REQUIRED if n!="Monitor"),
+                "Normal Monitor parent/child topology not confirmed")
+        require(all(p["state"] in ("R","S") for p in processes)
+                and by_name["upgrade"]["state"]=="S",
+                "Normal process state not confirmed; upgrade must be observed sleeping")
+        # A sleeping supervised upgrade daemon is normal on the reference V8.
+        # Samples do not prove that no firmware update is in progress.
     return probe
+
+def same_observation(first,second):
+    # R/S scheduling transitions are normal. Each sample has already passed
+    # the independent state gate, including the sleeping upgrade process.
+    def stable(probe):
+        return {**probe,"processes":[{k:v for k,v in p.items() if k!="state"}
+                                     for p in probe["processes"]]}
+    return stable(first)==stable(second)
 
 def read_probe(ssh,ref):
     raw=capture.run_ssh_readonly(ssh,script(ref),max_stream=MAX_OUTPUT,timeout=120)
@@ -286,7 +310,7 @@ def observe(ssh,ref,mode,*,previous=None,check_ha=None,sleep=time.sleep,mono=tim
     sleep(SAMPLE_GAP)
     second=verify_probe(read_probe(ssh,ref),ref,mode)
     gap=mono()-begin
-    require(SAMPLE_GAP<=gap<=120 and first==second,"Service observations changed or interval invalid")
+    require(SAMPLE_GAP<=gap<=120 and same_observation(first,second),"Service observations changed or interval invalid")
     if mode=="normal":check_ha()
     if previous is not None:
         require(first["boot_id"]!=previous["probe"]["boot_id"],"New boot identity not observed")
