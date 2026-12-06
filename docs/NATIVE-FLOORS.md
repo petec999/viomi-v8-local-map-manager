@@ -20,6 +20,35 @@ Names use lowercase ASCII letters, digits, hyphens and underscores; length 1–4
 
 The automatic refresh worker and the existing latest-preview publisher do not modify this library. A refresh never guesses a saved floor name. Preserve separate external backups: this is a local library, not a backup retention service.
 
+## Capture an upper floor without a dock (rc.16)
+
+When an ordinary supervised cleaning run on a floor without a dock has ended,
+keep the robot stationary on a safe level surface, away from stairs or hazards.
+It must report idle, not charging, a present map, stock 3.5.3_0017 and no error.
+Do not start a cleaning run or reset an existing map simply to satisfy this
+diagnostic. Do not move the robot or issue other commands during capture.
+
+Use the same native_capture.py command and private output path as in
+[HOME-ASSISTANT.md](HOME-ASSISTANT.md), adding these explicit flags for an
+owner-confirmed upper-floor label:
+
+```sh
+--label upper --stationary-off-dock --confirm-floor upper
+```
+
+This is a manual one-shot read-only mode. Two matching SSH reads are required;
+after each read the collector waits up to 45 seconds for a genuinely newer
+idle HA report. A changed activity marker, missing/stale report, conflicting
+device, error or differing bytes/boot identity causes refusal. The HA and
+terminal clocks must agree. The resulting capture records capture_mode
+stationary_off_dock; the floor label remains an operator assertion, not
+automatic physical localization. The default docked capture and periodic
+refresh worker retain their existing docked-only rules.
+
+These guards rely on sampled telemetry, not a physical motion interlock.
+The portable off-dock path has synthetic tests; hardware validation remains
+pending. It never writes native files, restarts services or restores a map.
+
 ## Inspect and verify
 
 ```sh
@@ -48,6 +77,10 @@ cards:
 ```
 
 Choosing a floor changes the display only. It clears the old image immediately, discards any stale in-flight image load, and loads the newly selected archive. The view retains 5% padding, full-frame toggle and optional room colors. The red position marker remains withheld on every saved archive. No commands are sent to the vacuum and the latest preview does not switch.
+
+## Offline transfer planning
+
+[rc.16 transfer planning](NATIVE-TRANSFER.md) checks distinct archives, a separate exact source capture and byte-level completion/rollback in memory. It does not change the selector, load a map into the robot or authorize a restore.
 
 ## Recovery and limitations
 

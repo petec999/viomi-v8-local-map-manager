@@ -11,7 +11,7 @@ The production HA remains pinned to known source revisions. Do not merge develop
 
 ## Promotion gates
 
-1. **Offline toolkit 0.1.0-rc.15:** builds on the standalone rc.2 synthetic CI; adds the consolidated owner setup guide and offline tests of the exact startup-line patch. Apache-2.0 project license and upstream Apache/MIT texts are included; the exact historical parser reference revision was not recorded. Before calling it stable, record independent smoke tests on redacted/consented real exports, verify the new packaged files and CI, and review any additional third-party material before inclusion.
+1. **Offline toolkit 0.1.0-rc.16:** builds on the standalone rc.2 synthetic CI; adds the consolidated owner setup guide and offline tests of the exact startup-line patch. Apache-2.0 project license and upstream Apache/MIT texts are included; the exact historical parser reference revision was not recorded. Before calling it stable, record independent smoke tests on redacted/consented real exports, verify the new packaged files and CI, and review any additional third-party material before inclusion.
 2. **Portable HA integration:** a distinct-domain candidate now exists with config flow, basic standard vacuum controls and telemetry. A read-only native diagnostic collector uses owner-authorized SSH and current HA state. Complete real HA installation/upgrade/rollback and supervised control/capture qualification before promoting to stable. The reconstructed native structural decoder is now shipped with a raw-grid diagnostic preview and synthetic tests. The local HA archive image is included. A read-only native dashboard card is now shipped; the interactive room controls, verified live/calibrated map image provider and restore controller are not shipped.
 3. **Map management:** native backup, same-map replay, independent floor archives, fresh map/image identity, controlled relocation and navigation, restriction enforcement and interruption recovery. Native multi-floor is experimental until these gates pass. Do not advertise it as supported.
 4. **Publishing:** immutable source commit, manifest, changelog, support matrix, reproducible tests, documented limitations and privacy review. Release artifacts include only the portable allowlist, not the household branch or firmware.
@@ -59,6 +59,10 @@ rc.14 adds one-shot, bounded, owner-operated hash-bracketed pose evidence collec
 ## Named floor archive gate
 
 rc.15 adds private, immutable device-bound archive slots with collision checks and a separate read-only HA selector/image. Selection invalidates old pixels and does not issue map or movement commands. Full archive reconstruction is an explicit verification operation. Synthetic distinct archives and HA runtime tests qualify the software path; physical distinct-floor navigation, restoration, and live pose registration remain unqualified. See [NATIVE-FLOORS.md](docs/NATIVE-FLOORS.md).
+
+## Native transfer model and off-dock capture gate
+
+rc.16 validates distinct-map inputs and models exact-byte completion and rollback at every atomic step, preserving the lifecycle marker and replacing the catalog last. Unknown interruption states are rejected. This is an in-memory model, not a hardware transaction or durability test. The separate opt-in stationary off-dock capture requires fresh idle reports between and after matching reads; automatic refresh remains docked-only. Both additions require physical qualification. See [NATIVE-TRANSFER.md](docs/NATIVE-TRANSFER.md) and [NATIVE-FLOORS.md](docs/NATIVE-FLOORS.md).
 
 ## Evidence classes
 

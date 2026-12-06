@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-rc.16 — off-dock capture and offline floor transfer planning
+
+- Port reference household transfer invariants into an offline planner. Require distinct device-bound archives, exact source rollback input and narrow five-file inventory; preserve the empty marker and commit the catalog last.
+- Exercise exact-byte completion and rollback at every modeled atomic boundary; refuse torn or unknown partial states. Save private reports with execution disabled.
+- Add opt-in stationary off-dock read-only capture with explicit floor confirmation, fresh idle reports after both reads, matching boot and file bytes. Default docked capture and refresh remain unchanged.
+- Add synthetic regression tests and provenance/limitations documentation. rc.15 completed all CI jobs. No device executor, live restore, navigation, HA component change or household deployment.
+
 ## 0.1.0-rc.15 — named floor archive library
 
 - Save complete device-bound native diagnostic ZIPs and private previews under explicit immutable names; retain integrity index and explicit reconstruction verification. Refuse duplicate native map IDs and identical grids under different names.

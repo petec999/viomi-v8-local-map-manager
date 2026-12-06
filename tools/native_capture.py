@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Capture diagnostic native-map files from the owner's docked stock V8.
+"""Capture diagnostic native-map files from the owner's stationary stock V8.
 
 No device writes, reboots, restore commands, or token extraction. The snapshot
 is NOT a validated restoration archive. Only run on your authorized device.
@@ -161,6 +161,57 @@ def fetch_ha_state(entity, url, *, timeout=15):
 def check_ha(entity, mac, url):
     validate_ha_state(fetch_ha_state(entity, url), mac, time.time())
 
+def validate_off_dock_state(state, mac, now, expected_run=None):
+    """Conservative sampled eligibility, not a physical motion interlock."""
+    require(isinstance(state, dict) and isinstance(state.get("attributes"), dict),
+            "Invalid HA response")
+    a = state["attributes"]
+    require(state.get("state") == "idle" and a.get("charging") == "off",
+            "Off-dock capture requires idle robot, not charging")
+    require(a.get("firmware") == "3.5.3_0017" and a.get("has_map") == "on",
+            "Reference firmware or map presence not confirmed")
+    require(isinstance(a.get("device_mac"), str) and a["device_mac"].lower() == mac.lower(),
+            "HA entity MAC mismatch")
+    require(type(a.get("error_code")) in (int,float) and a["error_code"] == 0 and
+            a.get("map_conflict") is not True, "Robot error or map conflict")
+    changed = state.get("last_changed")
+    require(isinstance(changed,str) and 0 < len(changed) <= 64,
+            "Missing HA activity transition marker")
+    require(expected_run is None or changed == expected_run,
+            "Robot activity changed during off-dock capture")
+    sampled = a.get("sampled_at")
+    require(type(sampled) in (int,float) and now-45 <= sampled <= now+2,
+            "HA telemetry not fresh")
+    return changed, sampled
+
+def wait_off_dock_report(get_state, mac, run, after, *, wall=time.time,
+                         mono=time.monotonic, sleep=time.sleep):
+    """Require a new HA sample after each read; no forced device RPC."""
+    deadline=mono()+45
+    while mono() <= deadline:
+        _, sampled=validate_off_dock_state(get_state(),mac,wall(),run)
+        if sampled > after and mono() <= deadline:
+            return sampled
+        delay=min(3,max(0,deadline-mono()))
+        if delay<=0:
+            break
+        sleep(delay)
+    raise ValueError("No new idle HA report after native read")
+
+def read_off_dock_pair(args, mac, get_state, *, wall=time.time,
+                       mono=time.monotonic, sleep=time.sleep):
+    """Two consistent native reads, with fresh idle samples bracketing each."""
+    run,_=validate_off_dock_state(get_state(),mac,wall())
+    first=read_ssh(args,mac)
+    after_first=wall()
+    wait_off_dock_report(get_state,mac,run,after_first,wall=wall,mono=mono,sleep=sleep)
+    second=read_ssh(args,mac)
+    after_second=wall()
+    require(after_second>=after_first,"Local clock moved backwards")
+    wait_off_dock_report(get_state,mac,run,after_second,wall=wall,mono=mono,sleep=sleep)
+    confirm_same(first,second)
+    return first,second
+
 def key_path(path, private=False):
     p = path.expanduser().absolute()
     require(p.is_file() and not p.is_symlink(), "Missing or unexpected SSH file")
@@ -221,7 +272,7 @@ def read_ssh(args, mac):
     return parse_capture(run_ssh_readonly(args, script, max_stream=MAX_STREAM, timeout=120))
 
 
-def save_archive(output, first, second, label, device_mac=None):
+def save_archive(output, first, second, label, device_mac=None, *, capture_mode=None):
     confirm_same(first, second)
     require(re.fullmatch(r"[A-Za-z0-9_-]{1,40}", label), "Use a simple floor label")
     require(output.suffix == ".zip", "Output must be a new .zip file")
@@ -241,6 +292,9 @@ def save_archive(output, first, second, label, device_mac=None):
     if device_mac is not None:
         require(isinstance(device_mac, str) and MAC.fullmatch(device_mac), "Invalid capture MAC")
         manifest["device_mac"] = device_mac.lower()
+    if capture_mode is not None:
+        require(capture_mode == "stationary_off_dock", "Unknown capture mode")
+        manifest["capture_mode"] = capture_mode
     # Publish a complete private file atomically and refuse overwrite.
     fd, tmp = tempfile.mkstemp(prefix=".viomi-native-", dir=parent)
     try:
@@ -267,19 +321,32 @@ def main():
     p.add_argument("--ha-url", help="Explicit HA API base, e.g. https://ha.example/api; defaults to Supervisor API")
     p.add_argument("--legacy-v8", action="store_true", help="Explicit legacy SSH options for this device only")
     p.add_argument("--label", required=True, help="User-assigned floor label")
+    p.add_argument("--stationary-off-dock", action="store_true",
+                   help="Explicit supervised read-only capture after ordinary cleaning has finished")
+    p.add_argument("--confirm-floor", help="Confirm the physical floor label and stationary safe placement")
     p.add_argument("--output", required=True, type=Path, help="New ZIP path in a private local directory")
     a = p.parse_args()
     require(MAC.fullmatch(a.mac), "Invalid expected Wi-Fi MAC")
     require(re.fullmatch(r"[A-Za-z0-9_-]{1,40}", a.label), "Invalid floor label")
     require(a.output.parent.is_dir() and not a.output.exists() and not a.output.is_symlink(),
             "Use an existing directory and a new archive path")
+    require(stat.S_IMODE(a.output.parent.stat().st_mode) & 0o077 == 0 and
+            not a.output.parent.is_symlink(), "Use a private output directory (0700)")
+    require((a.stationary_off_dock and a.confirm_floor == a.label) or
+            (not a.stationary_off_dock and a.confirm_floor is None),
+            "Off-dock capture requires --confirm-floor matching --label")
     args = ssh_args(a.host, a.port, key_path(a.key, True), key_path(a.known_hosts), a.legacy_v8)
-    check_ha(a.entity, a.mac, a.ha_url)
-    first = read_ssh(args, a.mac)
-    check_ha(a.entity, a.mac, a.ha_url)
-    second = read_ssh(args, a.mac)
-    check_ha(a.entity, a.mac, a.ha_url)
-    m = save_archive(a.output, first, second, a.label, device_mac=a.mac)
+    if a.stationary_off_dock:
+        first,second=read_off_dock_pair(args,a.mac,
+            lambda:fetch_ha_state(a.entity,a.ha_url,timeout=5))
+    else:
+        check_ha(a.entity, a.mac, a.ha_url)
+        first = read_ssh(args, a.mac)
+        check_ha(a.entity, a.mac, a.ha_url)
+        second = read_ssh(args, a.mac)
+        check_ha(a.entity, a.mac, a.ha_url)
+    m = save_archive(a.output, first, second, a.label, device_mac=a.mac,
+                     capture_mode="stationary_off_dock" if a.stationary_off_dock else None)
     print("PASS: two matching reads; %d native files saved privately" % len(m["files"]))
     print("Diagnostic archive only; native structure and restore NOT validated.")
 
