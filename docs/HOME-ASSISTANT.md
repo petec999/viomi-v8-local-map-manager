@@ -1,6 +1,6 @@
 # Home Assistant deployment: portable candidate
 
-**Current public toolkit:** 0.1.0-rc.24. **Packaged HA component:** 0.1.0rc15. Target: stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. This candidate contains an actual HA custom component, a local native-map diagnostic collector, reconstructed MRPT inspector and private HA archive image, the owner SSH setup guide and the original offline tools. The public component is adapted from the working household implementation, but it has not yet been installed and exercised on a second physical V8.
+**Current public toolkit:** 0.1.0-rc.25. **Packaged HA component:** 0.1.0rc15. Target: stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. This candidate contains an actual HA custom component, a local native-map diagnostic collector, reconstructed MRPT inspector and private HA archive image, the owner SSH setup guide and the original offline tools. The public component is adapted from the working household implementation, but it has not yet been installed and exercised on a second physical V8.
 
 ## Choose the installation path
 
@@ -45,7 +45,7 @@ If the token/address changes, remove/re-add this candidate entry using the HA UI
 
 ## 3. SSH setup for native capture
 
-If an authorized SSH key already works, skip the ADB/password modifications and run the access check below. Otherwise follow [USB ADB → SSH](ADB-SSH.md) for owner-authorized access on the reference stock firmware. Confirm both the normal robot application and SSH after a normal reboot. Configure a separate RSA key for HA as described there. The private key remains on the HA client; the public key is enrolled on the vacuum. Do not upload a private key to the vacuum or put SSH credentials in the component's config flow.
+If an authorized SSH key already works, skip the ADB/password modifications and run the access check below. Otherwise follow [USB ADB → SSH](ADB-SSH.md) for owner-authorized access on the reference stock firmware. Confirm both the normal robot application and SSH after a normal reboot. Configure a separate RSA key for HA using the [complete enrollment and host-key pinning sequence](ADB-SSH.md#5-optional-dedicated-key-for-home-assistant). The private key remains on the HA client; the public key is enrolled on the vacuum. Do not upload a private key to the vacuum or put SSH credentials in the component's config flow.
 
 Use the Advanced SSH & Web Terminal add-on (reference deployment) or a Linux terminal with Python 3 and OpenSSH, access to the candidate source files, and authorized access to HA's API. Core installations or other add-ons may have different configuration mounts. On HA OS `/config` may be a symlink to the real configuration directory; use `readlink -f /config` to identify it if a path check fails. Do not relax private-file or symlink guards on archives. A dedicated client key and trusted known_hosts file are required. Obtain and verify the host key independently through authorized device access; never use StrictHostKeyChecking=no.
 

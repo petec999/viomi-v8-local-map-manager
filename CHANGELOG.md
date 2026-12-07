@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-rc.25 — SSH enrollment instruction completion
+
+- Document the distinct HA client public key and robot host public key; add concrete HA-side key generation, independently verified known_hosts pinning, append-only authorized_keys enrollment and key-only login/reboot checks.
+- Keep existing keys and host entries, retain the password/USB recovery route, and use only connection-specific legacy options. The underlying RSA access was confirmed on the reference V8; the consolidated instructions have not been independently repeated end-to-end. Documentation only; no HA component, firmware or robot changes.
+
 ## 0.1.0-rc.24 — feature parity and instruction audit
 
 - Document differences between the existing reference deployment and portable component, prioritized convergence in both directions, installation/update/rollback and separate component/toolkit versions. Retain private state and avoid duplicate polling integrations.

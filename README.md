@@ -2,7 +2,7 @@
 
 [![Offline checks](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml/badge.svg)](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml)
 
-**Release candidate: 0.1.0-rc.24 (feature-parity review and acquisition guard correction).** Licensed under [Apache-2.0](LICENSE); see [third-party attribution](NOTICE.md). No stable hardware-control release is asserted.
+**Release candidate: 0.1.0-rc.25 (complete SSH key enrollment guide).** Licensed under [Apache-2.0](LICENSE); see [third-party attribution](NOTICE.md). No stable hardware-control release is asserted.
 
 Connect the stock Viomi V8 to Home Assistant over local MiIO, monitor its telemetry and basic controls, and collect diagnostic native-map files over owner-authorized SSH and inspect their reconstructed MRPT structures entirely offline. Offline tools also inspect visualization archives, generate PNG/SVG previews and audit restriction records. Native restoration and interactive map controls are not yet shipped.
 
@@ -16,13 +16,13 @@ Connect the stock Viomi V8 to Home Assistant over local MiIO, monitor its teleme
 
 ## Home Assistant deployment
 
-**Choose the appropriate track.** The current public toolkit is rc.24; the packaged HA component remains 0.1.0rc15. A newer toolkit does not imply a newer HA component. Existing reference installations should not be overwritten with this standalone component or run a second local poller for the same robot. See [feature comparison, missing functions and migration priorities](docs/FEATURE-PARITY.md).
+**Choose the appropriate track.** The current public toolkit is rc.25; the packaged HA component remains 0.1.0rc15. A newer toolkit does not imply a newer HA component. Existing reference installations should not be overwritten with this standalone component or run a second local poller for the same robot. See [feature comparison, missing functions and migration priorities](docs/FEATURE-PARITY.md).
 
 [**Install and configure the HA component**](docs/HOME-ASSISTANT.md) — a manual candidate installation for a fresh/test HA instance, with its own domain and config flow. Includes the native collector and access check; no resident map daemon or firmware replacement. Do not run two local polling integrations for one device. Independent clean-install and hardware qualification remain pending.
 
 ## Getting started with native access (optional)
 
-[**USB ADB → SSH setup for Viomi V8 (Windows / stock firmware)**](docs/ADB-SSH.md) — a consolidated guide and [guarded interactive setup script](tools/prepare-ssh.sh) covering the brief ADB window, maintenance boot, the stock boot-time password overwrite, persistent password setup and optional dedicated key authentication. The manual fix and reboot marker were documented on the reference unit, and the owner confirmed password persistence after reboot. The new wrapper has offline tests; independent physical reproduction remains pending. SSH is not required for the offline tools below.
+[**USB ADB → SSH setup for Viomi V8 (Windows / stock firmware)**](docs/ADB-SSH.md) — a consolidated guide and [guarded interactive setup script](tools/prepare-ssh.sh) covering the brief ADB window, maintenance boot, the stock boot-time password overwrite, persistent password setup, dedicated HA key enrollment, independently verified host-key pinning and key-only authentication. The manual fix and reboot marker were documented on the reference unit, and the owner confirmed password persistence after reboot. The new wrapper has offline tests; independent physical reproduction remains pending. SSH is not required for the offline tools below.
 
 ## Local native archive image in Home Assistant
 
@@ -137,7 +137,7 @@ The [candidate manifest](candidate-manifest.json) pins every included source fil
 
 ```sh
 python3 build_candidate.py --self-test
-python3 build_candidate.py --output /tmp/viomi-0.1.0-rc.24.zip
+python3 build_candidate.py --output /tmp/viomi-0.1.0-rc.25.zip
 ```
 
 The archive is deterministic and contains only explicitly allowlisted files. Existing output files are not overwritten. The project license and upstream notices are included in the archive. This is a candidate for review, not a stable release.

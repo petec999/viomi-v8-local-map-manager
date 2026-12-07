@@ -128,17 +128,113 @@ If authentication fails, stop and inspect rc.local, the three saved UCI options 
 
 ## 5. Optional: dedicated key for Home Assistant
 
-After verifying the password route, a separate SSH key is recommended for unattended HA automation. On the intended HA/Linux client, generate a dedicated key (RSA worked on the reference unit; prefer modern key types if supported):
+After verifying the password route, enroll a separate client key from the actual HA/Linux terminal that will run the native tools. Two different keys are involved:
+
+- **HA client key:** its private half stays on HA, and only its public half is added to the robot's /etc/dropbear/authorized_keys.
+- **Robot SSH host key:** its public half is independently verified and pinned in HA's known_hosts file. It identifies the server; do not copy the robot's private host key.
+
+These examples use POSIX shell in the HA terminal and the reference Dropbear layout. Replace the documentation IPv4 address and port with your own. Do not run these commands against a different or unidentified device.
+
+### 5a. Generate the dedicated HA key
 
 ```sh
+HOST=192.0.2.10
+PORT=22
+KEY_DIR="$(readlink -f /config)/.viomi-ssh"
 umask 077
-mkdir -p ~/.ssh
-ssh-keygen -t rsa -b 3072 -f ~/.ssh/viomi_v8
+mkdir -p "$KEY_DIR"
+chmod 700 "$KEY_DIR"
+test ! -e "$KEY_DIR/id_rsa" && test ! -L "$KEY_DIR/id_rsa" &&
+test ! -e "$KEY_DIR/id_rsa.pub" && test ! -L "$KEY_DIR/id_rsa.pub" &&
+ssh-keygen -t rsa -b 3072 -f "$KEY_DIR/id_rsa"
 ```
 
-Never upload the private key. Use a passphrase for interactive access or an appropriately protected dedicated key for unattended automation. Transfer only the .pub file securely. On the reference Dropbear installation authorized_keys was /etc/dropbear/authorized_keys. Verify this exact layout and preserve existing entries; the authorized root owner can append their own public key through the verified SSH session. Use the standard SSH public-key format and appropriate file permissions (0600); do not replace the file or the host keys.
+If id_rsa already exists, stop and inspect the existing key instead of overwriting it. RSA was verified on the reference unit; other key types are unqualified. For interactive use prefer a passphrase. For unattended BatchMode operation, a dedicated restricted-access key must be usable without an interactive prompt (or through a configured SSH agent). Keep the private key readable only by the HA client account. Never transfer id_rsa to the robot.
 
-Test a second session with the dedicated key, strict host verification and password authentication disabled. For unattended use also test BatchMode=yes. If necessary add the specifically negotiated per-host legacy RSA options, not global defaults. The key must work after reboot.
+### 5b. Pin the robot's host key
+
+Through the independently trusted root USB/ADB session, identify the installed public host-key output. On a stock Dropbear installation with the following actual RSA key path, the read-only command is:
+
+```sh
+dropbearkey -y -f /etc/dropbear/dropbear_rsa_host_key
+```
+
+If the path differs, inspect the installed configuration instead of guessing. Record the public key type/base64 or fingerprint privately; do not read or export the private key file.
+
+In the HA terminal, collect a candidate host key:
+
+```sh
+(set -C; ssh-keyscan -T 5 -p "$PORT" -t rsa "$HOST" > "$KEY_DIR/known_hosts.candidate") &&
+ssh-keygen -lf "$KEY_DIR/known_hosts.candidate"
+```
+
+ssh-keyscan by itself does **not** authenticate the host. Compare the candidate RSA public key type and base64, or a fingerprint in the same format, against the independently obtained robot public key. If they differ, the output is empty, or identity is uncertain, stop. Only after a match, and only if a dedicated known_hosts file does not already exist, install the candidate:
+
+```sh
+test -s "$KEY_DIR/known_hosts.candidate" &&
+test ! -e "$KEY_DIR/known_hosts" &&
+test ! -L "$KEY_DIR/known_hosts" &&
+mv "$KEY_DIR/known_hosts.candidate" "$KEY_DIR/known_hosts" &&
+chmod 600 "$KEY_DIR/known_hosts"
+```
+
+For an existing pinned known_hosts file, preserve its entries and independently verify the relevant host entry; never silently replace it after a key warning.
+
+### 5c. Enroll only the HA public key
+
+First confirm through your verified password session that /etc/dropbear is the correct existing directory and authorized_keys is a regular file or is absent. Keep the existing session/USB recovery available. The following command appends the single generated RSA public-key line if absent, preserves existing entries, and refuses symlinks. It prompts for the already chosen password using the terminal, not the piped public-key data.
+
+```sh
+cat "$KEY_DIR/id_rsa.pub" | ssh -F /dev/null -p "$PORT" \
+    -o StrictHostKeyChecking=yes \
+    -o UserKnownHostsFile="$KEY_DIR/known_hosts" \
+    -o GlobalKnownHostsFile=/dev/null \
+    -o PubkeyAuthentication=no \
+    -o PreferredAuthentications=password \
+    -o KbdInteractiveAuthentication=no \
+    "root@$HOST" 'set -eu
+    d=/etc/dropbear
+    f=$d/authorized_keys
+    [ "$(id -u)" = 0 ]
+    [ -d "$d" ] && [ ! -L "$d" ]
+    [ ! -L "$f" ]
+    IFS= read -r key
+    case "$key" in ssh-rsa\ *) ;; *) exit 1;; esac
+    umask 077
+    if [ ! -e "$f" ]; then : > "$f"; fi
+    [ -f "$f" ] && [ ! -L "$f" ]
+    rc=0
+    grep -F -x -q "$key" "$f" || rc=$?
+    case "$rc" in
+        0) ;;
+        1) printf "\n%s\n" "$key" >> "$f";;
+        *) exit "$rc";;
+    esac
+    chmod 600 "$f"
+    sync
+    grep -F -x -q "$key" "$f"
+    echo VIOMI_PUBLIC_KEY_ENROLLED'
+```
+
+Use the already verified per-connection legacy host-key/MAC options if the stock server needs them (see section 4 and the legacy-v8 option below). Do not weaken global SSH settings. If any step fails or the marker is missing, inspect the actual file through the retained authorized session; do not blindly repeat writes.
+
+### 5d. Verify key-only access and persistence
+
+From the same HA terminal, open a second connection using the dedicated key:
+
+```sh
+ssh -F /dev/null -p "$PORT" -i "$KEY_DIR/id_rsa" \
+    -o IdentitiesOnly=yes -o BatchMode=yes \
+    -o PasswordAuthentication=no -o KbdInteractiveAuthentication=no \
+    -o StrictHostKeyChecking=yes \
+    -o UserKnownHostsFile="$KEY_DIR/known_hosts" \
+    -o GlobalKnownHostsFile=/dev/null \
+    "root@$HOST" 'id -u; cat /sys/class/net/wlan0/address'
+```
+
+Expected: UID 0 and the robot's independently confirmed Wi-Fi MAC. Do not publish the MAC. If the verified stock server requires old algorithms, add the required connection-specific options, e.g. -o HostKeyAlgorithms=+ssh-rsa, -o PubkeyAcceptedAlgorithms=+ssh-rsa and -o MACs=+hmac-sha1. The repository's check-ha-access.py and native collectors offer --legacy-v8 for this known reference setup. See [HA access check](HOME-ASSISTANT.md#3-ssh-setup-for-native-capture) for the automated root/MAC verification.
+
+Repeat the key-only test after a controlled normal reboot and confirm the normal robot application and maps are available. The underlying dedicated RSA login was verified on the reference unit; this consolidated command sequence is documented for reproduction and has not been independently repeated end-to-end on another device.
 
 Once key and recovery have been independently confirmed, owners may choose to disable password authentication for hardening. This is optional and is not part of the password-first procedure. Do not disable your only working access method.
 
