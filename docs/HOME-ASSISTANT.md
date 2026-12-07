@@ -1,6 +1,6 @@
 # Home Assistant deployment: portable candidate
 
-**Current public toolkit:** 0.1.0-rc.27. **Packaged HA component:** 0.1.0rc15. Target: stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. This candidate contains an actual HA custom component, a local native-map diagnostic collector, reconstructed MRPT inspector and private HA archive image, the owner SSH setup guide and the original offline tools. The public component is adapted from the working household implementation, but it has not yet been installed and exercised on a second physical V8.
+**Current public toolkit:** 0.1.0-rc.28. **Packaged HA component:** 0.1.0rc15. Target: stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. This candidate contains an actual HA custom component, a local native-map diagnostic collector, reconstructed MRPT inspector and private HA archive image, the owner SSH setup guide and the original offline tools. The public component is adapted from the working household implementation, but it has not yet been installed and exercised on a second physical V8.
 
 Start with the [numbered user manual](USER-GUIDE.md). This page contains the detailed HA procedure. Run relative tool commands from the verified candidate root; see [getting the software](USER-GUIDE.md#2-get-a-verified-candidate).
 

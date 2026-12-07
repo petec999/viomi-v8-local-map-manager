@@ -8,6 +8,7 @@ Part of [chapter 3 in the user manual](USER-GUIDE.md#3-optional-native-access-an
 
 | Step | Reference-device result, 2026-12-05 |
 | --- | --- |
+| Physical service connector | Owner confirms micro-USB is visible after battery removal |
 | USB enumeration | Android ADB Interface / WinUSB, VID:PID 18D1:D002, roughly 1–3 s boot window |
 | Legacy ADB shell | Root UID 0 with shell -x -tt |
 | Maintenance boot | robotManager autostart temporarily disabled; ADB stable after reboot |
@@ -37,7 +38,7 @@ The password-only login is deliberately tested after the final normal reboot, be
 If your own robot already has working authorized SSH with the correct host key and normal application, do not repeat ADB/password setup. Use the [HA access check](HOME-ASSISTANT.md#3-ssh-setup-for-native-capture) instead.
 
 - Back up maps and configuration privately. Keep physical USB recovery available, sufficient battery charge and the robot stationary on a flat surface away from stairs.
-- The reference owner used a micro-USB data cable between the PC and the robot's service connection. Use a known, data-capable cable and only the documented/positively identified service connector for your exact hardware. The location of this connector under the enclosure and a universal disassembly procedure were not recorded. Do not open a powered unit, probe unknown internal pins or assume that a charger-only cable supports ADB.
+- The reference owner confirms that the micro-USB service port is visible inside the battery compartment after removing the battery. Use a known data-capable micro-USB cable. Switch the robot off, remove it from the dock and follow the correct battery-removal procedure for the actual hardware before accessing the port. A universal disassembly procedure is not qualified. Do not probe unidentified internal pins, open a powered unit or assume that a charger-only cable supports ADB.
 - Keep the robot on a trusted isolated LAN. Never forward SSH ports to the Internet. Use a unique strong password, never a shared/default password. This changes vendor startup/authentication behavior and may affect support or other vendor functions.
 - Download [official Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools) and the [prepare-ssh.sh](../tools/prepare-ssh.sh) script from the same pinned candidate. Save the shell script with LF line endings in the Platform-Tools directory.
 - Do not use factory reset, Wi-Fi reset, FEL/firmware flashing or undocumented button sequences. If ADB reports unauthorized, stop; do not bypass authentication.
@@ -47,7 +48,7 @@ If your own robot already has working authorized SSH with the correct host key a
 ### 1a. Physical connection and Windows driver
 
 1. Place the charged robot on a level, dry surface away from stairs. Remove it from the charging dock for the USB service session. Keep the known service connection and a normal power-off/on recovery route accessible.
-2. On the reference unit, a micro-USB data cable was used. Connect its data end to the positively identified service port and the other end to the PC. Do not use unidentified internal connections; the precise connector location is not established by this guide.
+2. With the robot switched off and away from the dock, open the battery compartment and remove the battery using the correct service procedure. On the reference unit, the micro-USB service connector becomes visible after battery removal (owner-confirmed). Connect the micro-USB data cable to this identified port and its other end to the PC. Do not use unidentified internal connections, force the plug or pinch the cable. The battery removal/reconnection sequence needed for an actual powered ADB session has not been independently documented here; restore the normal safe power arrangement before booting, and do not assume that USB alone can power the robot.
 3. Open Windows Device Manager (Win+X, then Device Manager). Watch the device list during a normal boot. The observed USB interface was VID 18D1 / PID D002 (USB\\VID_18D1&PID_D002), using WinUSB / Android ADB Interface. It was visible only briefly. Record the actual Hardware Ids via Properties → Details when available; the ID is evidence for the reference interface, not sufficient to authorize a different device.
 4. If the correct interface appears without a working driver, use a compatible trusted ADB/WinUSB driver appropriate for that interface, selected through Device Manager. Driver installation depends on Windows and the hardware revision; a universal INF or driver-replacement procedure was not verified. Do not force a driver for an unrelated USB device or a bootloader/FEL interface. Refer to the official Android USB driver guide at https://developer.android.com/studio/run/oem-usb and use a vendor-supported driver where available.
 

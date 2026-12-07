@@ -2,7 +2,7 @@
 
 [![Offline checks](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml/badge.svg)](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml)
 
-**Release candidate: 0.1.0-rc.27.** Packaged HA component: **0.1.0rc15**. Independent project for the stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. Not a stable HACS release or a qualified native-map restoration tool.
+**Release candidate: 0.1.0-rc.28.** Packaged HA component: **0.1.0rc15**. Independent project for the stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. Not a stable HACS release or a qualified native-map restoration tool.
 
 Local MiIO telemetry and basic vacuum control, private native-map capture over owner-authorized SSH, and offline MRPT analysis and archive views. Routine local operation does not use Xiaomi Cloud credentials; initial pairing and authorized token acquisition may require the vendor app. Basic controls and offline inspection do not require root SSH.
 
@@ -76,7 +76,7 @@ Obtain the pinned source as described in [chapter 2](docs/USER-GUIDE.md#2-get-a-
 
 ```sh
 python3 build_candidate.py --self-test
-python3 build_candidate.py --output /tmp/viomi-0.1.0-rc.27.zip
+python3 build_candidate.py --output /tmp/viomi-0.1.0-rc.28.zip
 ```
 
 The [manifest](candidate-manifest.json) pins allowlisted files. Existing output paths are not overwritten. The archive is a candidate for review, not a stable release.

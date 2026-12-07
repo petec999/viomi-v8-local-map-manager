@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-rc.28 — physical ADB connector clarification
+
+- Record the reference owner's confirmation that the micro-USB service connector is visible inside the battery compartment after battery removal. Add safe power-off and battery-access prerequisites; do not infer USB-only power or an unverified battery reconnection procedure.
+- Documentation and package metadata only; no device or component changes. The connector location is owner-confirmed on the reference V8, not independently reproduced on every hardware revision.
+
 ## 0.1.0-rc.27 — ADB connection and restart budget
 
 - Describe the observed micro-USB data connection, Windows WinUSB/Android ADB interface, device identification, pre-armed wait-for-device and interactive root shell. The exact physical port location and universal driver installation remain unqualified.
