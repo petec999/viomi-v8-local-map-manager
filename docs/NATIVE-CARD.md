@@ -4,7 +4,7 @@ The public card reproduces the display-only 5% padding convention and red positi
 
 ## Install
 
-Update the complete component to rc.15. Copy only `www/viomi-native-map-card.js` from this repository into the HA configuration directory's `www/viomi-native-map-card.js`. This is static code only: never copy real map files, credentials, or previews into www.
+Use the complete standalone component (current manifest version 0.1.0rc15) from the same pinned toolkit. The toolkit release number is independent of the component and card resource version. Copy only `www/viomi-native-map-card.js` from this repository into the HA configuration directory's `www/viomi-native-map-card.js`. This is static code only: never copy real map files, credentials, or previews into www.
 
 In Settings > Dashboards > Resources, add `/local/viomi-native-map-card.js?v=0.1.0rc15` as a JavaScript module. Create a manual card using the actual entity IDs:
 

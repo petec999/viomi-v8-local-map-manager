@@ -76,7 +76,7 @@ class GuardTests(unittest.TestCase):
         with nd.Lease(self.work,"pietro",True) as lease:
             for prop,value in (("has_newmap",0),("has_newmap",2),("run_state",3),
                                ("is_charge",0),("battary_life",29),
-                               ("remember_map",0),("err_state",99),("sw_info","other")):
+                               ("remember_map",0),("err_state",99),("err_state",2102),("sw_info","other")):
                 old=self.c.device.props[prop]
                 self.c.device.props[prop]=value
                 with self.subTest(prop=prop,value=value),self.assertRaises(ValueError):
@@ -161,5 +161,23 @@ class ObserveTests(unittest.TestCase):
         self.assertFalse(nd.eligible_idle(self.status(battery=29)))
         self.assertTrue(nd.eligible_idle(self.status()))
         self.assertFalse(nd.eligible_idle(self.status(charge=0)))
+    def test_returning_2102_is_pause_only_not_save_eligible(self):
+        returning=self.status(run=4,flag=1,state="returning",battery=35)
+        returning["error_code"]=2102
+        self.assertTrue(nd.battery_pause_due(returning,35))
+        self.assertTrue(nd.waiting_pause_due(returning,True))
+        self.assertFalse(nd.waiting_pause_due(returning,False))
+        self.assertFalse(nd.eligible_idle(returning))
+        wrong=dict(returning,state="idle",run_state=0)
+        self.assertFalse(nd.eligible_idle(wrong))
+        self.assertFalse(nd.battery_pause_due(wrong,35))
+        self.assertFalse(nd.waiting_pause_due(wrong,True))
+        for bad in (dict(returning,error_code=501),dict(returning,error_code=None),
+                    dict(returning,run_state=None),dict(returning,is_charge=0),
+                    dict(returning,has_newmap=0)):
+            self.assertFalse(nd.waiting_pause_due(bad,True))
+        self.assertFalse(nd.battery_pause_due(dict(returning,error_code=501),35))
+        self.assertFalse(nd.battery_pause_due(dict(returning,state="cleaning",run_state=3),35))
+
 if __name__=="__main__":
     unittest.main()

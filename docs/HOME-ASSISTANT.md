@@ -1,6 +1,12 @@
 # Home Assistant deployment: portable candidate
 
-**Current public candidate:** 0.1.0-rc.23. Target: stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. This candidate contains an actual HA custom component, a local native-map diagnostic collector, reconstructed MRPT inspector and private HA archive image, the owner SSH setup guide and the original offline tools. The public component is adapted from the working household implementation, but it has not yet been installed and exercised on a second physical V8.
+**Current public toolkit:** 0.1.0-rc.24. **Packaged HA component:** 0.1.0rc15. Target: stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. This candidate contains an actual HA custom component, a local native-map diagnostic collector, reconstructed MRPT inspector and private HA archive image, the owner SSH setup guide and the original offline tools. The public component is adapted from the working household implementation, but it has not yet been installed and exercised on a second physical V8.
+
+## Choose the installation path
+
+- Fresh/test HA: install only the complete standalone component described below.
+- Existing reference `xiaomi_viomi` installation: retain the working integration and its entities. The CLI tools may be used separately only where their telemetry/archive prerequisites are met; do not install the portable component on top of it. Review [feature parity and migration priorities](FEATURE-PARITY.md).
+- Offline inspection only: no HA integration, device credentials or SSH access is necessary when working with an existing private archive.
 
 ## What is included
 
@@ -12,6 +18,7 @@
 | Native map collector | Two matching read-only captures, private ZIP, SHA-256 manifest |
 | Map images | Offline PNG/SVG tools for exported visualization maps; private MRPT-reference HA archive image (raw mode optional); no calibrated live image provider shipped |
 | Interactive rooms, wall writes, floor switching | Not included; awaiting portable implementation and hardware qualification |
+| Persisted cleaning history / last successful status | Reference installation has separate entities; public component does not yet include them |
 
 MiIO and SSH are complementary. Normal vacuum telemetry/control does not require SSH; SSH enables read-only native map collection. A compatible separate map-image provider will be needed for future interactive map control. Never infer that a cloud image matches the current native map solely because the image is available.
 
@@ -23,22 +30,24 @@ For ordinary MiIO setup you need the **local MiIO token** of your own paired dev
 
 ## 2. Install the standalone HA component
 
-This is a manual installation candidate, **not yet a HACS release**. Use a test HA instance first. The household component used HA 2026.11/12; only the CI results for this public candidate are evidence of its actual software compatibility.
+This is a manual installation candidate, **not yet a HACS release**. Use a test HA instance first. The household component used HA 2026.11/12; the standalone HA runtime job imports HA 2026.12.0 and exercises mocked polling. This is not a physical clean-install/upgrade test. See the candidate's Actions result before deploying.
 
-1. Back up HA and record the component version/source commit. Download or extract the pinned candidate source, not a random collection of old installers.
+1. Back up HA and record the component version/source commit. Download or extract one pinned candidate source (see the README manifest/build instructions), not a random collection of old installers. Save the original component directory, HA backup, and the dashboard/resource configuration if upgrading.
 2. Copy the complete directory custom_components/viomi_v8_local into your HA configuration directory under custom_components. On HA OS this usually becomes /config/custom_components/viomi_v8_local. Include the manifest, translations and MIT attribution file.
 3. If you already have another local integration polling this robot, disable it in the HA UI before enabling this candidate. This component deliberately uses the distinct domain viomi_v8_local so it does not overwrite the household xiaomi_viomi component. No automatic entity-ID migration is offered. Do not run two local polling integrations for one device.
 4. Restart HA Core through Settings → System. If the component cannot load, stop and inspect the logs; do not install arbitrary dependencies or overwrite the legacy component. HA reads the pinned requirements from manifest.json.
 5. In Settings → Devices & services → Add integration, search for **Viomi V8 Local Map Manager**. Supply your robot's own address, local token (32 hex characters) and display name. The config flow checks the actual device model and unique MAC before creating an entry.
 6. Verify the vacuum and diagnostic sensor entities. Check that the reported state, battery and firmware match the real stationary robot. Test only normal built-in vacuum controls under supervision on a safe floor; no arbitrary raw command service or map-changing command is provided by this component.
 
-If the token/address changes, remove/re-add this candidate entry using the HA UI; entity IDs and automations may need updating. No manual editing of .storage is necessary. For rollback, disable/remove the candidate entry, restore the former component/backup as applicable, and restart HA. Do not delete the other integration's configuration.
+If the token/address changes, remove/re-add this candidate entry using the HA UI; entity IDs and automations may need updating. No manual editing of .storage is necessary.
+
+**Update and rollback (standalone only):** Stop any foreground preview worker or acquisition experiment and keep the robot idle. Make a full HA backup and a private copy of the complete current component directory. Review the new release's manifest, component version, compatibility notes and preview format before replacing the complete `viomi_v8_local` directory; do not overwrite `xiaomi_viomi`. Restart Core once, verify the existing entity IDs, device identity, fresh telemetry and image availability before allowing normal controls. If verification fails, disable the candidate, restore the backed-up component and matching resource version/configuration, restart, and re-enable only the intended integration. Retain private archives separately. Downgrade preview formats only as documented in the relevant preview/card instructions. If migrating between domains, update entity references explicitly and keep the old integration disabled until rollback or migration is complete.
 
 ## 3. SSH setup for native capture
 
-Follow [USB ADB → SSH](ADB-SSH.md) for owner-authorized access on the reference stock firmware. Confirm both the normal robot application and SSH after a normal reboot. Configure a separate RSA key for HA as described there. The private key remains on the HA client; the public key is enrolled on the vacuum. Do not upload a private key to the vacuum or put SSH credentials in the component's config flow.
+If an authorized SSH key already works, skip the ADB/password modifications and run the access check below. Otherwise follow [USB ADB → SSH](ADB-SSH.md) for owner-authorized access on the reference stock firmware. Confirm both the normal robot application and SSH after a normal reboot. Configure a separate RSA key for HA as described there. The private key remains on the HA client; the public key is enrolled on the vacuum. Do not upload a private key to the vacuum or put SSH credentials in the component's config flow.
 
-Use the Advanced SSH & Web Terminal add-on (reference deployment) or a Linux terminal with Python 3 and OpenSSH, access to the candidate source files, and authorized access to HA's API. Core installations or other add-ons may have different configuration mounts. A dedicated client key and trusted known_hosts file are required. Obtain and verify the host key independently through authorized device access; never use StrictHostKeyChecking=no.
+Use the Advanced SSH & Web Terminal add-on (reference deployment) or a Linux terminal with Python 3 and OpenSSH, access to the candidate source files, and authorized access to HA's API. Core installations or other add-ons may have different configuration mounts. On HA OS `/config` may be a symlink to the real configuration directory; use `readlink -f /config` to identify it if a path check fails. Do not relax private-file or symlink guards on archives. A dedicated client key and trusted known_hosts file are required. Obtain and verify the host key independently through authorized device access; never use StrictHostKeyChecking=no.
 
 The optional [check-ha-access.py](../tools/check-ha-access.py) validates key login, root UID and the owner's expected Wi-Fi MAC. The default check reads no MiIO token. Use the actual IP/MAC and actual private-key and known-hosts paths; examples are placeholders:
 
@@ -88,11 +97,11 @@ python3 tools/native_inspect.py /config/viomi-private/ground-native.zip \
 
 No SSH or HA connection is needed. The inspector verifies the capture manifest, hashes, member types and sizes; decodes the reconstructed list/plan/scheme/grid objects; requires exactly one nonzero active map ID and matching scheme filename; compares the scheme and finished SLAM grid bytes and coordinate fields. An inconsistent set returns a nonzero exit status and does not create a preview. Files whose grammar is not established (notably resume_data.info) remain explicitly opaque. The report never asserts a complete backup or verified restore.
 
-The PNG represents unsigned serialized 8-bit values in storage row order, not calibrated wall/free-space probabilities, physical orientation or room boundaries. It is the first local native-grid diagnostic, not yet a substitute for the live map image in HA. Keep the ZIP and PNG in a private directory; do not attach them to public issues. Only synthetic tests have qualified this portable version so far.
+The PNG represents unsigned serialized 8-bit values in storage row order, not calibrated wall/free-space probabilities, physical orientation or room boundaries. It is the first local native-grid diagnostic, not yet a substitute for the live map image in HA. Keep the ZIP and PNG in a private directory; do not attach them to public issues. The reference hardware capture and native decoder also succeeded on a real five-file archive; see [reference evidence](REFERENCE-HARDWARE.md). Independent physical installations and restore remain unqualified.
 
 ## 4c. Display the private native archive in HA
 
-Install/update the complete rc.15 component as described in section 2 and restart HA. The integration creates a separate image entity named **Native map archive (uncalibrated)** for the configured robot. It is initially unavailable. It never issues SSH or MiIO commands and does not infer a live floor from a stored image.
+Install/update the complete standalone component from the same pinned toolkit as described in section 2 and restart HA. Its current manifest version is 0.1.0rc15. The integration creates a separate image entity named **Native map archive (uncalibrated)** for the configured robot. It is initially unavailable. It never issues SSH or MiIO commands and does not infer a live floor from a stored image.
 
 Capture a new archive with rc.7 or later using section 4. The collector records the verified Wi-Fi MAC. Old archives without that field remain valid inputs to the offline inspector, but cannot be published as a device-bound preview. Do not edit an old manifest to add a MAC; recapture instead.
 
@@ -170,10 +179,13 @@ Reference native files include carto_slam.data, resume_data.info, customer_map_l
 | Native capture refuses HA state | Confirm the correct entity, fresh telemetry, firmware, dock and map |
 | Two reads differ | Keep robot stationary; investigate, do not treat as restorable backup |
 | Existing archive path | Choose a new filename; preserve prior copies |
-| Live image unavailable | Use independent offline tools for exported visualization maps; live image integration is future work |
+| Native archive image unavailable | Verify the private device-bound preview bundle and matching image entity; use a grayscale publication if room reconstruction is refused |
+| Cloud image disagrees with saved native map | Treat the displayed cloud map as unverified, do not start room/zone cleaning; use the native archive for read-only comparison |
+| Legacy archive or unknown MAC/timestamps | Do not edit the manifest or invent fresh samples. Use the supported collector or reference-specific acquisition path |
+| Same ID or grid for two floor labels | Preserve the archives; do not create a second slot by renaming the same map |
 
 Never publish real maps, device identifiers, passwords, tokens, private keys or full HA configuration/logs. Report model, firmware, component version, HA version and redacted pass/fail results. The household development project stays independent; no deployment or changes to it are performed by this release.
 
 ## Reference-only off-dock experiment
 
-See [NO-DOCK-ACQUISITION.md](NO-DOCK-ACQUISITION.md). The optional adapter requires the existing xiaomi_viomi coordinator patch and explicit operator preparation; it is not part of the portable component.
+See [NO-DOCK-ACQUISITION.md](NO-DOCK-ACQUISITION.md). The optional adapter requires the existing xiaomi_viomi coordinator patch and explicit operator preparation; it is not part of the portable component. Read-only observation and map acceptance are distinct steps; do not run the optional write flags during a normal installation.

@@ -18,6 +18,8 @@ This is a consolidated reproduction of the successful manual procedure, not proo
 
 ## 0. Preparation
 
+If your own robot already has working authorized SSH with the correct host key and normal application, do not repeat ADB/password setup. Use the [HA access check](HOME-ASSISTANT.md#3-ssh-setup-for-native-capture) instead.
+
 - Back up maps and configuration privately. Keep physical USB recovery available, sufficient battery charge and the robot stationary on a flat surface away from stairs.
 - Use only a known USB data/service connection appropriate to your hardware, and do not open a powered unit or connect unknown internal pins. Universal connector/disassembly instructions have not been verified.
 - Keep the robot on a trusted isolated LAN. Never forward SSH ports to the Internet. Use a unique strong password, never a shared/default password. This changes vendor startup/authentication behavior and may affect support or other vendor functions.
@@ -78,7 +80,7 @@ Run these commands from PowerShell after obtaining stable authorized root ADB:
 .\adb.exe -s $Serial shell -x -tt "sh /tmp/viomi-prepare-ssh.sh --check"
 ```
 
-Expect Preflight PASS. The script checks the exact startup-hook layout, an existing Dropbear service and enabled startup link, one UCI Dropbear instance, and absence of pending UCI changes. It does not automatically attest the firmware version; you must confirm 3.5.3_0017 and that robotManager was originally enabled. Stop if any check fails.
+Expect Preflight PASS. The script checks the exact startup-hook layout, an existing Dropbear service and its enabled startup link, one UCI Dropbear instance, and absence of pending UCI changes. It does not automatically attest the firmware version; you must confirm 3.5.3_0017 and that robotManager was enabled before entering maintenance (it may currently be disabled after section 2; the wrapper restores it). Stop if any check fails.
 
 ```powershell
 .\adb.exe -s $Serial shell -x -tt "sh /tmp/viomi-prepare-ssh.sh --apply"

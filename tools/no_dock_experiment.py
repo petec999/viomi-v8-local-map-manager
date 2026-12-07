@@ -35,6 +35,8 @@ MARKER="VIOMI_NO_DOCK_EXPERIMENT_V1"
 LEASE_NAME="no-dock-watch.lease"
 LEASE_TTL=180
 NORMAL_ERRORS=(0,2103,2104,2105,2110)
+# 2102 denotes returning, not idle save eligibility.
+RETURNING_STATUS=2102
 MIN_SAVE_BATTERY=30
 MAX_FILE=8*1024*1024
 MAX_TOTAL=48*1024*1024
@@ -536,11 +538,20 @@ def request_pause_once(ha,root,s,reason):
     except (OSError,ValueError,RuntimeError):
         print("PAUSE NOT CONFIRMED. Stop robot manually; no retry.",flush=True)
 
+def pause_status_allowed(s):
+    """Treat 2102 as normal only with a fresh returning activity."""
+    return s["error_code"] in NORMAL_ERRORS or (
+        s["error_code"]==RETURNING_STATUS and s["state"]=="returning" and s["run_state"]==4)
+
 def battery_pause_due(s,threshold):
     return (threshold is not None and s["is_charge"]==1 and
             s["state"] in ("cleaning","returning") and s["run_state"] in (3,4,6) and
-            s["error_code"] in NORMAL_ERRORS and type(s["battery"]) in (int,float) and
+            pause_status_allowed(s) and type(s["battery"]) in (int,float) and
             0<=s["battery"]<=threshold)
+
+def waiting_pause_due(s,seen_clean):
+    return (seen_clean and s["has_newmap"] in (1,2) and s["state"]=="returning" and
+            s["run_state"]==4 and s["is_charge"]==1 and pause_status_allowed(s))
 
 def watch(args,capture,transfer,service,ha,ssh,mac,lease,work):
     require(args.ground and args.normal_report,"Watch requires validated ground backup and normal report")
@@ -645,10 +656,7 @@ def watch(args,capture,transfer,service,ha,ssh,mac,lease,work):
                         print("HA acknowledged request; checking native files, not claiming restore.",flush=True)
                     except (OSError,ValueError,RuntimeError) as err:
                         print("SAVE OUTCOME UNCERTAIN OR REFUSED. No retry; preserve evidence.",flush=True)
-                if (args.pause_on_waiting and not paused and pending.seen_clean and
-                    s["has_newmap"] in (1,2) and s["state"]=="returning" and
-                    s["run_state"]==4 and s["is_charge"]==1 and
-                    s["error_code"] in NORMAL_ERRORS):
+                if args.pause_on_waiting and not paused and waiting_pause_due(s,pending.seen_clean):
                     paused=True
                     request_pause_once(ha,root,s,"pending map during unsuccessful dock search")
                 elif type(s["battery"]) in (int,float) and s["battery"]<=35:

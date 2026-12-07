@@ -28,7 +28,20 @@ two samples exclude an active update or unknown writer. The maintenance
 guard still requires all six watched processes and the autostart link to be
 absent. Existing map bytes, boot and configuration checks remain required.
 
-A new rc.22 hardware observation is needed to verify the current topology
-and obtain the new report format. Earlier observations cannot be promoted
-by editing old reports. Device map writes, native restoration, power-loss
+The owner then ran the actual rc.22 diagnostic against the retained source
+archive: PASS. Both observations contained exactly one of each of the six
+watched processes, all sleeping, with Monitor parented by init and all other
+watched processes as its direct children. The boot, process identities,
+configuration/map fingerprints and manager fingerprint agreed. Fresh docked
+HA reports bracketed the read; the sample gap was 11.39 seconds. A new private
+v2 normal-mode report was saved. Earlier reports cannot be promoted by
+editing their JSON.
+
+A separate offline inspection of the emergency upstairs-labelled legacy
+archive passed integrity and structural checks but found the same map ID and
+grid as the ground-floor reference. The duplicate was correctly rejected.
+No second distinct native floor archive is established. The existing
+read-only HA WebSocket probe returned has_newmap=[0]; this demonstrates a
+readable property, not an off-dock save. No synthetic charger signal, reset,
+or map acceptance was attempted by that diagnostic. Device map writes, native restoration, power-loss
 recovery and physical localization remain unqualified.

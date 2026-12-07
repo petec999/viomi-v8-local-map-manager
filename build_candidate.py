@@ -12,7 +12,7 @@ import re
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "0.1.0-rc.23"
+VERSION = "0.1.0-rc.24"
 FILES = (
     "README.md", "CHANGELOG.md", "RELEASE.md", "NOTICE.md", "LICENSE",
     "licenses/viomi-parser-LICENSE.txt", "licenses/xiaomi-cloud-map-extractor-LICENSE.txt",
@@ -85,7 +85,7 @@ FILES = (
     "docs/NATIVE-SSH-TRANSPORT.md",
     "docs/REFERENCE-HARDWARE.md",
     "tools/no_dock_experiment.py", "tests/test_no_dock_experiment.py",
-    "docs/NO-DOCK-ACQUISITION.md",
+    "docs/NO-DOCK-ACQUISITION.md", "docs/FEATURE-PARITY.md",
     "build_candidate.py",
 )
 MANIFEST = "candidate-manifest.json"

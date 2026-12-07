@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-rc.24 — feature parity and instruction audit
+
+- Document differences between the existing reference deployment and portable component, prioritized convergence in both directions, installation/update/rollback and separate component/toolkit versions. Retain private state and avoid duplicate polling integrations.
+- Record the actual rc.22 normal-mode hardware PASS, rejection of duplicate upstairs-labelled geometry and read-only `has_newmap=[0]` observation. No different-floor restoration or save qualification.
+- Make off-dock acquisition instructions observation-first and explicitly separate pause/save options from normal installation. Correct returning code 2102 for pause guards only; keep it refused for idle save and add regression coverage. No HA deployment or robot change.
+
 ## 0.1.0-rc.23 — guarded off-dock acquisition experiment
 
 - Add an optional reference-integration telemetry lease, one-shot guarded waiting-map acceptance, battery reserve pause, and bounded partial native snapshot monitor. Preserve ground evidence and require distinct consistent stationary readbacks before a candidate is produced.

@@ -2,7 +2,7 @@
 
 [![Offline checks](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml/badge.svg)](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml)
 
-**Release candidate: 0.1.0-rc.23 (guarded off-dock acquisition experiment).** Licensed under [Apache-2.0](LICENSE); see [third-party attribution](NOTICE.md). No stable hardware-control release is asserted.
+**Release candidate: 0.1.0-rc.24 (feature-parity review and acquisition guard correction).** Licensed under [Apache-2.0](LICENSE); see [third-party attribution](NOTICE.md). No stable hardware-control release is asserted.
 
 Connect the stock Viomi V8 to Home Assistant over local MiIO, monitor its telemetry and basic controls, and collect diagnostic native-map files over owner-authorized SSH and inspect their reconstructed MRPT structures entirely offline. Offline tools also inspect visualization archives, generate PNG/SVG previews and audit restriction records. Native restoration and interactive map controls are not yet shipped.
 
@@ -15,6 +15,8 @@ Connect the stock Viomi V8 to Home Assistant over local MiIO, monitor its teleme
 - Offline parsers and native collector use Python's standard library; the HA component uses pinned python-miio requirements. No embedded household addresses, credentials or private maps. The optional owner setup script modifies authentication/startup configuration only when explicitly invoked on the authorized device.
 
 ## Home Assistant deployment
+
+**Choose the appropriate track.** The current public toolkit is rc.24; the packaged HA component remains 0.1.0rc15. A newer toolkit does not imply a newer HA component. Existing reference installations should not be overwritten with this standalone component or run a second local poller for the same robot. See [feature comparison, missing functions and migration priorities](docs/FEATURE-PARITY.md).
 
 [**Install and configure the HA component**](docs/HOME-ASSISTANT.md) — a manual candidate installation for a fresh/test HA instance, with its own domain and config flow. Includes the native collector and access check; no resident map daemon or firmware replacement. Do not run two local polling integrations for one device. Independent clean-install and hardware qualification remain pending.
 
@@ -32,7 +34,7 @@ The new [read-only HA card](docs/NATIVE-CARD.md) fits the native archive with 5%
 
 ## Reference hardware observations
 
-The [reference hardware evidence](docs/REFERENCE-HARDWARE.md) records the successful synthetic SSH roundtrip and real native source capture. rc.22 corrects normal-service preflight to require the observed six-process Monitor topology, including a sleeping supervised upgrade daemon. Maintenance remains strictly guarded; a fresh rc.22 observation is required.
+The [reference hardware evidence](docs/REFERENCE-HARDWARE.md) records the successful synthetic SSH roundtrip and real native source capture. rc.22 corrects normal-service preflight to require the observed six-process Monitor topology, including a sleeping supervised upgrade daemon. The corrected normal-mode guard subsequently passed on the reference unit. Maintenance remains strictly guarded and unqualified for a distinct-map transfer.
 
 ## SSH transport and stock-shell qualification
 
@@ -115,19 +117,19 @@ Normal inspection may return partial results with explicit warnings. Strict mode
 
 Research hardware: Viomi V8, firmware 3.5.3_0017. Compatibility with other variants and all firmware revisions has not been established. The test corpus is synthetic; it checks malformed inputs, orientations, masks, SVG escaping, output conflicts, inferred boundaries and restriction records. Public test fixtures do not contain real floor plans.
 
-Original source CI: [run 47632080088](https://github.com/petec999/home-iot-telemetry/actions/runs/47632080088), source commit `87105afa3d27cd201eca1d27fb8f76a9ec106293`: both Python versions passed compilation, two parser self-tests and 15 unittest cases. No hardware commands were issued by CI. The original source candidate also passed [packaging and extracted-archive tests](https://github.com/petec999/home-iot-telemetry/actions/runs/47632399385). Standalone CI repeats these checks and adds synthetic native-capture/telemetry/MRPT fixtures and a separate HA runtime import/poll smoke test. The rc.6 CI completed successfully, including the HA 2026.12 runtime smoke test ([run 47646914477](https://github.com/petec999/viomi-v8-local-map-manager/actions/runs/47646914477)). See Actions for actual outcomes of newer commits.
+Original source CI: [run 47632080088](https://github.com/petec999/home-iot-telemetry/actions/runs/47632080088), source commit `87105afa3d27cd201eca1d27fb8f76a9ec106293`: both Python versions passed compilation, two parser self-tests and 15 unittest cases. No hardware commands were issued by CI. The original source candidate also passed [packaging and extracted-archive tests](https://github.com/petec999/home-iot-telemetry/actions/runs/47632399385). Standalone CI repeats these checks and adds synthetic native-capture/telemetry/MRPT fixtures and a separate HA runtime import/poll smoke test. The rc.6 CI completed successfully, including the HA 2026.12 runtime smoke test ([run 47646914477](https://github.com/petec999/viomi-v8-local-map-manager/actions/runs/47646914477)). rc.23 completed both offline Python jobs and the HA runtime job ([run 47691643437](https://github.com/petec999/viomi-v8-local-map-manager/actions/runs/47691643437)). See Actions for actual outcomes of newer commits.
 
 ## What this release candidate does NOT do
 
 - Fetch live cloud map images, implement room/zone controls, expose arbitrary MiIO commands or install a HACS release.
-- Restore native SLAM data, switch between floors, edit firmware or enforce virtual walls.
+- Provide a qualified native SLAM restore executor, switch between floors, edit firmware or enforce virtual walls.
 - Verify that an archived visualization map matches the current physical or navigation map.
 
 The broader project's same-map native replay on stock firmware has separate hardware evidence; it does not establish two-floor restoration. The public component and collector are release candidates. The local archive image entity includes MRPT-reference rendering. A private archived stock 0017 capture produced a recognizable floor plan consistent in orientation with an earlier HA screenshot; physical pose-to-map alignment, room masks, live refresh, the interactive HA card and safe distinct-floor restore remain unqualified. The reconstructed structural inspector has offline tests; independent physical reproduction remains pending.
 
 ## Development and privacy
 
-This standalone repository contains the portable deliverable only. It was extracted from the [tested source checkpoint](https://github.com/petec999/home-iot-telemetry/tree/f3d868f0ef4e08bebdd391f9c6521209dbab124d/home_assistant/viomi/public). No household history, live map archives, SSH configuration or experimental device-control installers are imported. The home deployment continues independently. Report errors with synthetic/redacted fixtures, Python version, firmware version and minimal steps. Never attach credentials, tokens, SSH keys, actual home geometry or private screenshots. See [release policy](RELEASE.md), [credits and license notices](NOTICE.md) and [changelog](CHANGELOG.md).
+This standalone repository contains the portable deliverable only. It was extracted from the [tested source checkpoint](https://github.com/petec999/home-iot-telemetry/tree/f3d868f0ef4e08bebdd391f9c6521209dbab124d/home_assistant/viomi/public). No household history, live map archives, credentials or runtime SSH configuration are imported. The optional reference-only off-dock adapter is explicitly identified as experimental; it is not the portable component or a general installer. The home deployment continues independently. Track convergence in [FEATURE-PARITY.md](docs/FEATURE-PARITY.md). Report errors with synthetic/redacted fixtures, Python version, firmware version and minimal steps. Never attach credentials, tokens, SSH keys, actual home geometry or private screenshots. See [release policy](RELEASE.md), [credits and license notices](NOTICE.md) and [changelog](CHANGELOG.md).
 
 ## Internal packaging
 
@@ -135,11 +137,11 @@ The [candidate manifest](candidate-manifest.json) pins every included source fil
 
 ```sh
 python3 build_candidate.py --self-test
-python3 build_candidate.py --output /tmp/viomi-0.1.0-rc.23.zip
+python3 build_candidate.py --output /tmp/viomi-0.1.0-rc.24.zip
 ```
 
 The archive is deterministic and contains only explicitly allowlisted files. Existing output files are not overwritten. The project license and upstream notices are included in the archive. This is a candidate for review, not a stable release.
 
 ## Experimental off-dock acquisition
 
-The optional [owner-operated experiment](docs/NO-DOCK-ACQUISITION.md) monitors partial native map evidence and fresh waiting-map telemetry on the existing reference integration. No hardware save, restore or switching success is claimed.
+The optional [owner-operated experiment](docs/NO-DOCK-ACQUISITION.md) monitors partial native map evidence and fresh waiting-map telemetry on the existing reference integration. The initial read-only console probe returned has_newmap=[0] on the reference unit. Start with read-only observation; pause or save flags are explicit optional experiments, and acceptance may replace the existing saved map. No off-dock hardware save, restore or switching success is claimed.
