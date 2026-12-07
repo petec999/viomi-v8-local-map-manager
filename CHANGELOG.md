@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-rc.27 — ADB connection and restart budget
+
+- Describe the observed micro-USB data connection, Windows WinUSB/Android ADB interface, device identification, pre-armed wait-for-device and interactive root shell. The exact physical port location and universal driver installation remain unqualified.
+- Distinguish initial discovery, conditional maintenance boot and the single final normal reboot after stable ADB configuration. Record the public host key before the final reboot; enroll and test the HA client key after password verification without mandating an additional immediate reboot. A separate persistence check is still required at a later planned reboot.
+- Documentation and package metadata only. No device, firmware, component or setup-script changes. The single-final-reboot sequence is not an independently reproduced end-to-end hardware result.
+
 ## 0.1.0-rc.26 — complete chapter-based documentation review
 
 - Replace the chronological README with a user-oriented entry point and numbered eleven-chapter manual. Separate basic control, optional ADB/SSH, archive display, daily operation, updates and advanced experiments. Document prerequisites, execution environment, pinned source, expected outcomes and refusal/rollback steps.

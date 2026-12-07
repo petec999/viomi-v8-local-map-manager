@@ -18,17 +18,42 @@ Part of [chapter 3 in the user manual](USER-GUIDE.md#3-optional-native-access-an
 
 This is a consolidated reproduction of the successful manual procedure, not proof that the new wrapper has been run on a second physical unit. The reference firmware layout must match exactly. The original password-only SSH terminal output after reboot is not preserved in the available record; the final password result is owner-confirmed. Different firmware and hardware revisions are unqualified.
 
+## Restart budget — read before beginning
+
+The goal is to perform all SSH configuration changes in one stable authorized ADB session and use only one **final normal reboot** to activate and check them. The initial power-on used to find the short USB window is separate from the configuration reboot.
+
+| Starting state | Required restart path |
+| --- | --- |
+| Authorized SSH already works | No ADB changes or reboot required merely to install HA or enroll an additional client key. |
+| Stable authorized root ADB | Run the consolidated check/apply sequence in section 3, then one final normal reboot in section 4. |
+| ADB disappears after 1–3 seconds (reference unit) | Catch a verified boot window, enter temporary maintenance as in section 2, then boot into maintenance once. Complete all configuration in one stable session and perform one final normal reboot. Two planned restarts after the verified initial access; discovery/recovery attempts may require additional power cycles. |
+
+Do not reboot separately after editing rc.local, running passwd or changing each Dropbear option. The wrapper saves and verifies those changes and restores robotManager autostart in a single apply operation. It does not reboot itself. If preflight refuses or access is lost, stop and inspect the state rather than attempting to meet a restart count.
+
+The password-only login is deliberately tested after the final normal reboot, before adding the HA public key. Key enrollment itself does not require a separate reboot. Test the key immediately, and verify persistence again at the next normally planned reboot; if immediate post-reboot proof of the new key is required, that is an additional optional verification reboot, not part of the one-reboot configuration path. Do not claim key persistence until actually observed.
+
 ## 0. Preparation
 
 If your own robot already has working authorized SSH with the correct host key and normal application, do not repeat ADB/password setup. Use the [HA access check](HOME-ASSISTANT.md#3-ssh-setup-for-native-capture) instead.
 
 - Back up maps and configuration privately. Keep physical USB recovery available, sufficient battery charge and the robot stationary on a flat surface away from stairs.
-- Use only a known USB data/service connection appropriate to your hardware, and do not open a powered unit or connect unknown internal pins. Universal connector/disassembly instructions have not been verified.
+- The reference owner used a micro-USB data cable between the PC and the robot's service connection. Use a known, data-capable cable and only the documented/positively identified service connector for your exact hardware. The location of this connector under the enclosure and a universal disassembly procedure were not recorded. Do not open a powered unit, probe unknown internal pins or assume that a charger-only cable supports ADB.
 - Keep the robot on a trusted isolated LAN. Never forward SSH ports to the Internet. Use a unique strong password, never a shared/default password. This changes vendor startup/authentication behavior and may affect support or other vendor functions.
 - Download [official Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools) and the [prepare-ssh.sh](../tools/prepare-ssh.sh) script from the same pinned candidate. Save the shell script with LF line endings in the Platform-Tools directory.
 - Do not use factory reset, Wi-Fi reset, FEL/firmware flashing or undocumented button sequences. If ADB reports unauthorized, stop; do not bypass authentication.
 
 ## 1. Catch the ADB boot window (Windows)
+
+### 1a. Physical connection and Windows driver
+
+1. Place the charged robot on a level, dry surface away from stairs. Remove it from the charging dock for the USB service session. Keep the known service connection and a normal power-off/on recovery route accessible.
+2. On the reference unit, a micro-USB data cable was used. Connect its data end to the positively identified service port and the other end to the PC. Do not use unidentified internal connections; the precise connector location is not established by this guide.
+3. Open Windows Device Manager (Win+X, then Device Manager). Watch the device list during a normal boot. The observed USB interface was VID 18D1 / PID D002 (USB\\VID_18D1&PID_D002), using WinUSB / Android ADB Interface. It was visible only briefly. Record the actual Hardware Ids via Properties → Details when available; the ID is evidence for the reference interface, not sufficient to authorize a different device.
+4. If the correct interface appears without a working driver, use a compatible trusted ADB/WinUSB driver appropriate for that interface, selected through Device Manager. Driver installation depends on Windows and the hardware revision; a universal INF or driver-replacement procedure was not verified. Do not force a driver for an unrelated USB device or a bootloader/FEL interface. Refer to the official Android USB driver guide at https://developer.android.com/studio/run/oem-usb and use a vendor-supported driver where available.
+
+When the verified Android ADB interface appears, proceed to the commands below. A device visible in Device Manager does not yet prove that adb can connect. A charge-only cable, unrecognized interface, unauthorized status or unmatched serial is a stop condition.
+
+### 1b. Open a shell and catch the short boot window
 
 Open PowerShell in Platform-Tools:
 
@@ -38,22 +63,28 @@ Open PowerShell in Platform-Tools:
 .\adb.exe devices -l
 ```
 
-Connect the data cable to the robot and perform a normal power cycle. Windows should show the ADB interface, not just a bootloader device. The reference unit's ADB connection disappeared cyclically; that did not mean the driver or cable was faulty.
-
-Disconnect other Android devices. If you have not captured the actual device serial yet:
+Keep the cable attached. If the device is already listed as device, use the actual serial without an unnecessary power cycle. Otherwise prepare the waiting command *before* a normal boot; on the reference unit, adb devices was often empty between the brief enumerations. Disconnect other Android devices. If you have not captured the actual device serial yet:
 
 ```powershell
 .\adb.exe wait-for-device shell -x -tt id
 ```
 
-If it does not appear, cancel with Ctrl+C and check the cable, driver and normal boot window. Once the actual serial is known from adb devices, target it explicitly:
+With the waiting command active, use the normal power-off/on procedure for the robot if needed. If it does not appear, cancel with Ctrl+C and check the cable, driver and normal boot window. Once the actual serial is known from adb devices -l, target it explicitly:
 
 ```powershell
 $Serial = 'REPLACE_WITH_YOUR_ADB_SERIAL'
 .\adb.exe -s $Serial wait-for-device shell -x -tt id
 ```
 
-Wait before the next normal boot so the command can catch the short window. The confirmed result was uid=0(root) gid=0(root). The legacy -x option means the remote exit code is not reliable. Use actual command output. Stop if the serial or root identity does not match your device.
+Start wait-for-device before the next normal boot only if the connection is currently absent; do not power-cycle an already stable shell. The confirmed result was uid=0(root) gid=0(root). The legacy -x option means the remote exit code is not reliable. Use actual command output. Stop if the serial or root identity does not match your device.
+
+For an already connected, verified device, open an interactive shell directly:
+
+```powershell
+.\\adb.exe -s $Serial shell -x -tt
+```
+
+At the robot shell prompt, run `id` and check for the expected root identity. Use `exit` to return to PowerShell. If ADB disconnects before you can open a stable shell, do not repeatedly restart just to re-enter the prompt; follow the conditional maintenance procedure below.
 
 ## 2. Make ADB stable only if necessary
 
@@ -69,7 +100,7 @@ Only if you confirmed root, the expected service and original enabled link, and 
 .\adb.exe -s $Serial wait-for-device shell -x -tt "/etc/init.d/robotManager disable && sync && echo VIOMI_OK"
 ```
 
-The positive marker is VIOMI_OK. The reference procedure used wait-for-disconnect and a new normal boot to catch a fresh window. Do not repeatedly issue writes without checking their result. After a controlled normal power cycle ADB should remain available. Do not start cleaning while robotManager is disabled. Preserve the recovery path; section 3 restores its original enabled startup state.
+The positive marker is VIOMI_OK. The reference procedure used wait-for-disconnect and a new normal boot to catch a fresh window. Do not repeatedly issue writes without checking their result. After the marker, one controlled reboot into maintenance is required; ADB should then remain available. This is separate from the final normal reboot in section 4. Confirm the verified serial and root shell before applying changes. Do not start cleaning while robotManager is disabled. Preserve the recovery path; section 3 restores its original enabled startup state.
 
 ## 3. One consolidated password setup
 
@@ -90,7 +121,7 @@ Expect Preflight PASS. The script checks the exact startup-hook layout, an exist
 
 Read the confirmation, type APPLY, and enter a new strong root password interactively when prompted by passwd. Never include a password in a command, script, chat or log.
 
-The wrapper consolidates the successful changes in this order:
+The wrapper consolidates the successful changes in this order, without any intermediate reboot:
 
 1. Saves and compares private copies of /etc/rc.local and /etc/config/dropbear in a unique /etc/viomi-ssh-backup.* directory; records its path.
 2. Comments out the single exact /usr/bin/miio_device_key_check invocation in rc.local; preserves other lines and refuses ambiguous layouts. A previously commented exact invocation is recognized.
@@ -104,15 +135,23 @@ Expected marker:
 VIOMI_SSH_OK: file settings saved and robotManager startup restored.
 ```
 
+Before the final normal reboot, record the robot's public SSH host-key identity using the existing stable authorized ADB/root shell. This avoids reopening the short ADB window after reboot merely to obtain the fingerprint. For the verified RSA key layout:
+
+```powershell
+.\adb.exe -s $Serial shell -x -tt "dropbearkey -y -f /etc/dropbear/dropbear_rsa_host_key"
+```
+
+Check the actual installed host-key path if it differs; this command exposes only the public key/fingerprint, not its private half. Keep the public identity privately for the password test and section 5b. If it cannot be independently obtained, do not accept an unknown host key merely to complete the setup.
+
 This marker certifies file configuration, **not** a successful login. The new wrapper adds checks and backups to the manual procedure, and never reboots automatically. It does not install firmware, retrieve tokens, copy password hashes or alter map files.
 
 The vendor helper was observed to overwrite the password; its other possible vendor duties are not comprehensively qualified. Do not apply this procedure if the firmware or layout differs.
 
 ## 4. Normal reboot and mandatory password-only test
 
-Keep USB recovery available. After the marker, reboot normally. Check that the normal robot application and existing maps return, with the robot stationary. Find the current IP in the router's DHCP table and confirm the device identity; use the actual configured SSH port.
+Keep USB recovery available. After the marker, perform the single final normal reboot; there is no separate restart for the password or UCI options. Check that the normal robot application and existing maps return, with the robot stationary. Find the current IP in the router's DHCP table and confirm the device identity; use the actual configured SSH port.
 
-Verify the SSH host key against the device locally through authorized USB access before trusting it. Use the actual host-key path and dropbearkey -y -f to inspect the public fingerprint, not the private key contents. Do not ignore a changed or unknown key.
+Verify the SSH host key against the independently recorded public host-key identity from the stable ADB session in section 3 before trusting it. If the Windows client prompts to trust a host on first connection, confirm the fingerprint in the same format or pin the verified public key first. Do not accept an unmatched or unknown key, and do not disable host verification. If the public identity was not recorded before reboot, use a separately trusted recovery route.
 
 From PowerShell on the trusted LAN (192.0.2.10 is a documentation placeholder):
 
@@ -155,7 +194,7 @@ If id_rsa already exists, stop and inspect the existing key instead of overwriti
 
 ### 5b. Pin the robot's host key
 
-Through the independently trusted root USB/ADB session, identify the installed public host-key output. On a stock Dropbear installation with the following actual RSA key path, the read-only command is:
+Reuse the robot's independently recorded public host-key identity from section 3. There is no need to reopen ADB solely for this step. If a separate authorized root USB/ADB shell is already available, the read-only command for the verified stock RSA key path is:
 
 ```sh
 dropbearkey -y -f /etc/dropbear/dropbear_rsa_host_key
@@ -238,7 +277,7 @@ ssh -F /dev/null -p "$PORT" -i "$KEY_DIR/id_rsa" \
 
 Expected: UID 0 and the robot's independently confirmed Wi-Fi MAC. Do not publish the MAC. If the verified stock server requires old algorithms, add the required connection-specific options, e.g. -o HostKeyAlgorithms=+ssh-rsa, -o PubkeyAcceptedAlgorithms=+ssh-rsa and -o MACs=+hmac-sha1. The repository's check-ha-access.py and native collectors offer --legacy-v8 for this known reference setup. See [HA access check](HOME-ASSISTANT.md#3-ssh-setup-for-native-capture) for the automated root/MAC verification.
 
-Repeat the key-only test after a controlled normal reboot and confirm the normal robot application and maps are available. The underlying dedicated RSA login was verified on the reference unit; this consolidated command sequence is documented for reproduction and has not been independently repeated end-to-end on another device.
+Key enrollment does not itself require a reboot. Repeat the key-only test after the next planned normal reboot and confirm the normal robot application and maps are available. An immediate extra reboot is optional if you require immediate proof of persistence; until the repeat succeeds, only the current-session key login is verified. The underlying dedicated RSA login was verified on the reference unit; this consolidated command sequence is documented for reproduction and has not been independently repeated end-to-end on another device.
 
 Once key and recovery have been independently confirmed, owners may choose to disable password authentication for hardening. This is optional and is not part of the password-first procedure. Do not disable your only working access method.
 

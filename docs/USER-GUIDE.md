@@ -1,6 +1,6 @@
 # User manual — Viomi V8 Local Map Manager
 
-**Edition: 0.1.0-rc.26 toolkit; HA component 0.1.0rc15.** Start here, not with the changelog. This is a release candidate for the stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. It is not a stable HACS release or a verified native-map restore solution. Each chapter points to its detailed procedure and defines the result required before proceeding.
+**Edition: 0.1.0-rc.27 toolkit; HA component 0.1.0rc15.** Start here, not with the changelog. This is a release candidate for the stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. It is not a stable HACS release or a verified native-map restore solution. Each chapter points to its detailed procedure and defines the result required before proceeding.
 
 ## Contents
 
@@ -46,7 +46,7 @@ Python 3.10+ and OpenSSH are required for the terminal tools; the CI matrix cove
 Use the versioned checkpoint, not a moving main branch or a mixture of files from different candidates. From your Linux/HA terminal, choose a private location outside HA's www directory. If Git is installed:
 
 ```sh
-git clone --branch checkpoint/0.1.0-rc.26 --single-branch \
+git clone --branch checkpoint/0.1.0-rc.27 --single-branch \
     https://github.com/petec999/viomi-v8-local-map-manager.git viomi-release
 cd viomi-release
 git rev-parse HEAD
@@ -58,7 +58,7 @@ Alternatively, select the same checkpoint in GitHub's branch selector, choose Co
 All relative Python/tool paths in this manual and linked procedures assume that **current working directory is the candidate root**. Keep the candidate source for later updates and rollback. The optional deterministic review ZIP can be built with a new output path:
 
 ```sh
-python3 build_candidate.py --output /tmp/viomi-0.1.0-rc.26.zip
+python3 build_candidate.py --output /tmp/viomi-0.1.0-rc.27.zip
 ```
 
 Expected: PASS from self-test. Refusal, missing source or hash mismatch means stop and obtain the complete pinned candidate; do not edit the manifest.
@@ -67,7 +67,7 @@ Expected: PASS from self-test. Refusal, missing source or hash mismatch means st
 
 Skip USB/password changes if authorized SSH already works. Basic MiIO controls and offline inspection do not require root SSH. If your local MiIO token is unavailable, you may need the authorized SSH setup before chapter 4.
 
-Follow the complete [ADB and persistent SSH procedure](ADB-SSH.md) in order: confirm model/root and recovery, catch the USB boot window, temporary maintenance only if needed, exact startup-hook/password configuration, normal reboot and password-only check, then dedicated HA key enrollment and host verification. This changes stock authentication/startup behavior only when explicitly selected; no firmware replacement. Do not use the setup on a different firmware or with uncertain USB recovery.
+Read the [restart budget](ADB-SSH.md#restart-budget--read-before-beginning) and follow the complete [ADB and persistent SSH procedure](ADB-SSH.md) in order: confirm model/root and recovery, catch the USB boot window, temporary maintenance only if needed, exact startup-hook/password configuration, normal reboot and password-only check, then dedicated HA key enrollment and host verification. This changes stock authentication/startup behavior only when explicitly selected; no firmware replacement. Do not use the setup on a different firmware or with uncertain USB recovery. A stable authorized ADB session needs one final normal reboot after consolidated configuration; a short unstable ADB window may require a separate maintenance boot. Client-key enrollment needs no immediate reboot; persistence is checked at the next planned reboot. The detailed guide records the observed micro-USB/WinUSB connection and interactive shell procedure, but not the exact physical connector location.
 
 Use a consistent private layout for all following examples:
 
