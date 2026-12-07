@@ -6,7 +6,7 @@
   "source_checkpoint": "f3d868f0ef4e08bebdd391f9c6521209dbab124d",
   "source_checkpoint_repository": "petec999/home-iot-telemetry",
   "license": "Apache-2.0",
-  "import_note": "rc.25 base: chapter-based user manual, complete instruction review, consistent paths and full examples, automated internal link/POSIX syntax/CLI argument checks. No component or device changes.",
+  "import_note": "rc.25 base: chapter-based user manual, complete instruction review, consistent paths and full examples, automated internal link/POSIX syntax/CLI argument checks using explicit placeholder values. No component or device changes.",
   "files": {
     "README.md": "e288df8824bb1c1d8276d0c2538f642afc775765",
     "CHANGELOG.md": "b9d68ccf1222fea06148c09e7f1c832209ee40c0",
@@ -94,6 +94,6 @@
     "docs/NO-DOCK-ACQUISITION.md": "cef0f16011b7031d41d385ebe40c614b9bdb0f5a",
     "docs/FEATURE-PARITY.md": "57a4e44559ca14a660892060bbc1b62aaa582a4d",
     "docs/USER-GUIDE.md": "71a4fa6abf4f1b703cb43ccafde2d2bd48274da3",
-    "tests/test_documentation.py": "f978a056f87d453d46464c12283e1ff27b92870b"
+    "tests/test_documentation.py": "e446463e155705eea31616fddef2ecee5bbfc350"
   }
 }

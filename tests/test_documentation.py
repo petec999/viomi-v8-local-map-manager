@@ -24,6 +24,23 @@ INSTALLED = {
     "/config/viomi-map-manager/no-dock-experiment.py":
         "tools/no_dock_experiment.py",
 }
+# Explicitly substitute the documented example values for the manual's
+# shell variables. This is not shell expansion and reads no environment.
+EXAMPLE_VALUES = {
+    "HOST": "192.0.2.10", "PORT": "22", "MAC": "02:00:00:00:00:01",
+    "CFG": "/config", "KEY": "/config/.viomi-ssh/id_rsa",
+    "KNOWN": "/config/.viomi-ssh/known_hosts",
+    "DATA": "/config/viomi-private", "VAC": "vacuum.your_viomi",
+}
+
+def example_arg(value):
+    def replace(match):
+        name = match.group(1)
+        if name not in EXAMPLE_VALUES:
+            raise AssertionError("Undocumented example variable: " + name)
+        return EXAMPLE_VALUES[name]
+    return re.sub(r"\$([A-Z][A-Z0-9_]*)", replace, value)
+
 class ParsedArguments(BaseException):
     """Stop immediately after a successful parse, before main can do I/O."""
 
@@ -61,7 +78,7 @@ def python_examples(block):
             continue  # Python's own -m commands, not repository CLIs
         script = INSTALLED.get(argv[1], argv[1])
         if script.endswith(".py"):
-            yield script, argv[2:]
+            yield script, [example_arg(value) for value in argv[2:]]
 
 class DocumentationTests(unittest.TestCase):
     def test_internal_links_and_heading_anchors(self):
