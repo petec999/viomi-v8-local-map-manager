@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-rc.26 — complete chapter-based documentation review
+
+- Replace the chronological README with a user-oriented entry point and numbered eleven-chapter manual. Separate basic control, optional ADB/SSH, archive display, daily operation, updates and advanced experiments. Document prerequisites, execution environment, pinned source, expected outcomes and refusal/rollback steps.
+- Standardize private key and archive paths; complete initial HA/card copy, off-dock capture and transfer comparison examples. Clarify legacy host-key pinning fallback, token ordering and actual hardware evidence.
+- Add offline documentation checks for internal links/anchors, POSIX shell syntax and Python CLI argument parsing. Commands are not executed against HA or a robot. No HA component, firmware, native map or household change.
+
 ## 0.1.0-rc.25 — SSH enrollment instruction completion
 
 - Document the distinct HA client public key and robot host public key; add concrete HA-side key generation, independently verified known_hosts pinning, append-only authorized_keys enrollment and key-only login/reboot checks.

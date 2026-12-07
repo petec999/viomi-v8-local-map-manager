@@ -2,6 +2,8 @@
 
 **Reference device:** Viomi V8, stock firmware 3.5.3_0017. Windows, Android SDK Platform-Tools 35.0.2. The offline map toolkit does not require these modifications. This guide is for an owner with authorized physical root ADB access to their own robot, not for accessing other devices.
 
+Part of [chapter 3 in the user manual](USER-GUIDE.md#3-optional-native-access-and-ssh-keys). PowerShell, robot-shell and HA-terminal blocks are labeled; commands must be run in the stated environment.
+
 ## Evidence and compatibility
 
 | Step | Reference-device result, 2026-12-05 |
@@ -161,7 +163,7 @@ dropbearkey -y -f /etc/dropbear/dropbear_rsa_host_key
 
 If the path differs, inspect the installed configuration instead of guessing. Record the public key type/base64 or fingerprint privately; do not read or export the private key file.
 
-In the HA terminal, collect a candidate host key:
+In the HA terminal (reuse HOST, PORT and KEY_DIR from 5a), collect a candidate host key:
 
 ```sh
 (set -C; ssh-keyscan -T 5 -p "$PORT" -t rsa "$HOST" > "$KEY_DIR/known_hosts.candidate") &&
@@ -177,6 +179,8 @@ test ! -L "$KEY_DIR/known_hosts" &&
 mv "$KEY_DIR/known_hosts.candidate" "$KEY_DIR/known_hosts" &&
 chmod 600 "$KEY_DIR/known_hosts"
 ```
+
+If the legacy server does not negotiate with ssh-keyscan, the independently obtained public ssh-rsa line from dropbearkey can instead be used to form a known_hosts candidate. Prefix that exact public key type and base64 with the actual hostname/IP (or [host]:port for a non-default port), separated by a space. Verify the resulting fingerprint with ssh-keygen -lf before installing it by the same no-overwrite procedure. Do not copy the private host-key file or guess its contents.
 
 For an existing pinned known_hosts file, preserve its entries and independently verify the relevant host entry; never silently replace it after a key warning.
 

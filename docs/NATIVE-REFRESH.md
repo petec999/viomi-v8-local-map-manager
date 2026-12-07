@@ -6,22 +6,33 @@ The rc.13 worker combines the existing authenticated read-only native capture, s
 
 Complete the SSH key/host-key setup and the portable HA integration installation in [HOME-ASSISTANT.md](HOME-ASSISTANT.md). The terminal must have Python 3, OpenSSH, access to the actual HA configuration directory, the verified private key and known-hosts file, and the authorized HA API. The Supervisor API is the default when SUPERVISOR_TOKEN is available. For a separate HA installation use the authorized HTTPS API base and provide HA_TOKEN privately in the environment (loopback HTTP is also supported by the existing collector). Never put secrets in command arguments, a repository, screenshots or logs.
 
-From the rc.13 checkout, with the actual owner's IP, MAC, paths and configured vacuum entity substituted:
+From the same pinned candidate root, with the actual owner's IP, MAC, paths and configured vacuum entity substituted:
 
 ```sh
 python3 tools/refresh_native_preview.py \
     --host 192.0.2.10 --mac 02:00:00:00:00:01 \
-    --key /config/viomi-private/id_rsa \
-    --known-hosts /config/viomi-private/known_hosts \
+    --key /config/.viomi-ssh/id_rsa \
+    --known-hosts /config/.viomi-ssh/known_hosts \
     --entity vacuum.your_viomi --config-dir /config \
-    --render rooms --replace
+    --render mrpt-reference
 ```
 
-The example addresses and paths are placeholders. Add --legacy-v8 only if needed for the verified stock SSH server. The first run performs one attempt and exits. Omit --replace if an existing preview must not be overwritten. Use --render mrpt-reference (default) for grayscale; rooms requires successful candidate-interior reconstruction, with no silent fallback to a different display.
+The example addresses and paths are placeholders. Add --legacy-v8 only if needed for the verified stock SSH server. The first run performs one attempt and exits. The first example deliberately omits --replace. If a valid preview exists, add --replace only after deciding to replace it. Use --render mrpt-reference (default) for grayscale; rooms requires successful candidate-interior reconstruction, with no silent fallback to a different display.
 
 ## Repeated operation
 
-After verifying the first attempt, add `--watch --interval 300` to run a foreground worker with a five-minute delay after each completed attempt. Watch mode requires explicit --replace. The interval may be 120 to 86400 seconds; the worker does not overlap attempts or catch up on missed runs. This interval is for archive capture, not the existing 15-second MiIO position poll. Stop using Ctrl+C. A persistent installation may supervise the same foreground process externally, but no service, add-on, scheduler, autostart or HA automation is installed here. Closing the terminal or restarting the host can stop it. Do not configure a second concurrent worker for the same robot.
+After verifying the first attempt, run the optional foreground worker with a five-minute delay after each completed attempt. Watch mode requires explicit --replace; this replaces the previous valid preview, not any separately retained native archive.
+
+```sh
+python3 tools/refresh_native_preview.py \
+    --host 192.0.2.10 --mac 02:00:00:00:00:01 \
+    --key /config/.viomi-ssh/id_rsa \
+    --known-hosts /config/.viomi-ssh/known_hosts \
+    --entity vacuum.your_viomi --config-dir /config \
+    --render mrpt-reference --replace --watch --interval 300
+```
+
+ The interval may be 120 to 86400 seconds; the worker does not overlap attempts or catch up on missed runs. This interval is for archive capture, not the existing 15-second MiIO position poll. Stop using Ctrl+C. A persistent installation may supervise the same foreground process externally, but no service, add-on, scheduler, autostart or HA automation is installed here. Closing the terminal or restarting the host can stop it. Do not configure a second concurrent worker for the same robot.
 
 Each attempt:
 

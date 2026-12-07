@@ -1,6 +1,8 @@
 # Home Assistant deployment: portable candidate
 
-**Current public toolkit:** 0.1.0-rc.25. **Packaged HA component:** 0.1.0rc15. Target: stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. This candidate contains an actual HA custom component, a local native-map diagnostic collector, reconstructed MRPT inspector and private HA archive image, the owner SSH setup guide and the original offline tools. The public component is adapted from the working household implementation, but it has not yet been installed and exercised on a second physical V8.
+**Current public toolkit:** 0.1.0-rc.26. **Packaged HA component:** 0.1.0rc15. Target: stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. This candidate contains an actual HA custom component, a local native-map diagnostic collector, reconstructed MRPT inspector and private HA archive image, the owner SSH setup guide and the original offline tools. The public component is adapted from the working household implementation, but it has not yet been installed and exercised on a second physical V8.
+
+Start with the [numbered user manual](USER-GUIDE.md). This page contains the detailed HA procedure. Run relative tool commands from the verified candidate root; see [getting the software](USER-GUIDE.md#2-get-a-verified-candidate).
 
 ## Choose the installation path
 
@@ -26,7 +28,7 @@ MiIO and SSH are complementary. Normal vacuum telemetry/control does not require
 
 Pair the robot normally, confirm its model, LAN IP, firmware and normal operation. Do not factory-reset a functioning device to install this component. Use a reserved DHCP lease if possible.
 
-For ordinary MiIO setup you need the **local MiIO token** of your own paired device. It is not the SSH password. Use an authorized private source and never share it. The optional helper described in section 3 can retrieve it over an already authorized SSH connection, if you do not already have it. Re-pairing may change the token.
+For ordinary MiIO setup you need the **local MiIO token** of your own paired device. It is not the SSH password. Use an authorized private source and never share it. The optional helper described in section 3 can retrieve it over an already authorized SSH connection, if you do not already have it. If needed, perform section 3 and the token check before adding the integration in section 2; the SSH access helper does not require the HA integration to be installed. Re-pairing may change the token.
 
 ## 2. Install the standalone HA component
 
@@ -38,6 +40,20 @@ This is a manual installation candidate, **not yet a HACS release**. Use a test 
 4. Restart HA Core through Settings → System. If the component cannot load, stop and inspect the logs; do not install arbitrary dependencies or overwrite the legacy component. HA reads the pinned requirements from manifest.json.
 5. In Settings → Devices & services → Add integration, search for **Viomi V8 Local Map Manager**. Supply your robot's own address, local token (32 hex characters) and display name. The config flow checks the actual device model and unique MAC before creating an entry.
 6. Verify the vacuum and diagnostic sensor entities. Check that the reported state, battery and firmware match the real stationary robot. Test only normal built-in vacuum controls under supervision on a safe floor; no arbitrary raw command service or map-changing command is provided by this component.
+
+For step 2 on a fresh HA OS installation, run the following in the HA terminal, from the pinned candidate root. This intentionally refuses an existing target; for upgrades use the backed-up complete-directory procedure below instead. If the robot already has a local poller, first disable it in the HA UI.
+
+```sh
+CFG="$(readlink -f /config)"
+test -d "$CFG" &&
+test -f custom_components/viomi_v8_local/manifest.json &&
+test ! -e "$CFG/custom_components/viomi_v8_local" &&
+test ! -L "$CFG/custom_components/viomi_v8_local" &&
+mkdir -p "$CFG/custom_components" &&
+cp -R custom_components/viomi_v8_local "$CFG/custom_components/"
+```
+
+If the terminal does not have /config, substitute the actual HA configuration mount; do not copy the files into an unrelated add-on's filesystem. Confirm the directory contains manifest.json, translations and Python modules before restarting. The source copy alone does not create an integration entry.
 
 If the token/address changes, remove/re-add this candidate entry using the HA UI; entity IDs and automations may need updating. No manual editing of .storage is necessary.
 
@@ -59,7 +75,7 @@ python3 tools/check-ha-access.py \
     --legacy-v8
 ```
 
-Omit --legacy-v8 unless the specific trusted stock server requires old RSA/HMAC compatibility. If you need your own local MiIO token, the same tool has an explicit --show-miio-token mode requiring an interactive private terminal and typed confirmation. Do not record, screenshot or publish its output; enter the token directly into the HA UI. This does not change HA or the robot, and is not required if the integration is already configured.
+Omit --legacy-v8 unless the specific trusted stock server requires old RSA/HMAC compatibility. If you need your own local MiIO token, the same tool has an explicit --show-miio-token mode requiring an interactive private terminal and typed confirmation. Do not record, screenshot or publish its output; enter the token directly into the HA UI. To use it, run the same access-check command with `--show-miio-token` appended and type the requested confirmation in a private interactive terminal. This does not change HA or the robot, and is not required if the integration is already configured.
 
 ## 4. Capture native map files (read-only)
 

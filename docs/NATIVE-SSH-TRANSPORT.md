@@ -10,13 +10,13 @@ still no native-map write transport wired into the hardware controller.
 Use the already verified owner SSH key and pinned known-hosts setup from
 [HOME-ASSISTANT.md](HOME-ASSISTANT.md). The robot does not need to be restarted,
 and the probe does not change it. Substitute actual private connection
-parameters for these placeholders:
+parameters for these placeholders. Use an existing private output directory (0700) and a new report filename. Add --legacy-v8 only if needed for the verified stock server.
 
 ```sh
 python3 tools/native_ssh_transport.py \
     --host 192.0.2.10 --mac 02:00:00:00:00:01 \
-    --key /config/viomi-private/id_rsa \
-    --known-hosts /config/viomi-private/known_hosts \
+    --key /config/.viomi-ssh/id_rsa \
+    --known-hosts /config/.viomi-ssh/known_hosts \
     --output /config/viomi-private/transport-tools.json
 ```
 
@@ -31,8 +31,19 @@ compatibility or of actual flash behavior.
 ## Optional scratch roundtrip
 
 Only after a supervised decision to test the transport, with the robot
-stationary and charging in its dock, run the same command with
-`--scratch-roundtrip --entity vacuum.your_viomi` and a new private report path.
+stationary and charging in its dock, run the following command using a
+new private report path. This optional action explicitly writes temporary
+synthetic bytes, not native map data:
+
+```sh
+python3 tools/native_ssh_transport.py \
+    --host 192.0.2.10 --mac 02:00:00:00:00:01 \
+    --key /config/.viomi-ssh/id_rsa \
+    --known-hosts /config/.viomi-ssh/known_hosts \
+    --scratch-roundtrip --entity vacuum.your_viomi \
+    --output /config/viomi-private/transport-scratch.json
+```
+
 Fresh eligible HA state is checked before and after the operation. The
 existing authorized HA API configuration is reused.
 
@@ -82,6 +93,5 @@ red marker on an archive.
 CI exercises actual local binary pipes, size/time bounds, command quoting,
 a generated local scratch filesystem with real POSIX shell commands,
 malformed probe responses, cleanup/refusal, and the new bounded pose tar
-parser. Actual stock BusyBox compatibility and the scratch SSH roundtrip
-still require a real supervised hardware test. No native map writes,
+parser. On the reference stock V8, the 16 KiB scratch SSH roundtrip, command probe and cleanup subsequently passed; sha256sum and stat were absent. See [reference hardware results](REFERENCE-HARDWARE.md). Independent reproduction, persistence on the native map partition and device restoration remain unqualified. No native map writes,
 service changes or household deployment have been performed by CI.

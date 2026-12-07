@@ -26,13 +26,13 @@ marker. Keep the owner-authorized SSH key and pinned known-hosts setup
 from [HOME-ASSISTANT.md](HOME-ASSISTANT.md). The robot must already be
 stationary and docked, with fresh normal HA status. Do not start a
 cleaning run to satisfy the diagnostic. All example addresses and paths
-are placeholders:
+are placeholders. Use an existing private output directory and new report paths; add --legacy-v8 only if needed for the verified stock server.
 
 ```sh
 python3 tools/native_service_preflight.py /config/viomi-private/current.zip \
     --host 192.0.2.10 --mac 02:00:00:00:00:01 \
-    --key /config/viomi-private/id_rsa \
-    --known-hosts /config/viomi-private/known_hosts \
+    --key /config/.viomi-ssh/id_rsa \
+    --known-hosts /config/.viomi-ssh/known_hosts \
     --entity vacuum.your_viomi --expect normal \
     --output /config/viomi-private/service-normal.json
 ```
@@ -64,18 +64,40 @@ Fresh docked HA state is checked before and after the normal observation.
 
 This tool can inspect a robot already in a separately established
 supervised maintenance state. It does not provide commands to enter that
-state. Use the same archive and SSH arguments, a previous normal report,
-`--expect maintenance --previous /config/viomi-private/service-normal.json
---confirm-stationary`, and a new private output path. The operator must
-independently confirm the stationary safe placement. The probe requires
+state. Do not enter maintenance merely to obtain a report. For an already
+established maintenance boot, use the same archive, the earlier normal
+report and new output path:
+
+```sh
+python3 tools/native_service_preflight.py /config/viomi-private/current.zip \
+    --host 192.0.2.10 --mac 02:00:00:00:00:01 \
+    --key /config/.viomi-ssh/id_rsa \
+    --known-hosts /config/.viomi-ssh/known_hosts \
+    --expect maintenance --previous /config/viomi-private/service-normal.json \
+    --confirm-stationary --output /config/viomi-private/service-maintenance.json
+```
+
+The operator must independently confirm the stationary safe placement.
+The probe requires
 absence of the observed autostart link and all six watched process names,
 a changed boot identity, and identical native/configuration/service
 fingerprints across the compared observations.
 
-After a separately supervised return to normal service, a new normal
-observation with the maintenance report as `--previous` checks the next
-boot and unchanged files again. Prior reports must match the same
-device, archive and mode transition. Do not edit a report to bypass
+After a separately supervised return to normal service, with fresh docked
+HA state, a new normal observation with the maintenance report as
+`--previous` checks the next boot and unchanged files again:
+
+```sh
+python3 tools/native_service_preflight.py /config/viomi-private/current.zip \
+    --host 192.0.2.10 --mac 02:00:00:00:00:01 \
+    --key /config/.viomi-ssh/id_rsa \
+    --known-hosts /config/.viomi-ssh/known_hosts \
+    --entity vacuum.your_viomi --expect normal \
+    --previous /config/viomi-private/service-maintenance.json \
+    --output /config/viomi-private/service-returned.json
+```
+
+Prior reports must match the same device, archive and mode transition. Do not edit a report to bypass
 any check. A refused observation is not permission to change a service
 or map.
 
@@ -90,9 +112,7 @@ between samples. Boot reports are private local evidence, not signed
 attestations. Unexpected map-related candidate names, alternate roots,
 modified service scripts, missing required files, malformed responses,
 or differing fingerprints are refused. Other firmware/layouts and
-modified service scripts remain unsupported. The device-side tar and
-BusyBox command compatibility must still be checked in a supervised
-hardware run.
+modified service scripts remain unsupported. The corrected normal-mode preflight passed on the reference unit (see [hardware observations](REFERENCE-HARDWARE.md)). This does not qualify every BusyBox command or a maintenance transition for a different-map transfer.
 
 All reports preserve device_execution_allowed=false,
 full_writer_isolation_verified=false, complete_native_backup_verified=false,

@@ -55,18 +55,50 @@ preceding target-maintenance report. The local simulator must have reached
 the target endpoint without outstanding intent or scratch files before
 collecting a target observation.
 
-The CLI action `observe-target` accepts the expected mode, explicit
-stationary confirmation, pinned SSH host/key arguments and a new private
-report path. The normal observation additionally requires the HA entity and
-the preceding target report. Use `--help` for the argument contract. It
-only reads existing device state.
+The following are complete read-only examples for a target already
+installed by an independently qualified procedure. They do not install the
+target, enter maintenance or reboot the device. Substitute the actual
+private paths, verified SSH endpoint and matching archive reports. Add
+--legacy-v8 only if needed for the verified stock server.
+
+```sh
+python3 tools/native_transfer_session.py \
+    --workspace /config/viomi-private/rehearsals/viomi-transfer-sim-EXAMPLE \
+    --source-normal /config/viomi-private/source-normal.json \
+    --source-maintenance /config/viomi-private/source-maintenance.json \
+    observe-target --expect maintenance --confirm-stationary \
+    --host 192.0.2.10 --key /config/.viomi-ssh/id_rsa \
+    --known-hosts /config/.viomi-ssh/known_hosts \
+    --output /config/viomi-private/target-maintenance.json
+```
+
+After an independently qualified normal reboot, with the robot docked:
+
+```sh
+python3 tools/native_transfer_session.py \
+    --workspace /config/viomi-private/rehearsals/viomi-transfer-sim-EXAMPLE \
+    --source-normal /config/viomi-private/source-normal.json \
+    --source-maintenance /config/viomi-private/source-maintenance.json \
+    observe-target --expect normal --confirm-stationary \
+    --host 192.0.2.10 --key /config/.viomi-ssh/id_rsa \
+    --known-hosts /config/.viomi-ssh/known_hosts --entity vacuum.your_viomi \
+    --previous-target /config/viomi-private/target-maintenance.json \
+    --output /config/viomi-private/target-normal.json
+```
+
+Use --port for a non-default SSH port and --ha-url only for an authorized
+explicit HA API base. These commands only read existing device state.
 
 ## Offline comparison
 
-Use the same workspace and source-report arguments with:
+Use the same workspace and source-report arguments. This is a complete example; substitute your actual private paths and use a new output file:
 
 ```sh
-compare --target-maintenance /config/viomi-private/target-maintenance.json \
+python3 tools/native_transfer_session.py \
+    --workspace /config/viomi-private/rehearsals/viomi-transfer-sim-EXAMPLE \
+    --source-normal /config/viomi-private/source-normal.json \
+    --source-maintenance /config/viomi-private/source-maintenance.json \
+    compare --target-maintenance /config/viomi-private/target-maintenance.json \
         --target-normal /config/viomi-private/target-normal.json \
         --output /config/viomi-private/transfer-comparison.json
 ```

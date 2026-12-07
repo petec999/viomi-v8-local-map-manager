@@ -17,9 +17,10 @@ service isolation or localization.
 
 Use complete, validated private diagnostic ZIPs for two distinct maps of the
 same device. The source must contain the exact intended rollback bytes.
-The following paths and MAC are examples:
+The following paths and MAC are examples. Create the private parent first, or reuse it only after confirming its ownership and mode:
 
 ```sh
+mkdir -m 700 /config/viomi-private/rehearsals
 python3 tools/native_transfer_executor.py prepare \
     --parent /config/viomi-private/rehearsals \
     --source /config/viomi-private/current.zip \
@@ -73,7 +74,5 @@ power-loss and physical-localization verification flags.
 
 The [rc.21 transport probe](NATIVE-SSH-TRANSPORT.md) adds a read-only tool check and an explicit synthetic /tmp scratch roundtrip, not a native-map write adapter.
 
-The next hardware gate is a supervised check of the actual stock shell,
-native inventory and maintenance state, followed by a separately
-qualified transport and real same-map/different-map recovery tests. Do
+The reference scratch SSH roundtrip and normal-service observation have since passed. The remaining hardware gates include maintenance-state qualification, a separately qualified native-map write transport and real different-map recovery tests. Do
 not manually adapt the fixture script into a live restore command.

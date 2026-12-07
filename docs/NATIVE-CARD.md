@@ -6,7 +6,18 @@ The public card reproduces the display-only 5% padding convention and red positi
 
 Use the complete standalone component (current manifest version 0.1.0rc15) from the same pinned toolkit. The toolkit release number is independent of the component and card resource version. Copy only `www/viomi-native-map-card.js` from this repository into the HA configuration directory's `www/viomi-native-map-card.js`. This is static code only: never copy real map files, credentials, or previews into www.
 
-In Settings > Dashboards > Resources, add `/local/viomi-native-map-card.js?v=0.1.0rc15` as a JavaScript module. Create a manual card using the actual entity IDs:
+From the candidate root in the HA terminal, back up an existing static resource before replacing it. For a first installation only:
+
+```sh
+CFG="$(readlink -f /config)"
+test -d "$CFG" &&
+test ! -e "$CFG/www/viomi-native-map-card.js" &&
+test ! -L "$CFG/www/viomi-native-map-card.js" &&
+mkdir -p "$CFG/www" &&
+cp www/viomi-native-map-card.js "$CFG/www/viomi-native-map-card.js"
+```
+
+In Settings > Dashboards > Resources (enable advanced mode if necessary), add `/local/viomi-native-map-card.js?v=0.1.0rc15` as a JavaScript module. Create a manual card using the actual entity IDs:
 
 ```yaml
 type: custom:viomi-native-map-card
@@ -15,7 +26,7 @@ vacuum_entity: vacuum.your_viomi
 full_map: false
 ```
 
-The example IDs are placeholders. The entity must be the configured native image entity. No room actions, arbitrary URLs, or service calls are included. Roll back by removing the resource and card; original image files and HA configuration are not altered.
+The example IDs are placeholders. The entity must be the configured native image entity. No room actions, arbitrary URLs, or service calls are included. Roll back a first installation by removing the added resource and card. For an update, restore the backed-up matching static resource and dashboard configuration. The card does not modify original archive files or send robot commands.
 
 ## Content crop
 

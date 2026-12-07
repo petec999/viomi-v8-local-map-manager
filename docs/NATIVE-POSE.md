@@ -15,8 +15,8 @@ Only use during ordinary, already-running supervised cleaning or returning. Do n
 ```sh
 python3 tools/observe_native_pose.py /config/viomi-private/reference.zip \
     --host 192.0.2.10 --mac 02:00:00:00:00:01 \
-    --key /config/viomi-private/id_rsa \
-    --known-hosts /config/viomi-private/known_hosts \
+    --key /config/.viomi-ssh/id_rsa \
+    --known-hosts /config/.viomi-ssh/known_hosts \
     --entity vacuum.your_viomi \
     --output /config/viomi-private/pose-01.json \
     --svg /config/viomi-private/pose-01.svg
@@ -24,7 +24,7 @@ python3 tools/observe_native_pose.py /config/viomi-private/reference.zip \
 
 All example addresses and paths are placeholders. The output parent must exist with private permissions (0700); each output must be new. The SVG is optional. The Supervisor API is used by default if SUPERVISOR_TOKEN is available. See the existing capture instructions for --ha-url and privately supplied HA_TOKEN when using a separate authorized HA API. Add --legacy-v8 only if needed for the verified stock SSH server.
 
-The diagnostic requires fresh HA telemetry with the correct device, firmware, map present, normal active status, no reported map conflict and a stable HA activity transition marker. It runs two bounded remote hash reads (maximum 12 seconds each). The SSH script checks MAC, regular file types, expected byte lengths, exact single scheme inventory and boot identity. It reads no unrelated file content. Each of the two reads transfers the exact catalog, grid and scheme in a bounded tar stream; hashes are computed on the controller, and the final boot identity must match. A slow transfer is refused rather than extending the observation window. The three hashes must match the reference at both ends. The diagnostic waits up to 25 seconds for a genuinely new get_curpos timestamp after the first hash read, checking existing HA state without issuing extra MiIO queries. It requires the same activity marker, rejects a conflicting reported MiIO map ID (an unavailable ID is explicitly allowed), and refuses an observation outside a bounded 60-second bracket.
+The diagnostic requires fresh HA telemetry with the correct device, firmware, map present, normal active status, no reported map conflict and a stable HA activity transition marker. It runs two bounded native tar reads (maximum 12 seconds each). The SSH script checks MAC, regular file types, expected byte lengths, exact single scheme inventory and boot identity. It reads no unrelated file content. Each of the two reads transfers the exact catalog, grid and scheme in a bounded tar stream; hashes are computed on the controller, and the final boot identity must match. A slow transfer is refused rather than extending the observation window. The three hashes must match the reference at both ends. The diagnostic waits up to 25 seconds for a genuinely new get_curpos timestamp after the first hash read, checking existing HA state without issuing extra MiIO queries. It requires the same activity marker, rejects a conflicting reported MiIO map ID (an unavailable ID is explicitly allowed), and refuses an observation outside a bounded 60-second bracket.
 
 The private report records timestamps, reference identity fingerprints, pose, full-frame fractional image projection, containing cell and signed log-odds classification. The optional SVG depicts the recorded candidate as a red point on the archived full-frame reference image. It is not a live image. A failed observation creates no report; if only the optional SVG fails after a successful JSON write, the JSON is retained. The tool does not overwrite existing output files. It prints no pose, geometry, secrets or raw device output in terminal logs.
 

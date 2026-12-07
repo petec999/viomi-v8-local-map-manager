@@ -23,24 +23,37 @@ Substitute the actual existing entity. Firefox: Ctrl+Shift+K opens the web conso
 
 ## Prepare and probe
 
-Copy tools/no_dock_experiment.py into the existing private HA map-manager directory. Run:
+This adapter assumes that the existing trusted capture configuration and private map-manager directory are already present and that the reference ground archive and matching normal-service report were obtained separately. It is not a recipe for converting a fresh standalone installation to the reference domain.
 
-    python3 /config/viomi-map-manager/no-dock-experiment.py prepare
+From the verified candidate root, copy tools/no_dock_experiment.py into the existing private reference map-manager directory only if that destination is absent. If the file exists, first retain a private backup and verify that no experiment is running.
+
+```sh
+test -d /config/viomi-map-manager &&
+test ! -e /config/viomi-map-manager/no-dock-experiment.py &&
+test ! -L /config/viomi-map-manager/no-dock-experiment.py &&
+cp tools/no_dock_experiment.py /config/viomi-map-manager/no-dock-experiment.py &&
+chmod 600 /config/viomi-map-manager/no-dock-experiment.py &&
+python3 /config/viomi-map-manager/no-dock-experiment.py prepare
+```
 
 This step is only for the existing reference integration, not the standalone component. Back up HA and record the existing integration files first. The script checks exact anchors and compiles both modified modules before changing them. Original coordinator.py and vacuum.py are retained in a private timestamped rollback directory. If preparation refuses, stop rather than broadening its patch anchors. Restart HA Core only after successful preparation, then:
 
-    python3 /config/viomi-map-manager/no-dock-experiment.py probe
+```sh
+python3 /config/viomi-map-manager/no-dock-experiment.py probe
+```
 
 Probe uses the existing authorized SSH identity and a temporary HA telemetry lease. Check fresh has_newmap, charge, run state, firmware, native inventory. No map write is requested. Unknown/missing telemetry refuses acquisition. Additional MiIO queries stop after the lease ends (or expires). There is no need to change the robot startup or SSH configuration.
 
 ## Supervised acquisition — observation first
 
-Keep the dock downstairs. Start with a charged robot, Standard suction, single ordinary full cleaning and remember-map enabled. Protect stairs physically. Place the robot upstairs and keep it stationary. Confirm adequate Wi-Fi and room to complete the run. The watcher requires a fresh off-dock idle report, at least 80% battery, `has_newmap=0`, remember-map enabled, and a live native baseline matching the saved ground map shape. Use the already validated ground archive and matching normal-service report (not a legacy archive). The following example is observation-only; replace both placeholder filenames and floor label with your own:
+Keep the dock downstairs. Start with a charged robot, Standard suction, single ordinary full cleaning and remember-map enabled. Protect stairs physically. Place the robot upstairs and keep it stationary. Confirm adequate Wi-Fi and room to complete the run. The watcher requires a fresh off-dock idle report, at least 80% battery, `has_newmap=0`, remember-map enabled, and a live native baseline matching the saved ground map shape. Use the already validated ground archive and matching normal-service report (not a legacy archive). The following example is observation-only; replace both placeholder filenames and floor label with your own. The output directory must already exist and be private (0700); this example uses the existing qualification directory. If you choose a new directory, prepare it first and pass --output-dir with that actual path:
 
-    python3 /config/viomi-map-manager/no-dock-experiment.py watch \
-      --ground /config/viomi-public-qualification/GROUND.zip \
-      --normal-report /config/viomi-public-qualification/NORMAL.json \
-      --label upstairs --confirm-floor upstairs
+```sh
+python3 /config/viomi-map-manager/no-dock-experiment.py watch \
+    --ground /config/viomi-public-qualification/GROUND.zip \
+    --normal-report /config/viomi-public-qualification/NORMAL.json \
+    --label upstairs --confirm-floor upstairs
+```
 
 Wait for READY before manually starting a full clean. Do not lift or reset the robot while mapping. Keep this terminal active and supervise the run. The defaults are 20 seconds between checks and a maximum of three hours; actual reads and HA availability affect timing. Ctrl-C ends the monitor and retains evidence. Nothing automatically returns the robot to the dock.
 

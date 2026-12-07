@@ -28,13 +28,22 @@ It must report idle, not charging, a present map, stock 3.5.3_0017 and no error.
 Do not start a cleaning run or reset an existing map simply to satisfy this
 diagnostic. Do not move the robot or issue other commands during capture.
 
-Use the same native_capture.py command and private output path as in
-[HOME-ASSISTANT.md](HOME-ASSISTANT.md), adding these explicit flags for an
-owner-confirmed upper-floor label:
+Use the same verified SSH/HA setup and private directory as in
+[HOME-ASSISTANT.md](HOME-ASSISTANT.md). Substitute actual IP, MAC, key paths
+and local vacuum entity. Use a new archive filename; the label and confirmation
+must agree. Add --legacy-v8 only if needed for the verified stock server.
 
 ```sh
---label upper --stationary-off-dock --confirm-floor upper
+python3 tools/native_capture.py \
+    --host 192.0.2.10 --mac 02:00:00:00:00:01 \
+    --key /config/.viomi-ssh/id_rsa \
+    --known-hosts /config/.viomi-ssh/known_hosts \
+    --entity vacuum.your_viomi --label upper \
+    --stationary-off-dock --confirm-floor upper \
+    --output /config/viomi-private/upper-native.zip
 ```
+
+Inspect the resulting ZIP as described in the HA guide before attempting a named slot import.
 
 This is a manual one-shot read-only mode, not a method of forcing an unsaved map to persist. The separate [reference-only acquisition experiment](NO-DOCK-ACQUISITION.md) is not part of normal capture or the standalone component. Two matching SSH reads are required;
 after each read the collector waits up to 45 seconds for a genuinely newer

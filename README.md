@@ -2,100 +2,47 @@
 
 [![Offline checks](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml/badge.svg)](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml)
 
-**Release candidate: 0.1.0-rc.25 (complete SSH key enrollment guide).** Licensed under [Apache-2.0](LICENSE); see [third-party attribution](NOTICE.md). No stable hardware-control release is asserted.
+**Release candidate: 0.1.0-rc.26.** Packaged HA component: **0.1.0rc15**. Independent project for the stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. Not a stable HACS release or a qualified native-map restoration tool.
 
-Connect the stock Viomi V8 to Home Assistant over local MiIO, monitor its telemetry and basic controls, and collect diagnostic native-map files over owner-authorized SSH and inspect their reconstructed MRPT structures entirely offline. Offline tools also inspect visualization archives, generate PNG/SVG previews and audit restriction records. Native restoration and interactive map controls are not yet shipped.
+Local MiIO telemetry and basic vacuum control, private native-map capture over owner-authorized SSH, and offline MRPT analysis and archive views. Routine local operation does not use Xiaomi Cloud credentials; initial pairing and authorized token acquisition may require the vendor app. Basic controls and offline inspection do not require root SSH.
 
-## Features
+## Start here: user manual
 
-- Bounded zlib decoding with section-level diagnostics and SHA-256 source fingerprints.
-- PNG and self-contained SVG floor previews, room labels, virtual walls and cleaning areas where coordinates can be interpreted.
-- Restriction-record inspection: absent section is not the same as an explicitly empty list; duplicates and unknown metadata are retained.
-- Strict mode rejects partial layouts, unknown flags and inferred section boundaries.
-- Offline parsers and native collector use Python's standard library; the HA component uses pinned python-miio requirements. No embedded household addresses, credentials or private maps. The optional owner setup script modifies authentication/startup configuration only when explicitly invoked on the authorized device.
+The [complete user manual](docs/USER-GUIDE.md) is organized by what you want to do, rather than by historical release numbers. Read the relevant chapters in order; each describes prerequisites, expected results and where to stop.
 
-## Home Assistant deployment
+| Chapter | Topic |
+| --- | --- |
+| [1. Preparation](docs/USER-GUIDE.md#1-scope-and-preparation) | Device compatibility, prerequisites, backups, which terminal to use |
+| [2. Get the software](docs/USER-GUIDE.md#2-get-a-verified-candidate) | Pinned checkpoint, ZIP/Git, manifest and integrity check |
+| [3. ADB and SSH](docs/USER-GUIDE.md#3-optional-native-access-and-ssh-keys) | Optional native access, password persistence, client key enrollment and host verification |
+| [4. HA installation](docs/USER-GUIDE.md#4-install-and-configure-home-assistant) | Local token, component installation, entity checks |
+| [5. Native map capture](docs/USER-GUIDE.md#5-collect-and-inspect-a-native-map) | Two matching reads, private ZIP, decoder |
+| [6. Map dashboard](docs/USER-GUIDE.md#6-display-maps-and-candidate-rooms) | MRPT image, card, candidate room colors and 5% crop |
+| [7. Floors and refresh](docs/USER-GUIDE.md#7-named-floors-and-automatic-refresh) | Private named archives, display-only selection, optional refresh |
+| [8. Daily use](docs/USER-GUIDE.md#8-daily-use-and-troubleshooting) | Known status and recovery actions |
+| [9. Updates and rollback](docs/USER-GUIDE.md#9-updates-and-rollback) | Preserve configuration, entities, matching versions and backups |
+| [10. Advanced work](docs/USER-GUIDE.md#10-advanced-diagnostics-and-experiments) | Separate diagnostic/experimental procedures, not normal installation |
+| [11. Compatibility and development](docs/USER-GUIDE.md#11-compatibility-and-development) | Evidence, migration backlog, release policy and contributions |
 
-**Choose the appropriate track.** The current public toolkit is rc.25; the packaged HA component remains 0.1.0rc15. A newer toolkit does not imply a newer HA component. Existing reference installations should not be overwritten with this standalone component or run a second local poller for the same robot. See [feature comparison, missing functions and migration priorities](docs/FEATURE-PARITY.md).
+## Choose your route
 
-[**Install and configure the HA component**](docs/HOME-ASSISTANT.md) — a manual candidate installation for a fresh/test HA instance, with its own domain and config flow. Includes the native collector and access check; no resident map daemon or firmware replacement. Do not run two local polling integrations for one device. Independent clean-install and hardware qualification remain pending.
+- **New HA installation:** [standalone HA guide](docs/HOME-ASSISTANT.md). For basic local control, use your existing MiIO token; SSH is optional. For native capture, follow [ADB/SSH and key enrollment](docs/ADB-SSH.md) only if authorized access is not already configured.
+- **Existing reference installation:** retain the working xiaomi_viomi integration. Do not install a second local poller or overwrite it with the standalone viomi_v8_local domain. See [feature parity and migration priorities](docs/FEATURE-PARITY.md).
+- **Offline only:** use existing private archives or visualization exports. No device access or HA installation is necessary.
 
-## Getting started with native access (optional)
+## Capabilities and limits
 
-[**USB ADB → SSH setup for Viomi V8 (Windows / stock firmware)**](docs/ADB-SSH.md) — a consolidated guide and [guarded interactive setup script](tools/prepare-ssh.sh) covering the brief ADB window, maintenance boot, the stock boot-time password overwrite, persistent password setup, dedicated HA key enrollment, independently verified host-key pinning and key-only authentication. The manual fix and reboot marker were documented on the reference unit, and the owner confirmed password persistence after reboot. The new wrapper has offline tests; independent physical reproduction remains pending. SSH is not required for the offline tools below.
+| Capability | Current public status |
+| --- | --- |
+| Basic local MiIO controls and fresh telemetry | Implemented; HA runtime smoke tests, independent physical installation pending |
+| Native SSH capture, structural validation | Implemented; reference hardware capture succeeded |
+| Native archive image, 5% crop, candidate room colors | Implemented; archive only, not a calibrated live map |
+| Named floor library and optional docked refresh | Implemented; select changes display only |
+| Room/zone control, wall editing, cleaning history | Not included in portable component; [parity backlog](docs/FEATURE-PARITY.md) |
+| Native floor switch/restore | Not qualified; offline planning and rehearsal only |
+| Off-dock map acquisition | Reference-only [experiment](docs/NO-DOCK-ACQUISITION.md), not part of portable component |
 
-## Local native archive image in Home Assistant
-
-The new image entity is populated by the [private archive publisher](tools/publish_native_preview.py). Capture a new native ZIP with rc.7 or later (records the verified device MAC), then publish the validated archive from the HA terminal. The entity displays an MRPT-reference grayscale map from signed 8-bit log-odds and reversed storage rows by default, without fetching a cloud image. Use `--render raw` to retain the old unsigned storage-order image. It is an archive image, not a live or navigation-calibrated map; its original capture time and explicit status flags remain visible. Missing or invalid preview data makes the entity unavailable. See [native rendering evidence](docs/NATIVE-RENDERING.md) and the [complete instructions](docs/HOME-ASSISTANT.md#4c-display-the-private-native-archive-in-ha).
-
-## Native dashboard card
-
-The new [read-only HA card](docs/NATIVE-CARD.md) fits the native archive with 5% padding and retains a full-frame option. The MiIO position poll targets 15 seconds while active; the red marker is implemented but withheld for archives until a separate live source verifies matching map identity and pose registration. No map commands are attached.
-
-## Reference hardware observations
-
-The [reference hardware evidence](docs/REFERENCE-HARDWARE.md) records the successful synthetic SSH roundtrip and real native source capture. rc.22 corrects normal-service preflight to require the observed six-process Monitor topology, including a sleeping supervised upgrade daemon. The corrected normal-mode guard subsequently passed on the reference unit. Maintenance remains strictly guarded and unqualified for a distinct-map transfer.
-
-## SSH transport and stock-shell qualification
-
-The [SSH transport probe](docs/NATIVE-SSH-TRANSPORT.md) checks command availability and can explicitly test a generated binary tar/copy/compare/rename/readback roundtrip in /tmp. The pose observer now computes native fingerprints locally, without requiring remote sha256sum. No live map-write adapter is enabled.
-
-## Local shell transfer executor rehearsal
-
-The [shell executor rehearsal](docs/NATIVE-TRANSFER-EXECUTOR.md) exercises actual POSIX shell staging, byte comparisons, atomic rename, quarantine, readback and durable-intent recovery in a generated local fixture. No live SSH write transport is included.
-
-## Service-bound transfer session
-
-The [transfer session](docs/NATIVE-TRANSFER-SESSION.md) binds the isolated local journal rehearsal to source normal/maintenance evidence, and compares separately observed target fingerprints before and after a normal reboot. It does not execute a hardware transfer or establish physical localization.
-
-## Read-only service-state preflight
-
-The [service observation tool](docs/NATIVE-SERVICE-PREFLIGHT.md) checks reference autostart, known process identities, boot transitions and native/configuration file fingerprints using bounded SSH reads and local SHA-256. It observes an existing normal or maintenance state; it never changes services, reboots or writes device maps. Full isolation and physical restoration are not qualified.
-
-## Durable local transfer rehearsal
-
-The [local filesystem simulator](docs/NATIVE-TRANSFER-JOURNAL.md) adds an intent journal, atomic staging, quarantine and restart recovery to the offline transfer model. Synthetic tests abruptly terminate a child process during forward transfer and rollback, then verify exact archived bytes. This is not a robot executor or a power-loss qualification.
-
-## Native floor transfer planning (offline only)
-
-The [transfer planner](docs/NATIVE-TRANSFER.md) validates distinct named archives and a separate exact source capture, then exercises rollback and completion at every modeled atomic file boundary. It produces a private report, not a device command. The new supervised [off-dock capture option](docs/NATIVE-FLOORS.md) supports a stationary upper floor without a dock. Real distinct-floor restore and physical localization remain unqualified.
-
-## Named floor archives
-
-The new [private floor library](docs/NATIVE-FLOORS.md) retains complete device-bound snapshots under owner-supplied names, rejects duplicate native IDs and identical grids, and exposes a separate HA select and image for reviewing saved floors. Latest automatic refresh stays independent. Selection never loads a map into the robot, and archive images do not show a live marker.
-
-## Native pose observation
-
-The optional [read-only pose observation](docs/NATIVE-POSE.md) brackets a fresh MiIO position with matching hashes of the persisted native map, catalog and scheme from the same boot. It saves a private diagnostic report and optional red-point SVG; it does not attest physical registration or enable the live marker. Run only during an existing supervised cleaning/returning session.
-
-## Automatic local archive refresh
-
-The optional [read-only refresh worker](docs/NATIVE-REFRESH.md) combines docked-state checks, two matching SSH captures, native validation and atomic private preview publication. Run a single attempt or opt into periodic foreground operation (default five-minute delay). It retains previous previews on skipped/invalid captures and refuses a concurrent manual change. HA displays the last attempt status separately from the captured map timestamp. No background service is installed, and archives never enable the live position marker.
-
-## Colored native archive in HA
-
-Publish a device-bound, consistent capture with `tools/publish_native_preview.py --render rooms` to display reconstructed candidate room interiors in the private image entity, with room-area legend and unassigned space. Ambiguous reconstruction fails without replacing the existing preview. The card now ignores weak signed log-odds when stronger content is available, preserves 5% padding, and has a full-frame toggle. See [card instructions](docs/NATIVE-CARD.md). No live-map or navigation claim is made.
-
-## Native room interiors (diagnostic)
-
-The new [room-interior tool](docs/NATIVE-INTERIORS.md) reconstructs candidate interior cells using native packed barriers and four-connected seed components at three freeness thresholds. It refuses overlapping room components and unstable areas, leaves unassigned space untouched, and can write a private colored SVG. It does not assert verified native masks or enable navigation.
-
-## Native room-boundary diagnostics
-
-The new [room overlay tool](tools/native_room_overlay.py) matches reconstructed native area IDs and anchors to catalog rooms and corroborates boundary candidates against packed grid cells. It writes a private standalone SVG with isolated colored cell marks on the local MRPT-reference image. No contours are filled or closed; no room masks or navigation claims are made. See [evidence and usage](docs/NATIVE-ROOMS.md).
-
-## Inspect native map snapshots
-
-The new [native inspector](tools/native_inspect.py) validates the exact diagnostic ZIP manifest and hashes, decodes the reconstructed stock 0017 MRPT map list, scheme and finished grid, and compares their geometry. It can write a private grayscale PNG of the serialized cell bytes without Xiaomi Cloud. The raw preview is not calibrated for navigation and makes no occupancy-probability or room-boundary claim. Native restore, live rendering and physical localization remain unqualified.
-
-```sh
-python3 tools/native_mrpt.py --self-test
-python3 tools/native_inspect.py /path/to/private/ground-native.zip
-# The destination directory must exist and have private permissions (0700).
-python3 tools/native_inspect.py /path/to/private/ground-native.zip --preview /path/to/private/raw-grid.png
-```
-
-See the [HA deployment guide](docs/HOME-ASSISTANT.md) for capture and inspection prerequisites. Never treat a successful grammar check as proof of a complete restorable map.
+The red position marker is withheld on native archives. Current map identity, physical floor and pose calibration must be verified before enabling map-directed navigation. A saved map does not prove that the robot is currently using it.
 
 ## Offline toolkit quick start
 
@@ -115,33 +62,23 @@ Normal inspection may return partial results with explicit warnings. Strict mode
 
 ## Compatibility and evidence
 
-Research hardware: Viomi V8, firmware 3.5.3_0017. Compatibility with other variants and all firmware revisions has not been established. The test corpus is synthetic; it checks malformed inputs, orientations, masks, SVG escaping, output conflicts, inferred boundaries and restriction records. Public test fixtures do not contain real floor plans.
+[Reference hardware observations](docs/REFERENCE-HARDWARE.md) describe the successful 16 KiB scratch SSH roundtrip, complete native source capture and rc.22 normal-service observation on one reference V8. The earlier reference same-map replay does not establish different-floor restoration. The upstairs-labelled historical archive was rejected as duplicate ground-floor geometry. The read-only waiting-map query returned zero. These observations are distinct from CI, which uses synthetic fixtures and mocked HA/device behavior. Independent clean installation, physical localization, map acquisition without a dock and distinct-floor restoration remain unqualified.
 
-Original source CI: [run 47632080088](https://github.com/petec999/home-iot-telemetry/actions/runs/47632080088), source commit `87105afa3d27cd201eca1d27fb8f76a9ec106293`: both Python versions passed compilation, two parser self-tests and 15 unittest cases. No hardware commands were issued by CI. The original source candidate also passed [packaging and extracted-archive tests](https://github.com/petec999/home-iot-telemetry/actions/runs/47632399385). Standalone CI repeats these checks and adds synthetic native-capture/telemetry/MRPT fixtures and a separate HA runtime import/poll smoke test. The rc.6 CI completed successfully, including the HA 2026.12 runtime smoke test ([run 47646914477](https://github.com/petec999/viomi-v8-local-map-manager/actions/runs/47646914477)). rc.23 completed both offline Python jobs and the HA runtime job ([run 47691643437](https://github.com/petec999/viomi-v8-local-map-manager/actions/runs/47691643437)). See Actions for actual outcomes of newer commits.
-
-## What this release candidate does NOT do
-
-- Fetch live cloud map images, implement room/zone controls, expose arbitrary MiIO commands or install a HACS release.
-- Provide a qualified native SLAM restore executor, switch between floors, edit firmware or enforce virtual walls.
-- Verify that an archived visualization map matches the current physical or navigation map.
-
-The broader project's same-map native replay on stock firmware has separate hardware evidence; it does not establish two-floor restoration. The public component and collector are release candidates. The local archive image entity includes MRPT-reference rendering. A private archived stock 0017 capture produced a recognizable floor plan consistent in orientation with an earlier HA screenshot; physical pose-to-map alignment, room masks, live refresh, the interactive HA card and safe distinct-floor restore remain unqualified. The reconstructed structural inspector has offline tests; independent physical reproduction remains pending.
+The rc.24 CI passed all three jobs ([run 47750916925](https://github.com/petec999/viomi-v8-local-map-manager/actions/runs/47750916925)). Check [current Actions runs](https://github.com/petec999/viomi-v8-local-map-manager/actions) for the candidate you install. The component version and toolkit release number are independent.
 
 ## Development and privacy
 
-This standalone repository contains the portable deliverable only. It was extracted from the [tested source checkpoint](https://github.com/petec999/home-iot-telemetry/tree/f3d868f0ef4e08bebdd391f9c6521209dbab124d/home_assistant/viomi/public). No household history, live map archives, credentials or runtime SSH configuration are imported. The optional reference-only off-dock adapter is explicitly identified as experimental; it is not the portable component or a general installer. The home deployment continues independently. Track convergence in [FEATURE-PARITY.md](docs/FEATURE-PARITY.md). Report errors with synthetic/redacted fixtures, Python version, firmware version and minimal steps. Never attach credentials, tokens, SSH keys, actual home geometry or private screenshots. See [release policy](RELEASE.md), [credits and license notices](NOTICE.md) and [changelog](CHANGELOG.md).
+See the [technical diagnostic index](docs/USER-GUIDE.md#10-advanced-diagnostics-and-experiments), [feature parity](docs/FEATURE-PARITY.md), [release gates](RELEASE.md), [changelog](CHANGELOG.md) and [third-party attribution](NOTICE.md). The reference project and public implementation are not interchangeable installers. Do not publish real maps, device identifiers, passwords, tokens, private keys or full HA logs/configuration. Use redacted or synthetic examples for bug reports. No firmware or private maps are bundled.
 
 ## Internal packaging
 
-The [candidate manifest](candidate-manifest.json) pins every included source file to its Git blob hash. To check or build a local review archive (not publish a release):
+Obtain the pinned source as described in [chapter 2](docs/USER-GUIDE.md#2-get-a-verified-candidate). To validate and build a deterministic local review ZIP:
 
 ```sh
 python3 build_candidate.py --self-test
-python3 build_candidate.py --output /tmp/viomi-0.1.0-rc.25.zip
+python3 build_candidate.py --output /tmp/viomi-0.1.0-rc.26.zip
 ```
 
-The archive is deterministic and contains only explicitly allowlisted files. Existing output files are not overwritten. The project license and upstream notices are included in the archive. This is a candidate for review, not a stable release.
+The [manifest](candidate-manifest.json) pins allowlisted files. Existing output paths are not overwritten. The archive is a candidate for review, not a stable release.
 
-## Experimental off-dock acquisition
-
-The optional [owner-operated experiment](docs/NO-DOCK-ACQUISITION.md) monitors partial native map evidence and fresh waiting-map telemetry on the existing reference integration. The initial read-only console probe returned has_newmap=[0] on the reference unit. Start with read-only observation; pause or save flags are explicit optional experiments, and acceptance may replace the existing saved map. No off-dock hardware save, restore or switching success is claimed.
+Licensed under [Apache-2.0](LICENSE), with preserved upstream notices. See [NOTICE](NOTICE.md).
