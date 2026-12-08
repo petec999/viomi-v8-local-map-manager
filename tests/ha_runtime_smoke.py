@@ -25,7 +25,15 @@ class RuntimeSmoke(unittest.TestCase):
         manifest = json.loads((ROOT/"custom_components/viomi_v8_local/manifest.json").read_text())
         self.assertEqual(manifest["domain"], component.DOMAIN)
         self.assertTrue(manifest["config_flow"])
-        flags = vacuum.ViomiVacuumEntity._attr_supported_features
+        fake = SimpleNamespace(uid="fixture", device_info={"identifiers": {(component.DOMAIN, "fixture")}},
+                               last_update_success=True, data={"activity":"docked","fan_speed":"Standard"})
+        entity = vacuum.ViomiVacuumEntity(fake, SimpleNamespace(title="Fixture", data={}))
+        # HA 2026.12 converts class-level _attr_* fields to descriptors.
+        # Test the public entity API on an instance instead of a class descriptor.
+        flags = entity.supported_features
+        self.assertEqual(entity.activity.value, "docked")
+        self.assertEqual(entity.fan_speed, "Standard")
+        self.assertTrue(entity.available)
         self.assertTrue(flags & VacuumEntityFeature.START)
         self.assertFalse(flags & VacuumEntityFeature.SEND_COMMAND)
         self.assertTrue(callable(component.async_setup_entry))
