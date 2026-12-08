@@ -39,6 +39,6 @@
     "tools/native_capture.py": "c48a24dfeb19e8bdadf980064e81f50afebe9648",
     "tools/check-ha-access.py": "cda858d38fe7f193ab11ad1c587501bc8746041e",
     "tests/test_native_capture.py": "aaa17df4af189aae4034ec0a54dfdcbd9f493c30",
-    "tests/ha_runtime_smoke.py": "1a0338670e1813e0e86951d8cc1641d6c6b9a50a"
+    "tests/ha_runtime_smoke.py": "e57d0be94adb8734fe4175393be40058582fa739"
   }
 }
