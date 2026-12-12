@@ -155,7 +155,7 @@ python3 tools/native_floor_library.py --config-dir "$CFG" --mac "$MAC" verify gr
 
 Follow [the floor library guide](NATIVE-FLOORS.md) to add a separate image and Select entity. A duplicate native ID or grid is refused. Selecting a floor **changes the displayed archive only**, never the robot. Do not rename a duplicate map or reset the robot to manufacture a second slot.
 
-A second floor may be captured while stationary off-dock only under the explicit [off-dock capture prerequisites](NATIVE-FLOORS.md#capture-an-upper-floor-without-a-dock-rc16); this reads persisted bytes and does not create/save a new map. Actual acquisition of a distinct map without docking remains an experiment, not part of this chapter.
+A second floor may be captured while stationary off-dock only under the explicit [off-dock capture prerequisites](NATIVE-FLOORS.md#capture-an-upper-floor-without-a-dock-rc16); this reads persisted bytes and does not create/save a new map. Actual acquisition of a distinct map without docking remains an experiment, not part of this chapter. Later reference results include two distinct archives and controlled transfers; they do not enable portable restore or automatic floor recognition. See [reference hardware results](REFERENCE-HARDWARE.md).
 
 Optional [archive refresh](NATIVE-REFRESH.md) runs only while docked and uses private publication. Begin with a single attempt; use --watch --interval 300 --replace only after success, and stop with Ctrl+C. This is not a live image or backup-history service; never run multiple workers for the same device.
 
@@ -178,7 +178,7 @@ Current public functionality is basic local controls and private read-only archi
 
 Read the candidate's changelog and manifest, and compare the HA component version separately from the toolkit number. Stop all foreground workers/experiments, keep the robot idle, make a complete HA backup plus private copies of the old component, static card and private data. Use a single pinned source, not individual historical installers. Follow [standalone update/rollback](HOME-ASSISTANT.md#2-install-the-standalone-ha-component); verify existing entity IDs, device identity, telemetry and image availability after restart. If a check fails, restore the previous matching component/resource/configuration from the backup and retain all source captures. Do not delete device or map data to repair an HA update.
 
-Reference xiaomi_viomi owners must use reviewed compatible individual adapters, not overwrite their working installation with the portable domain. Native map restore is a different problem from HA rollback and is not qualified.
+Reference xiaomi_viomi owners must use reviewed compatible individual adapters, not overwrite their working installation with the portable domain. Native map restore is a different problem from HA rollback. The reference hardware has observed controlled distinct-floor transfers, but portable restoration and independent reproduction remain unqualified.
 
 ## 10. Advanced diagnostics and experiments
 
@@ -199,4 +199,4 @@ Use the stated prerequisites and complete private reports. Do not enter maintena
 
 ## 11. Compatibility and development
 
-[Reference hardware results](REFERENCE-HARDWARE.md) distinguish observed real behavior from synthetic fixtures. [Feature parity and migration](FEATURE-PARITY.md) records what each implementation still needs. [Release gates](../RELEASE.md), [changelog](../CHANGELOG.md), [attribution](../NOTICE.md) and [license](../LICENSE) are for maintainers and support. Do not attach actual maps, addresses, tokens, private keys or full logs to public issues; use redacted/synthetic reproductions. Independent clean-install, upgrade, distinct-floor restore and physical localization remain open qualification tasks.
+[Reference hardware results](REFERENCE-HARDWARE.md) distinguish observed real behavior from synthetic fixtures. [Feature parity and migration](FEATURE-PARITY.md) records what each implementation still needs. [Release gates](../RELEASE.md), [changelog](../CHANGELOG.md), [attribution](../NOTICE.md) and [license](../LICENSE) are for maintainers and support. Do not attach actual maps, addresses, tokens, private keys or full logs to public issues; use redacted/synthetic reproductions. Independent clean-install, upgrade, portable distinct-floor restore and physical localization remain open qualification tasks. The reference voice selector and guarded map improvements are described in [feature parity](FEATURE-PARITY.md), not included in this candidate.

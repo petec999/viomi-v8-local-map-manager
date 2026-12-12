@@ -39,8 +39,10 @@ The [complete user manual](docs/USER-GUIDE.md) is organized by what you want to 
 | Native archive image, 5% crop, candidate room colors | Implemented; archive only, not a calibrated live map |
 | Named floor library and optional docked refresh | Implemented; select changes display only |
 | Room/zone control, wall editing, cleaning history | Not included in portable component; [parity backlog](docs/FEATURE-PARITY.md) |
-| Native floor switch/restore | Not qualified; offline planning and rehearsal only |
+| Native floor switch/restore | Not shipped; offline planning and rehearsal only. Distinct-floor restoration has reference-only hardware evidence |
 | Off-dock map acquisition | Reference-only [experiment](docs/NO-DOCK-ACQUISITION.md), not part of portable component |
+| Voice language and operation status | Reference installation: eleven-option HA selector and actual PL/EN readback; not yet ported to the public component |
+| Guarded live/cloud map repair | Reference installation: V3 parser and identity gate, V4 tracking; not included in this candidate |
 
 The red position marker is withheld on native archives. Current map identity, physical floor and pose calibration must be verified before enabling map-directed navigation. A saved map does not prove that the robot is currently using it.
 
@@ -62,7 +64,7 @@ Normal inspection may return partial results with explicit warnings. Strict mode
 
 ## Compatibility and evidence
 
-[Reference hardware observations](docs/REFERENCE-HARDWARE.md) describe the successful 16 KiB scratch SSH roundtrip, complete native source capture and rc.22 normal-service observation on one reference V8. The earlier reference same-map replay does not establish different-floor restoration. The upstairs-labelled historical archive was rejected as duplicate ground-floor geometry. The read-only waiting-map query returned zero. These observations are distinct from CI, which uses synthetic fixtures and mocked HA/device behavior. Independent clean installation, physical localization, map acquisition without a dock and distinct-floor restoration remain unqualified.
+[Reference hardware observations](docs/REFERENCE-HARDWARE.md) now separate the December 5–6 baseline from later hardware evidence. On the existing reference integration, two distinct native floor archives and guarded transfers in both directions have been observed, including exact target file readback after normal boot and a completed whole-floor cleaning cycle. The reference HA installation also has a voice-language selector with eleven options, verified PL/EN transitions and faster actual readback. These are **reference-only results**, not new features shipped by rc.28. See the [current reference status](https://github.com/petec999/home-iot-telemetry/blob/8ca8a6cac35befc625605a25b9fdcf693fe23a1f/home_assistant/viomi/native-preview/STATUS.md) and [parity roadmap](docs/FEATURE-PARITY.md). Independent clean installation, portable restoration, live physical localization and room/zone navigation qualification remain open.
 
 The rc.24 CI passed all three jobs ([run 47750916925](https://github.com/petec999/viomi-v8-local-map-manager/actions/runs/47750916925)). Check [current Actions runs](https://github.com/petec999/viomi-v8-local-map-manager/actions) for the candidate you install. The component version and toolkit release number are independent.
 
