@@ -17,7 +17,7 @@ Toolkit release rc.28 does not change the packaged HA component version (0.1.0rc
 
 1. **Offline toolkit 0.1.0-rc.28:** builds on the standalone rc.2 synthetic CI; adds the consolidated owner setup guide and offline tests of the exact startup-line patch. Apache-2.0 project license and upstream Apache/MIT texts are included; the exact historical parser reference revision was not recorded. Before calling it stable, record independent smoke tests on redacted/consented real exports, verify the new packaged files and CI, and review any additional third-party material before inclusion.
 2. **Portable HA integration:** a distinct-domain candidate now exists with config flow, basic standard vacuum controls and telemetry. A read-only native diagnostic collector uses owner-authorized SSH and current HA state. Complete real HA installation/upgrade/rollback and supervised control/capture qualification before promoting to stable. The reconstructed native structural decoder is now shipped with a raw-grid diagnostic preview and synthetic tests. The local HA archive image is included. A read-only native dashboard card is now shipped; the interactive room controls, verified live/calibrated map image provider and restore controller are not shipped.
-3. **Map management:** native backup, same-map replay, independent floor archives, fresh map/image identity, controlled relocation and navigation, restriction enforcement and interruption recovery. Native multi-floor is experimental until these gates pass. Do not advertise it as supported.
+3. **Map management:** native backup, distinct-floor archives and observed guarded transfers on the reference installation are supporting evidence. Portable execution, independent reproduction, fresh map/image identity, controlled relocation and navigation, restriction enforcement and interruption recovery remain promotion gates. Native multi-floor restoration is not a supported portable feature.
 4. **Publishing:** immutable source commit, manifest, changelog, support matrix, reproducible tests, documented limitations and privacy review. Release artifacts include only the portable allowlist, not the household branch or firmware.
 
 ## Native access documentation
@@ -94,7 +94,7 @@ rc.22 incorporates the owner-provided reference evidence: a successful 16 KiB sy
 
 ## Evidence classes
 
-Offline compilation and synthetic tests prove only the tested software behavior. Device readback is not navigation validation. Matching bytes after same-map replay are not a distinct-map restore. UI availability or heartbeat does not prove a fresh map. Each public release must state which evidence applies.
+Offline compilation and synthetic tests prove only the tested software behavior. Device readback is not navigation validation. Reference distinct-floor transfers with exact post-boot bytes are evidence for that unit only, not a portable restore qualification. UI availability or heartbeat does not prove a fresh map. Archive MD5 verification and selectable language options do not prove physical playback. Each public release must state which evidence applies.
 
 ## Upgrade strategy
 
@@ -103,3 +103,7 @@ Users of the offline toolkit may retain their previous version in a separate dir
 For the portable HA component, use the manual setup in docs/HOME-ASSISTANT.md on a test instance. Keep the legacy integration/backup intact; no automatic migration or simultaneous polling is supported.
 
 The rc.23 experimental adapter is a separately invoked reference-integration patch, not a portable component deployment or household configuration. Its hardware acceptance is pending. No private device identifiers or maps are bundled.
+
+## Reference changes awaiting portability review (December 12)
+
+The existing reference installation has two distinct floor archives, guarded native transfers, V3 cloud-map cursor corrections and image identity gating, V4 tracking, and an eleven-option voice selector with confirmed PL/EN readback. See [REFERENCE-HARDWARE.md](docs/REFERENCE-HARDWARE.md) and [FEATURE-PARITY.md](docs/FEATURE-PARITY.md). All are separate from the unchanged public component. Porting, licensing review where applicable, hardware reproduction and explicit release approval remain necessary. Documentation refreshes must not replace the pinned rc.28 checkpoint or create a new release under the same label.

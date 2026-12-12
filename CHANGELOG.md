@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — reference status documentation review
+
+- Record December 7–12 hardware evidence: distinct reference floor archives, guarded transfers, completed whole-floor cleaning, guarded cloud-map fixes, and voice language PL/EN readback.
+- Refresh the capability matrix, reference observations, user guide and promotion gates. The eleven-option reference selector and new map features are not included in the portable component.
+- Documentation review only; the pinned rc.28 release and HA component 0.1.0rc15 remain unchanged. No new release or deployment is created by this review.
+
 ## 0.1.0-rc.28 — physical ADB connector clarification
 
 - Record the reference owner's confirmation that the micro-USB service connector is visible inside the battery compartment after battery removal. Add safe power-off and battery-access prerequisites; do not infer USB-only power or an unverified battery reconnection procedure.

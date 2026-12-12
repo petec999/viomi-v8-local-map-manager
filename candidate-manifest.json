@@ -1,16 +1,16 @@
 {
   "version": "0.1.0-rc.28",
   "classification": "internal-release-candidate",
-  "source_commit": "801faf35e7a9536aca04ab18fc0d278103e21e64",
+  "source_commit": "9d9b0e368283f703b13692367230c8ab2de45cbe",
   "source_repository": "petec999/viomi-v8-local-map-manager",
   "source_checkpoint": "f3d868f0ef4e08bebdd391f9c6521209dbab124d",
   "source_checkpoint_repository": "petec999/home-iot-telemetry",
   "license": "Apache-2.0",
-  "import_note": "rc.27 base: owner-confirmed micro-USB service connector location in battery compartment, safe access prerequisites and explicit powered-session uncertainty. Documentation only.",
+  "import_note": "Unreleased documentation review of reference evidence through 2026-12-12, based on the unchanged rc.28 portable code. Do not publish this review tree as a replacement rc.28 release.",
   "files": {
-    "README.md": "07e940fff70753f05a40c5d93c53037137b9ff50",
-    "CHANGELOG.md": "010cd74ebaaad08061b32d3bb3f2a793da394b84",
-    "RELEASE.md": "0160c48728f94be5038be7a790fc37cadff1fb56",
+    "README.md": "742d4fcdfe6e123bb5087951302fbb6021e5794b",
+    "CHANGELOG.md": "65bf36c9ab1ff394c28d3bfa4760421b439d6697",
+    "RELEASE.md": "413fe69962ec1e9c93a2320be6b4d49591f5c873",
     "NOTICE.md": "d2dde12f725c1868d3a73f8470b75041a30dd356",
     "audit-map-sections.py": "735b8ed5d804553e6c2330a18152ca3643a9ee97",
     "audit-wall-readback.py": "b1085eeab874dbd94d2e3cc1d593c4f4c5d60398",
@@ -88,12 +88,12 @@
     "tools/native_ssh_transport.py": "df0b07176dbc82c1669e854a427605b6eb3fc3ac",
     "tests/test_native_ssh_transport.py": "fdc6dc2458da8375b94ea4920280232fba04ae8b",
     "docs/NATIVE-SSH-TRANSPORT.md": "8f4b59f18b721e5574e54a6dd2e32cbc82e08579",
-    "docs/REFERENCE-HARDWARE.md": "7959a3ff9a7116f3a7b01a3b4178b681df469842",
+    "docs/REFERENCE-HARDWARE.md": "feca5ad6f0ce13a44e435d9b3b54ad8a765488c3",
     "tools/no_dock_experiment.py": "c10d5691574f3d224de1c2a797331700cd9a3a2c",
     "tests/test_no_dock_experiment.py": "19039f0378ec662c16ea24d043f518d348cce72f",
     "docs/NO-DOCK-ACQUISITION.md": "cef0f16011b7031d41d385ebe40c614b9bdb0f5a",
-    "docs/FEATURE-PARITY.md": "57a4e44559ca14a660892060bbc1b62aaa582a4d",
-    "docs/USER-GUIDE.md": "2b388c8325f8058d1a24cc5be6df29c986d7eab9",
+    "docs/FEATURE-PARITY.md": "9b9f2d324744329b2e5295c2bf8da8e49526b290",
+    "docs/USER-GUIDE.md": "dd6caab814e6ae4c855717ebc5f0160700adc655",
     "tests/test_documentation.py": "e446463e155705eea31616fddef2ecee5bbfc350"
   }
 }
