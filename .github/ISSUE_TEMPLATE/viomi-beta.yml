@@ -1,0 +1,47 @@
+name: Viomi V8 beta test
+description: Test report or reproducible issue • Raport testera
+title: "[Beta] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Public report. Never post credentials, tokens, IP or MAC addresses, floor plans, personal names, full logs or private files.
+        Zgłoszenie jest publiczne. Nie podawaj tokenów, adresów IP ani MAC, map, nazw pokoi, pełnych logów lub danych osobowych.
+  - type: input
+    id: versions
+    attributes:
+      label: Viomi version, HA version and installation type, robot model and firmware
+      placeholder: 0.2.0-beta.1 / HA 2026.12 / OS / V8 / 3.5.3_0017
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area / Obszar
+      options:
+        - Marketplace
+        - Setup / Konfiguracja
+        - Dashboard / Pulpit
+        - Basic controls / Sterowanie
+        - Archives / Archiwa
+        - Bridge and rooms / Mostek i pokoje
+        - Floor transfer or recovery / Zmiana piętra lub odzyskiwanie
+        - Other / Inne
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Steps, expected and actual result / Kroki, oczekiwany i rzeczywisty wynik
+      description: Include the first failure, if any. Do not retry an uncertain operation. Podaj pierwszy błąd. Nie ponawiaj operacji o nieznanym wyniku.
+    validations:
+      required: true
+  - type: dropdown
+    id: pending
+    attributes:
+      label: Pending transaction / Oczekujący dziennik
+      options:
+        - Not applicable / Nie dotyczy
+        - Present / Jest
+        - Absent / Brak
+        - Unknown / Nie wiem
