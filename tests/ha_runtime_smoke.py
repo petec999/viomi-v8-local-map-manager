@@ -65,8 +65,12 @@ class RuntimeSmoke(unittest.TestCase):
         with patch.object(ui.er, "async_get"), patch.object(ui.er, "async_entries_for_config_entry", return_value=rows):
             payload = orjson.loads(orjson.dumps(asyncio.run(board.async_json(False))))
             self.assertEqual([v["path"] for v in payload["views"]], ["robot","maps","service"])
-            rows[0].as_partial_dict["entity_id"] = "vacuum.renamed"
-            self.assertIn("vacuum.renamed", json.dumps(asyncio.run(board.async_load(False))))
+            vacuum_row = next(r for r in rows if r.as_partial_dict["entity_id"] == "vacuum.sample")
+            vacuum_row.as_partial_dict["entity_id"] = "vacuum.renamed"
+            after = asyncio.run(board.async_load(False))
+            self.assertEqual(after["views"][1]["cards"][0]["entity"], "vacuum.renamed")
+            self.assertNotIn("vacuum.sample", json.dumps(after))
+            self.assertIn("sensor.robotone_battery_level", json.dumps(after))
             rows.clear()
             self.assertNotIn("perform-action", json.dumps(asyncio.run(board.async_load(False))))
         ui.detach(hass, first)
