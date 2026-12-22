@@ -8,7 +8,7 @@ The public card reproduces the display-only 5% padding convention and red positi
 
 ## Install
 
-Use the complete standalone component (current manifest version 0.2.0-beta.1) from the same pinned toolkit. The toolkit release number is independent of the component and card resource version. Copy only `www/viomi-native-map-card.js` from this repository into the HA configuration directory's `www/viomi-native-map-card.js`. This is static code only: never copy real map files, credentials, or previews into www.
+Use the complete standalone component (current manifest version 0.2.0-beta.2) from the same pinned toolkit. The toolkit release number is independent of the component and card resource version. Copy only `www/viomi-native-map-card.js` from this repository into the HA configuration directory's `www/viomi-native-map-card.js`. This is static code only: never copy real map files, credentials, or previews into www.
 
 From the candidate root in the HA terminal, back up an existing static resource before replacing it. For a first installation only:
 
@@ -21,7 +21,7 @@ mkdir -p "$CFG/www" &&
 cp www/viomi-native-map-card.js "$CFG/www/viomi-native-map-card.js"
 ```
 
-In Settings > Dashboards > Resources (enable advanced mode if necessary), add `/local/viomi-native-map-card.js?v=0.2.0-beta.1` as a JavaScript module. Create a manual card using the actual entity IDs:
+In Settings > Dashboards > Resources (enable advanced mode if necessary), add `/local/viomi-native-map-card.js?v=0.2.0-beta.2` as a JavaScript module. Create a manual card using the actual entity IDs:
 
 ```yaml
 type: custom:viomi-native-map-card
@@ -40,7 +40,7 @@ For YAML-managed resources, merge the following entry into the existing Lovelace
 lovelace:
   resource_mode: yaml
   resources:
-    - url: /local/viomi-native-map-card.js?v=0.2.0-beta.1
+    - url: /local/viomi-native-map-card.js?v=0.2.0-beta.2
       type: module
 ```
 

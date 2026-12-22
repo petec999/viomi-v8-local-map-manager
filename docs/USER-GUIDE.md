@@ -2,7 +2,7 @@
 
 **[Marketplace · PL / EN](MARKETPLACE.md)** — The automatic dashboard is included. Use the manual installation instructions below only for a separate installation.
 
-**Edition: 0.2.0-beta.1 toolkit; HA component 0.2.0-beta.1.** Start here, not with the changelog. This is a release candidate for the stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. It is not a stable HACS release or a verified native-map restore solution. Each chapter points to its detailed procedure and defines the result required before proceeding.
+**Edition: 0.2.0-beta.2 toolkit; HA component 0.2.0-beta.2.** Start here, not with the changelog. This is a release candidate for the stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. It is not a stable HACS release or a verified native-map restore solution. Each chapter points to its detailed procedure and defines the result required before proceeding.
 
 **[Install and create the dashboard](TESTERS.md)** · [Rooms, map switch and recovery](OPERATIONS.md) · [Instrukcja po polsku](TESTERS.md#instalacja-po-polsku)
 
@@ -62,7 +62,7 @@ Alternatively, select the same testers revision in GitHub's branch selector, cho
 All relative Python/tool paths in this manual and linked procedures assume that **current working directory is the candidate root**. Keep the candidate source for later updates and rollback. The optional deterministic review ZIP can be built with a new output path:
 
 ```sh
-python3 build_candidate.py --output /tmp/viomi-0.2.0-beta.1.zip
+python3 build_candidate.py --output /tmp/viomi-0.2.0-beta.2.zip
 ```
 
 Expected: PASS from self-test. Refusal, missing source or hash mismatch means stop and obtain the complete pinned candidate; do not edit the manifest.

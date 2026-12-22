@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0-beta.2 — Marketplace validation
+
+- Let Home Assistant manage shared dependency versions, with minimums for python-miio and construct.
+- Declare config-entry-only setup, local network connectivity and the cleaning category.
+- Run HACS and hassfest checks on each public build. The three-tab dashboard and optional bridge remain unchanged.
+- Keep this a supervised preview pending independent hardware testing.
+
 ## 0.2.0-beta.1 — Marketplace preview
 
 - Package the three-tab Viomi dashboard, both JavaScript cards, branding and translations inside the integration. No separate panel installer is required for new Marketplace entries.

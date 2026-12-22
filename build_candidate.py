@@ -12,7 +12,7 @@ import re
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "0.2.0-beta.1"
+VERSION = "0.2.0-beta.2"
 FILES = (
     "hacs.json", "docs/MARKETPLACE.md", "tests/test_marketplace.py",
     "custom_components/viomi_v8_local/dashboard.py",

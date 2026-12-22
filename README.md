@@ -1,12 +1,12 @@
 # Viomi V8 Local Map Manager for Home Assistant
 
-## Marketplace · 0.2.0-beta.1
+## Marketplace · 0.2.0-beta.2
 
 [Otwórz w Marketplace / Open in Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=petec999&repository=viomi-v8-local-map-manager&category=integration) · [Instrukcja PL / EN](docs/MARKETPLACE.md) · [Zgłoś wynik / Report results](https://github.com/petec999/viomi-v8-local-map-manager/issues/new?template=viomi-beta.yml)
 
-**Home Assistant 2026.12+ · Viomi V8 · 3.5.3_0017.** Wybierz **Zainstaluj inną wersję → 0.2.0-beta.1**, dodaj robota i otwórz na swoim HA **`/viomi-v8/robot`**. Pulpit i karty są w pakiecie. Nie uruchamiaj dodatkowo skryptów instalacyjnych. Mostek do map i pokoi jest opcjonalny. Wersja do testów pod nadzorem.
+**Home Assistant 2026.12+ · Viomi V8 · 3.5.3_0017.** Wybierz **Zainstaluj inną wersję → 0.2.0-beta.2**, dodaj robota i otwórz na swoim HA **`/viomi-v8/robot`**. Pulpit i karty są w pakiecie. Nie uruchamiaj dodatkowo skryptów instalacyjnych. Mostek do map i pokoi jest opcjonalny. Wersja do testów pod nadzorem.
 
-Select **Install another version → 0.2.0-beta.1**, [add your robot](https://my.home-assistant.io/redirect/config_flow_start/?domain=viomi_v8_local) and open **`/viomi-v8/robot`** in HA. The integration serves both cards and manages its own dashboard. Basic use needs no terminal. [Advanced map control](docs/OPERATIONS.md) requires a separate SSH companion and independent hardware validation.
+Select **Install another version → 0.2.0-beta.2**, [add your robot](https://my.home-assistant.io/redirect/config_flow_start/?domain=viomi_v8_local) and open **`/viomi-v8/robot`** in HA. The integration serves both cards and manages its own dashboard. Basic use needs no terminal. [Advanced map control](docs/OPERATIONS.md) requires a separate SSH companion and independent hardware validation.
 
 ## Alternative manual installation
 
@@ -22,7 +22,7 @@ Install the integration and create a dedicated HA dashboard with three tabs. **R
 
 [![Offline checks](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml/badge.svg?branch=testers)](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml)
 
-**Release candidate: 0.2.0-beta.1.** Packaged HA component: **0.2.0-beta.1**. Independent project for the stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. Not a stable HACS release or a qualified native-map restoration tool.
+**Release candidate: 0.2.0-beta.2.** Packaged HA component: **0.2.0-beta.2**. Independent project for the stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. Not a stable HACS release or a qualified native-map restoration tool.
 
 Local MiIO telemetry and basic vacuum control, private native-map capture over owner-authorized SSH, and offline MRPT analysis and archive views. Routine local operation does not use Xiaomi Cloud credentials; initial pairing and authorized token acquisition may require the vendor app. Basic controls and offline inspection do not require root SSH.
 
@@ -97,7 +97,7 @@ Obtain the pinned source as described in [chapter 2](docs/USER-GUIDE.md#2-get-a-
 
 ```sh
 python3 build_candidate.py --self-test
-python3 build_candidate.py --output /tmp/viomi-0.2.0-beta.1.zip
+python3 build_candidate.py --output /tmp/viomi-0.2.0-beta.2.zip
 ```
 
 The [manifest](candidate-manifest.json) pins allowlisted files. Existing output paths are not overwritten. The archive is a candidate for review, not a stable release.

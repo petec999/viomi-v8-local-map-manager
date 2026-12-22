@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Shared Lovelace view builder. Only entity IDs go into the card config."""
 DOMAIN = "viomi_v8_local"
-URL = "/local/viomi-native-map-card.js?v=0.2.0-beta.1"
+URL = "/local/viomi-native-map-card.js?v=0.2.0-beta.2"
 REQUIRED = {"native_archive": "image", "saved_floor_archive": "image",
             "floor_view": "select", "battery_level": "sensor"}
 GROUPS = {

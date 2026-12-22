@@ -75,7 +75,7 @@ Use the same bridge command with `--allow-transfer --recover source` to restore 
 
 ## Po polsku
 
-**Najpierw zainstaluj integrację przez [Marketplace](MARKETPLACE.md) lub [ręcznie](TESTERS.md#instalacja-po-polsku).** Po instalacji z Marketplace otwórz terminal z dostępem do katalogu konfiguracyjnego HA i rozpakuj źródła tej wersji poza www. Pomiń instalatory. Instrukcja dotyczy testowej wersji 0.2.0-beta.1. Pierwszą próbę zmiany mapy wykonaj pod nadzorem w obie strony **przed sprzątaniem**. Po jeździe robot może zmienić pliki, a mostek odmówi wtedy także powrotu do poprzedniej mapy. Przy jednej mapie pomiń przełączanie.
+**Najpierw zainstaluj integrację przez [Marketplace](MARKETPLACE.md) lub [ręcznie](TESTERS.md#instalacja-po-polsku).** Po instalacji z Marketplace otwórz terminal z dostępem do katalogu konfiguracyjnego HA i rozpakuj źródła tej wersji poza www. Pomiń instalatory. Instrukcja dotyczy testowej wersji 0.2.0-beta.2. Pierwszą próbę zmiany mapy wykonaj pod nadzorem w obie strony **przed sprzątaniem**. Po jeździe robot może zmienić pliki, a mostek odmówi wtedy także powrotu do poprzedniej mapy. Przy jednej mapie pomiń przełączanie.
 
 | Co widzisz w Maps | Co to znaczy |
 | --- | --- |
