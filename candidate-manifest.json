@@ -1,7 +1,7 @@
 {
   "version": "0.2.0-beta.1",
   "classification": "internal-release-candidate",
-  "source_commit": "a7acd4f81d00b20eb195fcb6c94413ee806f4087",
+  "source_commit": "cf2b46c717ba4150d21fddffe7f37a730f0f9c21",
   "source_repository": "petec999/viomi-v8-local-map-manager",
   "source_checkpoint": "f3d868f0ef4e08bebdd391f9c6521209dbab124d",
   "source_checkpoint_repository": "petec999/home-iot-telemetry",
@@ -55,7 +55,7 @@
     "tools/native_capture.py": "c4a3d0f2edf79b77533a61d473abd703b2051ee0",
     "tools/check-ha-access.py": "cda858d38fe7f193ab11ad1c587501bc8746041e",
     "tests/test_native_capture.py": "aaa17df4af189aae4034ec0a54dfdcbd9f493c30",
-    "tests/ha_runtime_smoke.py": "64e832de68695d13586ec1bdc7b1fc5a0b3e1d69",
+    "tests/ha_runtime_smoke.py": "41addf88923999d0e1c441bc68715ce81d2ec0b4",
     "tools/native_mrpt.py": "1c89b779569672346c4052ff7e69cbfa3a1f1099",
     "tools/native_inspect.py": "cdd296a2750ac26d6dc6c53f5e0afae6532a274b",
     "tests/test_native_inspect.py": "18b70d250466582b439748ee51aa40c7da14b96f",
