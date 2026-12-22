@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-rc.30 — supervised floor operations
+
+- Add an admin-only Maps card with one-use inspections, checked room selection and normal-mode MiIO dispatch.
+- Add the optional Linux bridge, separately enabled native transfer, rollback pair, recovery and synthetic checks. HA 0.1.0rc16. Physical validation pending.
+
 ## 0.1.0-rc.29 — independent tester setup
 
 - Add first-install checks, conflict protection and rollback for new files.

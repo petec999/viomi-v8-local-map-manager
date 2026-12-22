@@ -2,7 +2,9 @@
 
 Audit baseline: reference development checkpoint 2026.12.06-1 (source 005148c0391548bbed06a635c6a09da4c71c5146; stabilization checkpoint 4889dea3706d7d80a59f50c17cbd62456b44236d), standalone rc.23 (340196fbb81c42f180281968e4f54db1ff5b2315), reviewed 2026-12-07. The rc.24 review records differences; it is not a deployment or a claim that the implementations have been merged.
 
-## Two implementations, not two interchangeable installers
+**rc.30 update** · [Selected rooms, opt-in SSH transfer and recovery](OPERATIONS.md) are now available for supervised testing. The table and backlog below describe the historical rc.24 audit.
+
+## Historical comparison
 
 | Area | Household/reference | Standalone public candidate |
 | --- | --- | --- |
@@ -18,7 +20,7 @@ Audit baseline: reference development checkpoint 2026.12.06-1 (source 005148c039
 | SSH transport | Existing authorized key and normal service topology | Synthetic /tmp roundtrip and normal-service observation confirmed on reference unit; no SHA-256/stat applet required |
 | Acquisition without dock | Read-only has_newmap query returned [0]; no distinct native upstairs map confirmed | Reference-only experimental adapter with lease and guarded optional save; not part of portable component or proven hardware save |
 
-The standalone toolkit release number and the component manifest version are independent. The packaged HA component remains 0.1.0rc15; later toolkit revisions add command-line tools, tests or documentation. No second local poller should be installed for the same robot just to obtain the newer toolkit.
+Use the complete pinned toolkit and matching component. Keep a single local poller per device.
 
 ## Prioritized convergence
 

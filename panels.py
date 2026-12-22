@@ -10,7 +10,7 @@ import warnings
 from urllib.parse import urlsplit
 
 DOMAIN = "viomi_v8_local"
-URL = "/local/viomi-native-map-card.js?v=0.1.0rc15"
+URL = "/local/viomi-native-map-card.js?v=0.1.0rc16"
 REQUIRED = {"native_archive": "image", "saved_floor_archive": "image",
             "floor_view": "select", "battery_level": "sensor"}
 GROUPS = {
@@ -93,6 +93,7 @@ def dashboard(ids):
              "icon_tap_action": {"action": "more-info"}},
             controls, group("Cleaning")]),
         view("Maps", "maps", "map-outline", [
+            {"type": "custom:viomi-operations", "entity": vacuum},
             {"type": "markdown", "content": "### Archive viewer\nSnapshots only. Selecting a floor "
              "changes the preview. It never loads a map on the robot. Images appear after a private import."},
             {"type": "entities", "title": "Saved floors", "entities": [ids["floor_view"]]},

@@ -104,3 +104,48 @@ test("refresh status is separate from capture time and cannot make an archive li
   Object.assign(map.attributes,a,{snapshot_only:true,active_map_verified:false});
   assert.equal(liveDot(map,vacuum,getCrop(map.attributes),now),null);
 });
+
+test("operations require inspection and confirmation; no command on state updates", async () => {
+  const vm = require("node:vm");
+  const source = require("node:fs").readFileSync(require.resolve("../www/viomi-native-map-card.js"), "utf8");
+  const defined = {};
+  const elements = [];
+  const calls = [];
+  let approved = false;
+  const context = {
+    HTMLElement: class { replaceChildren() {} },
+    customElements: { get: key => defined[key], define: (k,v) => { defined[k] = v; } },
+    window: {confirm: () => approved},
+    document: {createElement() {
+      const o = {style:{},append(){},setAttribute(){}};
+      elements.push(o);
+      return o;
+    }}
+  };
+  vm.runInNewContext(source, context);
+  const c = new defined["viomi-operations"]();
+  c.setConfig({entity:"vacuum.test"});
+  const hass = {language:"pl",callWS: async m => {
+    calls.push(m);
+    return m.action === "inspect" ? {active:"ground", dock:"ground", rooms:[11],
+      map_id:1, targets:["upper"],ticket:"one"} : {acknowledged:[11]};
+  }};
+  c.hass = hass;
+  c.hass = hass;
+  assert.equal(calls.length, 0);
+  await c.run("inspect");
+  const find = t => elements.filter(el => el.textContent === t).at(-1);
+  const clean = find("Sprzątaj wybrane pokoje");
+  assert.ok(clean.disabled);
+  find("#11").onclick();
+  assert.ok(!clean.disabled);
+  await clean.onclick();
+  await find("Wczytaj upper").onclick();
+  assert.equal(calls.length, 1);
+  approved = true;
+  await clean.onclick();
+  assert.equal(calls[1].action, "clean");
+  assert.deepEqual([...calls[1].rooms], [11]);
+  assert.equal(calls[1].ticket, "one");
+  assert.equal(c.proof, null);
+});

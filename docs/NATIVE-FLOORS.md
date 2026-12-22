@@ -69,7 +69,7 @@ Verification reads the original archive, checks the stored archive SHA-256 and r
 
 ## View in Home Assistant
 
-Install the complete standalone custom component (current component version 0.1.0rc15) from the same pinned toolkit and restart HA as described in [the installation/update guide](HOME-ASSISTANT.md#2-install-the-standalone-ha-component). The integration adds a Select entity named **Saved floor to view (archive only)** and a separate Image entity named **Saved floor archive (uncalibrated)**. The existing latest archive image remains independent. After HA discovers the saved names, choose one using the standard Entities card. The selection starts at (none) after reload/restart; this avoids carrying forward an assumed physical floor.
+Install the complete standalone custom component (current component version 0.1.0rc16) from the same pinned toolkit and restart HA as described in [the installation/update guide](HOME-ASSISTANT.md#2-install-the-standalone-ha-component). The integration adds a Select entity named **Saved floor to view (archive only)** and a separate Image entity named **Saved floor archive (uncalibrated)**. The existing latest archive image remains independent. After HA discovers the saved names, choose one using the standard Entities card. The selection starts at (none) after reload/restart; this avoids carrying forward an assumed physical floor.
 
 To use the existing read-only native card, update its JavaScript resource to rc.15, then add a separate dashboard card for the saved-floor image. Example (substitute actual entity IDs):
 

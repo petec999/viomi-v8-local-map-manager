@@ -26,6 +26,17 @@ image = importlib.import_module(PACKAGE+".image")
 preview = importlib.import_module(PACKAGE+".native_preview")
 
 class RuntimeSmoke(unittest.TestCase):
+    def test_register_admin_operation(self):
+        from homeassistant.components import websocket_api
+        with patch.object(websocket_api, "async_register_command") as register:
+            self.assertTrue(asyncio.run(component.async_setup(SimpleNamespace(), {})))
+            handler = register.call_args.args[1]
+            self.assertEqual(handler._ws_command, "viomi_v8_local/operate")
+            message = dict(id=1, type=handler._ws_command, entity_id="vacuum.test",
+                           action="clean", rooms=[10], confirmed=True, ticket="ticket",
+                           floor="sample", active="sample")
+            self.assertEqual(handler._ws_schema(message), message)
+
     def test_domain_and_controls(self):
         manifest = json.loads((ROOT/"custom_components/viomi_v8_local/manifest.json").read_text())
         self.assertEqual(manifest["domain"], component.DOMAIN)

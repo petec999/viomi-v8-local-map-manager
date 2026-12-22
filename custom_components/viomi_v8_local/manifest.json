@@ -2,7 +2,7 @@
   "domain": "viomi_v8_local",
   "name": "Viomi V8 Local Map Manager",
   "config_flow": true,
-  "documentation": "https://github.com/petec999/viomi-v8-local-map-manager/blob/main/docs/HOME-ASSISTANT.md",
+  "documentation": "https://github.com/petec999/viomi-v8-local-map-manager/blob/testers/docs/TESTERS.md",
   "codeowners": [
     "@petec999"
   ],
@@ -12,6 +12,6 @@
     "construct==2.10.68",
     "python-miio==0.5.12"
   ],
-  "version": "0.1.0rc15",
+  "version": "0.1.0rc16",
   "issue_tracker": "https://github.com/petec999/viomi-v8-local-map-manager/issues"
 }

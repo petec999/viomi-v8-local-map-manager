@@ -121,6 +121,8 @@ class Setup(unittest.TestCase):
         self.assertTrue(board["require_admin"])
         self.assertFalse(board["show_in_sidebar"])
         self.assertEqual([x["path"] for x in self.ha.config["views"]], ["robot","maps","service"])
+        self.assertEqual(self.ha.config["views"][1]["cards"][0],
+                         {"type":"custom:viomi-operations", "entity":"vacuum.renamed"})
         self.assertNotIn("unita", json.dumps(self.ha.config))
         for button in self.ha.config["views"][0]["cards"][1]["cards"]:
             tap = button["tap_action"]

@@ -4,7 +4,7 @@
 
 Use an isolated Home Assistant **2026.12** test instance and one stock **viomi.vacuum.v8**, firmware **3.5.3_0017**. Back up HA first. This branch is a manual test candidate. Skip it on systems with the household adapter or another local poller for this robot. Keep the robot docked during setup.
 
-**What you get** — one integration configured through HA and a separate admin dashboard with **Robot**, **Maps**, and **Service** tabs. The installer sends no vacuum commands. Normal use of the control buttons can move the robot. Maps are private snapshots. Selecting a saved floor only changes the image. Room cleaning, physical map transfer and the household bridge remain outside this build.
+The installer creates the integration files and a separate admin dashboard with **Robot**, **Maps**, and **Service** tabs. Setup sends no vacuum commands. The [optional bridge](OPERATIONS.md) enables room selection and separately gated map changes. Normal control buttons can move the robot.
 
 ## 1. Install the files
 
@@ -50,6 +50,8 @@ The first run lists the selected vacuum and planned changes. The second uses the
 5. Otwórz **/viomi-v8/robot** pod adresem swojego HA i odśwież przeglądarkę. Panel jest dostępny dla administratora. Górne zakładki obejmują sterowanie, archiwa map oraz diagnostykę. Opcja `--sidebar` dodaje skrót z lewej. Bez niej zachowasz dotychczasowe menu. Po świeżej instalacji mapy pojawią się dopiero po imporcie własnych danych. Wybór piętra zmienia podgląd bez wgrywania mapy do robota.
 6. Powtórz wykonanie z identycznymi opcjami. Oba pola tworzenia powinny mieć wartość false. Jeśli przerwano połączenie, najpierw sprawdź stan w HA. Przy wycofaniu usuń wyłącznie utworzony panel, nieużywany zasób, wpis testowej integracji i jej własne pliki. Szczegóły poniżej.
 
+7. [Sprzątanie pokoi i zmiana mapy](OPERATIONS.md#po-polsku) wymagają osobnego mostka. Zapis mapy restartuje robota.
+
 ## Test report
 
 Record the branch and commit, HA version and installation type, robot model and firmware. Give PASS, FAIL or SKIP for each item. Include a short sanitized error and expected result for failures.
@@ -60,6 +62,7 @@ Record the branch and commit, HA version and installation type, robot model and 
 - [ ] Button confirmation cancelled without movement
 - [ ] Empty archive and optional private snapshot display
 - [ ] Service values, reload and repeat installation without duplicates
+- [ ] Optional bridge, room ID check, cancellation, supervised single room and separate map round trip
 - [ ] Removal or restore from backup
 
 Do not attach full logs, HA exports, tokens, MAC addresses, IPs, room names, maps, keys or camera images. Use synthetic data when reproducing issues.

@@ -2,7 +2,7 @@
 
 For the automated installation and dashboard setup follow [Testers](TESTERS.md). The manual steps below are an alternative.
 
-**Current public toolkit:** 0.1.0-rc.29. **Packaged HA component:** 0.1.0rc15. Target: stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. This candidate contains an actual HA custom component, a local native-map diagnostic collector, reconstructed MRPT inspector and private HA archive image, the owner SSH setup guide and the original offline tools. The public component is adapted from the working household implementation, but it has not yet been installed and exercised on a second physical V8.
+**Current public toolkit:** 0.1.0-rc.30. **Packaged HA component:** 0.1.0rc16. Target: stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. This candidate contains an actual HA custom component, a local native-map diagnostic collector, reconstructed MRPT inspector and private HA archive image, the owner SSH setup guide and the original offline tools. The public component is adapted from the working household implementation, but it has not yet been installed and exercised on a second physical V8.
 
 Start with the [numbered user manual](USER-GUIDE.md). This page contains the detailed HA procedure. Run relative tool commands from the verified candidate root; see [getting the software](USER-GUIDE.md#2-get-a-verified-candidate).
 
@@ -21,7 +21,7 @@ Start with the [numbered user manual](USER-GUIDE.md). This page contains the det
 | Dedicated SSH | Owner-configured stock Dropbear, strict host verification and separate key |
 | Native map collector | Two matching read-only captures, private ZIP, SHA-256 manifest |
 | Map images | Offline PNG/SVG tools for exported visualization maps; private MRPT-reference HA archive image (raw mode optional); no calibrated live image provider shipped |
-| Interactive rooms, wall writes, floor switching | Not included; awaiting portable implementation and hardware qualification |
+| Selected rooms, physical floor changes | [Experimental admin card and companion](OPERATIONS.md). Wall writes remain unsupported. |
 | Persisted cleaning history / last successful status | Reference installation has separate entities; public component does not yet include them |
 
 MiIO and SSH are complementary. Normal vacuum telemetry/control does not require SSH; SSH enables read-only native map collection. A compatible separate map-image provider will be needed for future interactive map control. Never infer that a cloud image matches the current native map solely because the image is available.
@@ -119,7 +119,7 @@ The PNG represents unsigned serialized 8-bit values in storage row order, not ca
 
 ## 4c. Display the private native archive in HA
 
-Install/update the complete standalone component from the same pinned toolkit as described in section 2 and restart HA. Its current manifest version is 0.1.0rc15. The integration creates a separate image entity named **Native map archive (uncalibrated)** for the configured robot. It is initially unavailable. It never issues SSH or MiIO commands and does not infer a live floor from a stored image.
+Install/update the complete standalone component from the same pinned toolkit as described in section 2 and restart HA. Its current manifest version is 0.1.0rc16. The integration creates a separate image entity named **Native map archive (uncalibrated)** for the configured robot. It is initially unavailable. It never issues SSH or MiIO commands and does not infer a live floor from a stored image.
 
 Capture a new archive with rc.7 or later using section 4. The collector records the verified Wi-Fi MAC. Old archives without that field remain valid inputs to the offline inspector, but cannot be published as a device-bound preview. Do not edit an old manifest to add a MAC; recapture instead.
 
