@@ -1,6 +1,10 @@
 # Home Assistant deployment: portable candidate
 
-**Current public toolkit:** 0.1.0-rc.28. **Packaged HA component:** 0.1.0rc15. Target: stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. This candidate contains an actual HA custom component, a local native-map diagnostic collector, reconstructed MRPT inspector and private HA archive image, the owner SSH setup guide and the original offline tools. The public component is adapted from the working household implementation, but it has not yet been installed and exercised on a second physical V8.
+**[Marketplace · PL / EN](MARKETPLACE.md)** — The automatic dashboard is included. Use the manual installation instructions below only for a separate installation.
+
+For the automated installation and dashboard setup follow [Testers](TESTERS.md). The manual steps below are an alternative.
+
+**Current public toolkit:** 0.2.0-beta.2. **Packaged HA component:** 0.2.0-beta.2. Target: stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. This candidate contains an actual HA custom component, a local native-map diagnostic collector, reconstructed MRPT inspector and private HA archive image, the owner SSH setup guide and the original offline tools. The public component is adapted from the working household implementation, but it has not yet been installed and exercised on a second physical V8.
 
 Start with the [numbered user manual](USER-GUIDE.md). This page contains the detailed HA procedure. Run relative tool commands from the verified candidate root; see [getting the software](USER-GUIDE.md#2-get-a-verified-candidate).
 
@@ -19,10 +23,10 @@ Start with the [numbered user manual](USER-GUIDE.md). This page contains the det
 | Dedicated SSH | Owner-configured stock Dropbear, strict host verification and separate key |
 | Native map collector | Two matching read-only captures, private ZIP, SHA-256 manifest |
 | Map images | Offline PNG/SVG tools for exported visualization maps; private MRPT-reference HA archive image (raw mode optional); no calibrated live image provider shipped |
-| Interactive rooms, wall writes, floor switching | Not included; awaiting portable implementation and hardware qualification |
+| Selected rooms, physical floor changes | [Experimental admin card and companion](OPERATIONS.md). Wall writes remain unsupported. |
 | Persisted cleaning history / last successful status | Reference installation has separate entities; public component does not yet include them |
 
-MiIO and SSH are complementary. Normal vacuum telemetry/control does not require SSH; SSH enables read-only native map collection. A compatible separate map-image provider will be needed for future interactive map control. Never infer that a cloud image matches the current native map solely because the image is available.
+Basic vacuum telemetry and control use MiIO. The collector reads native files over SSH. The optional bridge uses SSH for map identity and separately enabled transfers. Room commands use the IDs verified by the bridge. Never infer that a cloud image matches the current native map solely because the image is available.
 
 ## 1. Prepare the device
 
@@ -39,7 +43,7 @@ This is a manual installation candidate, **not yet a HACS release**. Use a test 
 3. If you already have another local integration polling this robot, disable it in the HA UI before enabling this candidate. This component deliberately uses the distinct domain viomi_v8_local so it does not overwrite the household xiaomi_viomi component. No automatic entity-ID migration is offered. Do not run two local polling integrations for one device.
 4. Restart HA Core through Settings → System. If the component cannot load, stop and inspect the logs; do not install arbitrary dependencies or overwrite the legacy component. HA reads the pinned requirements from manifest.json.
 5. In Settings → Devices & services → Add integration, search for **Viomi V8 Local Map Manager**. Supply your robot's own address, local token (32 hex characters) and display name. The config flow checks the actual device model and unique MAC before creating an entry.
-6. Verify the vacuum and diagnostic sensor entities. Check that the reported state, battery and firmware match the real stationary robot. Test only normal built-in vacuum controls under supervision on a safe floor; no arbitrary raw command service or map-changing command is provided by this component.
+6. Verify the vacuum and diagnostic sensor entities. Check that the reported state, battery and firmware match the real stationary robot. Test only normal built-in vacuum controls under supervision on a safe floor. For the optional admin card and its separate local companion see [room and floor operations](OPERATIONS.md).
 
 For step 2 on a fresh HA OS installation, run the following in the HA terminal, from the pinned candidate root. This intentionally refuses an existing target; for upgrades use the backed-up complete-directory procedure below instead. If the robot already has a local poller, first disable it in the HA UI.
 
@@ -57,7 +61,7 @@ If the terminal does not have /config, substitute the actual HA configuration mo
 
 If the token/address changes, remove/re-add this candidate entry using the HA UI; entity IDs and automations may need updating. No manual editing of .storage is necessary.
 
-**Update and rollback (standalone only):** Stop any foreground preview worker or acquisition experiment and keep the robot idle. Make a full HA backup and a private copy of the complete current component directory. Review the new release's manifest, component version, compatibility notes and preview format before replacing the complete `viomi_v8_local` directory; do not overwrite `xiaomi_viomi`. Restart Core once, verify the existing entity IDs, device identity, fresh telemetry and image availability before allowing normal controls. If verification fails, disable the candidate, restore the backed-up component and matching resource version/configuration, restart, and re-enable only the intended integration. Retain private archives separately. Downgrade preview formats only as documented in the relevant preview/card instructions. If migrating between domains, update entity references explicitly and keep the old integration disabled until rollback or migration is complete.
+**Update and rollback (standalone only):** Check for an [interrupted transfer](OPERATIONS.md#recovery) before stopping the idle bridge. Stop any foreground preview worker or acquisition experiment and keep the robot idle. Make a full HA backup and a private copy of the complete current component directory. Review the new release's manifest, component version, compatibility notes and preview format before replacing the complete `viomi_v8_local` directory; do not overwrite `xiaomi_viomi`. Restart Core once, verify the existing entity IDs, device identity, fresh telemetry and image availability before allowing normal controls. If verification fails, disable the candidate, restore the backed-up component and matching resource version/configuration, restart, and re-enable only the intended integration. Retain private archives separately. Downgrade preview formats only as documented in the relevant preview/card instructions. If migrating between domains, update entity references explicitly and keep the old integration disabled until rollback or migration is complete.
 
 ## 3. SSH setup for native capture
 
@@ -117,7 +121,7 @@ The PNG represents unsigned serialized 8-bit values in storage row order, not ca
 
 ## 4c. Display the private native archive in HA
 
-Install/update the complete standalone component from the same pinned toolkit as described in section 2 and restart HA. Its current manifest version is 0.1.0rc15. The integration creates a separate image entity named **Native map archive (uncalibrated)** for the configured robot. It is initially unavailable. It never issues SSH or MiIO commands and does not infer a live floor from a stored image.
+Install/update the complete standalone component from the same pinned toolkit as described in section 2 and restart HA. Its current manifest version is 0.2.0-beta.2. The integration creates a separate image entity named **Native map archive (uncalibrated)** for the configured robot. It is initially unavailable. It never issues SSH or MiIO commands and does not infer a live floor from a stored image.
 
 Capture a new archive with rc.7 or later using section 4. The collector records the verified Wi-Fi MAC. Old archives without that field remain valid inputs to the offline inspector, but cannot be published as a device-bound preview. Do not edit an old manifest to add a MAC; recapture instead.
 
@@ -180,9 +184,9 @@ The [shell executor rehearsal](NATIVE-TRANSFER-EXECUTOR.md) performs actual shel
 
 The [transport probe](NATIVE-SSH-TRANSPORT.md) is read-only by default and offers an explicit stationary docked scratch roundtrip of generated bytes in /tmp. No native map or service write is enabled. The pose observer now hashes bounded native reads on the controller.
 
-## 5. Device-side code and future transactions
+## 5. Device-side code and supervised transactions
 
-No new permanent native-map daemon is required by the reference implementation. The collector/controller live on HA; temporary shell code is sent over SSH to the stock system. The public collector's temporary shell code only reads files. The household research controller also sent state-changing code to isolate writers, stage and verify map files, restart the normal application, and retain a transaction journal/rollback on HA. That **write path is not shipped in this public candidate**.
+The collector reads files over SSH. The optional [operations bridge](OPERATIONS.md) runs beside HA Core and serves one device through a private Unix socket. It does not install a daemon on the robot. Room control sends a checked MiIO command. Enabling `--allow-transfer` additionally permits the administrator to confirm a map transfer. This writes files on the robot and restarts it twice. Keep both backups and resolve any pending journal before upgrading or uninstalling.
 
 Reference native files include carto_slam.data, resume_data.info, customer_map_list_path.plan, map-specific scheme_data.info files and the lifecycle marker memory_map_specail.ini. They are not equivalent to a visualization map. See [release gates](../RELEASE.md) for the distinction between the confirmed identical-map replay and not-yet-qualified multi-floor navigation. Never restore an unknown map or start cleaning from unverified geometry.
 

@@ -13,6 +13,8 @@ from .const import DOMAIN
 SCHEMA=vol.Schema({
     vol.Required(CONF_HOST):vol.All(str, vol.Match(r"^[A-Za-z0-9][A-Za-z0-9.:-]{0,253}$")),
     vol.Required(CONF_TOKEN):vol.All(str, vol.Match(r"^[0-9a-fA-F]{32}$"), lambda s: s.lower()),
+    vol.Optional("auto_dashboard", default=True): bool,
+    vol.Optional("sidebar", default=False): bool,
     vol.Optional(CONF_NAME,default="Viomi V8 Local"):str,
 })
 

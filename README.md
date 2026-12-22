@@ -1,8 +1,28 @@
 # Viomi V8 Local Map Manager for Home Assistant
 
-[![Offline checks](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml/badge.svg)](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml)
+## Marketplace · 0.2.0-beta.2
 
-**Release candidate: 0.1.0-rc.28.** Packaged HA component: **0.1.0rc15**. Independent project for the stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. Not a stable HACS release or a qualified native-map restoration tool.
+[Otwórz w Marketplace / Open in Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=petec999&repository=viomi-v8-local-map-manager&category=integration) · [Instrukcja PL / EN](docs/MARKETPLACE.md) · [Zgłoś wynik / Report results](https://github.com/petec999/viomi-v8-local-map-manager/issues/new?template=viomi-beta.yml)
+
+**Home Assistant 2026.12+ · Viomi V8 · 3.5.3_0017.** Wybierz **Zainstaluj inną wersję → 0.2.0-beta.2**, dodaj robota i otwórz na swoim HA **`/viomi-v8/robot`**. Pulpit i karty są w pakiecie. Nie uruchamiaj dodatkowo skryptów instalacyjnych. Mostek do map i pokoi jest opcjonalny. Wersja do testów pod nadzorem.
+
+Select **Install another version → 0.2.0-beta.2**, [add your robot](https://my.home-assistant.io/redirect/config_flow_start/?domain=viomi_v8_local) and open **`/viomi-v8/robot`** in HA. The integration serves both cards and manages its own dashboard. Basic use needs no terminal. [Advanced map control](docs/OPERATIONS.md) requires a separate SSH companion and independent hardware validation.
+
+## Alternative manual installation
+
+**[Instalacja ręczna krok po kroku](docs/TESTERS.md#instalacja-po-polsku)** · [Archiwa i pokoje](docs/OPERATIONS.md#po-polsku) · [Zmiana piętra](docs/OPERATIONS.md#5-test-zmiany-mapy) · [Odzyskiwanie](docs/OPERATIONS.md#6-odzyskiwanie) · [Raport testera](docs/TESTERS.md#raport-testera)
+
+Na początek wystarczy instalacja integracji i panelu. Program tworzy trzy zakładki bez dodawania skrótu w lewym menu. Dostęp SSH do robota jest potrzebny dopiero do wykonania kopii lub uruchomienia mostka. Jeśli masz dwie mapy, sprawdź przełączenie w obie strony przed jazdą. Zmiana plików podczas sprzątania może zablokować powrót.
+
+**[Download the test build](https://github.com/petec999/viomi-v8-local-map-manager/archive/refs/heads/testers.zip)** · **[Install from scratch](docs/TESTERS.md)**
+
+Install the integration and create a dedicated HA dashboard with three tabs. **Robot** controls the vacuum, **Maps** displays private archives and **Service** shows maintenance and diagnostics. Both installers preview changes by default. Existing dashboards stay intact. The separate [home branch](https://github.com/petec999/viomi-v8-local-map-manager/tree/home) is for maintaining an existing household installation.
+
+**[Rooms and physical map changes](docs/OPERATIONS.md)** — The optional local bridge enables supervised cleaning of selected rooms. Physical transfer requires a separate opt-in and two robot restarts. Read the recovery procedure first. Use the [test checklist](docs/TESTERS.md#test-report).
+
+[![Offline checks](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml/badge.svg?branch=testers)](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml)
+
+**Release candidate: 0.2.0-beta.2.** Packaged HA component: **0.2.0-beta.2**. Independent project for the stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. Not a stable HACS release or a qualified native-map restoration tool.
 
 Local MiIO telemetry and basic vacuum control, private native-map capture over owner-authorized SSH, and offline MRPT analysis and archive views. Routine local operation does not use Xiaomi Cloud credentials; initial pairing and authorized token acquisition may require the vendor app. Basic controls and offline inspection do not require root SSH.
 
@@ -38,8 +58,9 @@ The [complete user manual](docs/USER-GUIDE.md) is organized by what you want to 
 | Native SSH capture, structural validation | Implemented; reference hardware capture succeeded |
 | Native archive image, 5% crop, candidate room colors | Implemented; archive only, not a calibrated live map |
 | Named floor library and optional docked refresh | Implemented; select changes display only |
-| Room/zone control, wall editing, cleaning history | Not included in portable component; [parity backlog](docs/FEATURE-PARITY.md) |
-| Native floor switch/restore | Not qualified; offline planning and rehearsal only |
+| Selected rooms | Experimental admin card and optional local companion |
+| Zones, wall editing, cleaning history | [Parity backlog](docs/FEATURE-PARITY.md) |
+| Native floor switch/restore | Experimental opt-in, exact archive match, physical validation pending |
 | Off-dock map acquisition | Reference-only [experiment](docs/NO-DOCK-ACQUISITION.md), not part of portable component |
 
 The red position marker is withheld on native archives. Current map identity, physical floor and pose calibration must be verified before enabling map-directed navigation. A saved map does not prove that the robot is currently using it.
@@ -76,7 +97,7 @@ Obtain the pinned source as described in [chapter 2](docs/USER-GUIDE.md#2-get-a-
 
 ```sh
 python3 build_candidate.py --self-test
-python3 build_candidate.py --output /tmp/viomi-0.1.0-rc.28.zip
+python3 build_candidate.py --output /tmp/viomi-0.2.0-beta.2.zip
 ```
 
 The [manifest](candidate-manifest.json) pins allowlisted files. Existing output paths are not overwritten. The archive is a candidate for review, not a stable release.

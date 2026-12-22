@@ -1,6 +1,10 @@
 # User manual — Viomi V8 Local Map Manager
 
-**Edition: 0.1.0-rc.28 toolkit; HA component 0.1.0rc15.** Start here, not with the changelog. This is a release candidate for the stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. It is not a stable HACS release or a verified native-map restore solution. Each chapter points to its detailed procedure and defines the result required before proceeding.
+**[Marketplace · PL / EN](MARKETPLACE.md)** — The automatic dashboard is included. Use the manual installation instructions below only for a separate installation.
+
+**Edition: 0.2.0-beta.2 toolkit; HA component 0.2.0-beta.2.** Start here, not with the changelog. This is a release candidate for the stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. It is not a stable HACS release or a verified native-map restore solution. Each chapter points to its detailed procedure and defines the result required before proceeding.
+
+**[Install and create the dashboard](TESTERS.md)** · [Rooms, map switch and recovery](OPERATIONS.md) · [Instrukcja po polsku](TESTERS.md#instalacja-po-polsku)
 
 ## Contents
 
@@ -43,22 +47,22 @@ Python 3.10+ and OpenSSH are required for the terminal tools; the CI matrix cove
 
 ## 2. Get a verified candidate
 
-Use the versioned checkpoint, not a moving main branch or a mixture of files from different candidates. From your Linux/HA terminal, choose a private location outside HA's www directory. If Git is installed:
+For manual setup follow the [tester installation](TESTERS.md). Record the exact testers commit and keep one complete revision. From your Linux/HA terminal, choose a private location outside HA's www directory. If Git is installed:
 
 ```sh
-git clone --branch checkpoint/0.1.0-rc.28 --single-branch \
+git clone --branch testers --single-branch \
     https://github.com/petec999/viomi-v8-local-map-manager.git viomi-release
 cd viomi-release
 git rev-parse HEAD
 python3 build_candidate.py --self-test
 ```
 
-Alternatively, select the same checkpoint in GitHub's branch selector, choose Code → Download ZIP, and extract the source into a private directory on the terminal host. Change into the directory containing candidate-manifest.json and build_candidate.py, and run the same self-test. A Git clone is not needed for this route. Compare the selected revision with the published checkpoint; the manifest verifies file integrity, not the authenticity of an untrusted download.
+Alternatively, select the same testers revision in GitHub's branch selector, choose Code → Download ZIP, and extract the source into a private directory on the terminal host. Change into the directory containing candidate-manifest.json and build_candidate.py, and run the same self-test. A Git clone is not needed for this route. Compare the selected revision with the recorded commit; the manifest verifies file integrity, not the authenticity of an untrusted download.
 
 All relative Python/tool paths in this manual and linked procedures assume that **current working directory is the candidate root**. Keep the candidate source for later updates and rollback. The optional deterministic review ZIP can be built with a new output path:
 
 ```sh
-python3 build_candidate.py --output /tmp/viomi-0.1.0-rc.28.zip
+python3 build_candidate.py --output /tmp/viomi-0.2.0-beta.2.zip
 ```
 
 Expected: PASS from self-test. Refusal, missing source or hash mismatch means stop and obtain the complete pinned candidate; do not edit the manifest.
@@ -103,13 +107,13 @@ python3 tools/check-ha-access.py \
     --key "$KEY" --known-hosts "$KNOWN"
 ```
 
-Add --legacy-v8 to SSH-based tools only if the verified stock server requires those older per-device algorithms. Do not disable host verification. Expected: PASS for trusted host key, authorized root and matching Wi-Fi MAC. A new host key, wrong MAC or password prompt in key-only mode is a failure, not a reason to bypass checks.
+Only when required by the verified stock server, use `--legacy-v8` for access checks and capture. The operations bridge uses `--legacy` instead. Do not disable host verification. Expected: PASS for trusted host key, authorized root and matching Wi-Fi MAC. A new host key, wrong MAC or password prompt in key-only mode is a failure, not a reason to bypass checks.
 
 ## 4. Install and configure Home Assistant
 
 Read [HA deployment](HOME-ASSISTANT.md#2-install-the-standalone-ha-component) for the full procedure. The local MiIO token (32 hex characters) is distinct from the SSH password/key. Use your own trusted token source. If necessary, chapter 3's access tool supports the explicitly interactive --show-miio-token option; see [token instructions](HOME-ASSISTANT.md#3-ssh-setup-for-native-capture). Never screenshot or paste the token into an issue.
 
-For a new standalone installation, copy the complete custom_components/viomi_v8_local directory from this candidate into HA's custom_components directory. Do not merge it with an existing xiaomi_viomi directory. If another local integration is already polling this robot, disable that integration first. Follow the [exact copy and restart instructions](HOME-ASSISTANT.md#2-install-the-standalone-ha-component), then in Settings → Devices & services → Add integration choose Viomi V8 Local Map Manager, supply the address, token and display name. HA checks the model and unique MAC.
+For the automated installation and all three dashboard tabs follow [the tester guide](TESTERS.md). For a manual installation, copy the complete custom_components/viomi_v8_local directory from this candidate into HA's custom_components directory. Do not merge it with an existing xiaomi_viomi directory. If another local integration is already polling this robot, disable that integration first. Follow the [exact copy and restart instructions](HOME-ASSISTANT.md#2-install-the-standalone-ha-component), then in Settings → Devices & services → Add integration choose Viomi V8 Local Map Manager, supply the address, token and display name. HA checks the model and unique MAC.
 
 In the entity list confirm the actual vacuum entity ID (update VAC in chapter 3 if necessary), battery, firmware and normal state while stationary. Confirm normal start/pause/stop/return/fan-speed controls only under safe supervision. Fresh capture-related telemetry must be available before native capture. Expected: normal local controls, no duplicate local poller. Archive image entities are initially unavailable until publication.
 
@@ -148,7 +152,7 @@ Save an actual, separately captured floor as a named slot:
 
 ```sh
 python3 tools/native_floor_library.py --config-dir "$CFG" --mac "$MAC" \
-    save ground "$DATA/ground-native.zip"
+    save ground "$DATA/ground-native.zip" --render rooms
 python3 tools/native_floor_library.py --config-dir "$CFG" --mac "$MAC" list
 python3 tools/native_floor_library.py --config-dir "$CFG" --mac "$MAC" verify ground
 ```
@@ -161,6 +165,8 @@ Optional [archive refresh](NATIVE-REFRESH.md) runs only while docked and uses pr
 
 ## 8. Daily use and troubleshooting
 
+For [supervised room selection and floor changes](OPERATIONS.md) use the separate operations card in Maps. One matched archive is enough for room control. For two floors, complete a round trip before cleaning. A changed native file after a run can cause the next exact comparison to fail. Check the [recovery procedure](OPERATIONS.md#recovery) before attempting a transfer.
+
 | Result | Next safe action |
 | --- | --- |
 | Device unavailable or stale | Check LAN and actual token; wait for fresh telemetry before capture or control |
@@ -172,7 +178,7 @@ Optional [archive refresh](NATIVE-REFRESH.md) runs only while docked and uses pr
 | Duplicate slot/filename | Preserve existing archive and choose a new path only for genuinely distinct new evidence |
 | Worker interrupted | Check the physical robot, retain private evidence; stop worker before updating or manually moving bundles |
 
-Current public functionality is basic local controls and private read-only archive views. Cleaning history, additional rooms, room/zone navigation and wall editing are reference features not yet ported to the standalone component. See [feature comparison](FEATURE-PARITY.md).
+See [supervised room control and physical transfer](OPERATIONS.md) for the optional bridge. Zone editing, virtual wall writes and history remain outside this build.
 
 ## 9. Updates and rollback
 

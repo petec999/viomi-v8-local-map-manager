@@ -1,10 +1,14 @@
-# Native map dashboard card (read-only candidate)
+# Dashboard cards for Viomi V8
+
+**[Marketplace · PL / EN](MARKETPLACE.md)** — The automatic dashboard is included. Use the manual installation instructions below only for a separate installation.
+
+One JavaScript module registers two cards. The archive viewer below is read-only. The separate [operations card](#manual-operations-card) can issue robot commands. The [automated installer](TESTERS.md) sets up both cards for storage mode.
 
 The public card reproduces the display-only 5% padding convention and red position marker design from the household implementation. The native archive provider and the qualified live-map interface are intentionally separate.
 
 ## Install
 
-Use the complete standalone component (current manifest version 0.1.0rc15) from the same pinned toolkit. The toolkit release number is independent of the component and card resource version. Copy only `www/viomi-native-map-card.js` from this repository into the HA configuration directory's `www/viomi-native-map-card.js`. This is static code only: never copy real map files, credentials, or previews into www.
+Use the complete standalone component (current manifest version 0.2.0-beta.2) from the same pinned toolkit. The toolkit release number is independent of the component and card resource version. Copy only `www/viomi-native-map-card.js` from this repository into the HA configuration directory's `www/viomi-native-map-card.js`. This is static code only: never copy real map files, credentials, or previews into www.
 
 From the candidate root in the HA terminal, back up an existing static resource before replacing it. For a first installation only:
 
@@ -17,7 +21,7 @@ mkdir -p "$CFG/www" &&
 cp www/viomi-native-map-card.js "$CFG/www/viomi-native-map-card.js"
 ```
 
-In Settings > Dashboards > Resources (enable advanced mode if necessary), add `/local/viomi-native-map-card.js?v=0.1.0rc15` as a JavaScript module. Create a manual card using the actual entity IDs:
+In Settings > Dashboards > Resources (enable advanced mode if necessary), add `/local/viomi-native-map-card.js?v=0.2.0-beta.2` as a JavaScript module. Create a manual card using the actual entity IDs:
 
 ```yaml
 type: custom:viomi-native-map-card
@@ -27,6 +31,35 @@ full_map: false
 ```
 
 The example IDs are placeholders. The entity must be the configured native image entity. No room actions, arbitrary URLs, or service calls are included. Roll back a first installation by removing the added resource and card. For an update, restore the backed-up matching static resource and dashboard configuration. The card does not modify original archive files or send robot commands.
+
+## Manual operations card
+
+For YAML-managed resources, merge the following entry into the existing Lovelace resource list, preserving other entries. Use this only when HA already manages resources through YAML. With storage resources use the UI or `panels.py`. Register the module once.
+
+```yaml
+lovelace:
+  resource_mode: yaml
+  resources:
+    - url: /local/viomi-native-map-card.js?v=0.2.0-beta.2
+      type: module
+```
+
+Add the following **separate** manual card on an administrator dashboard after installing the matching component and resource. Replace the vacuum entity. Omit `room_names` until you have verified actual IDs. Never copy a floor plan or secret into the card. The [local bridge](OPERATIONS.md) must be running for inspection and room control. Physical transfer requires a separate opt-in.
+
+**Po polsku.** W edytorze pulpitu dodaj kartę ręczną lub edytuj istniejącą kartę operacji. Wpisz własną encję. Poniższe numery pokoi to przykład. Zastąp je potwierdzonymi numerami z odczytu albo pomiń cały blok `room_names`. Nazwa `ground` lub `upper` musi odpowiadać nazwie archiwum. Po ręcznej edycji `panels.py` wykryje zmianę i ochroni pulpit przed nadpisaniem.
+
+```yaml
+type: custom:viomi-operations
+entity: vacuum.your_viomi
+room_names:
+  ground:
+    "10": Gabinet
+    "11": Salon
+  upper:
+    "10": Sypialnia
+```
+
+The same ID can mean different rooms on different maps. Labels affect display only. For the archive viewer use `map_entity` and `vacuum_entity` as shown above. The operations card uses `entity`.
 
 ## Content crop
 

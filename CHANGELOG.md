@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.2.0-beta.2 — Marketplace validation
+
+- Let Home Assistant manage shared dependency versions, with minimums for python-miio and construct.
+- Declare config-entry-only setup, local network connectivity and the cleaning category.
+- Run HACS and hassfest checks on each public build. The three-tab dashboard and optional bridge remain unchanged.
+- Keep this a supervised preview pending independent hardware testing.
+
+## 0.2.0-beta.1 — Marketplace preview
+
+- Package the three-tab Viomi dashboard, both JavaScript cards, branding and translations inside the integration. No separate panel installer is required for new Marketplace entries.
+- Build the view from that robot's current entity registry. Preserve existing dashboards, offer an optional sidebar shortcut, and remove only the owned view on unload.
+- Keep physical map transfers separately gated. Supervised verification with an independent robot is pending. See [installation and rollback](docs/MARKETPLACE.md).
+
+## 0.1.0-rc.30 — supervised floor operations
+
+- Add an admin-only Maps card with one-use inspections, checked room selection and normal-mode MiIO dispatch.
+- Add the optional Linux bridge, separately enabled native transfer, rollback pair, recovery and synthetic checks. HA 0.1.0rc16. Physical validation pending.
+
+## 0.1.0-rc.29 — independent tester setup
+
+- Add first-install checks, conflict protection and rollback for new files.
+- Discover renamed entities and create a separate admin dashboard through HA WebSocket.
+- Include English and Polish setup, repeat-install tests and a sanitized feedback checklist. HA integration remains 0.1.0rc15.
+
 ## 0.1.0-rc.28 — physical ADB connector clarification
 
 - Record the reference owner's confirmation that the micro-USB service connector is visible inside the battery compartment after battery removal. Add safe power-off and battery-access prerequisites; do not infer USB-only power or an unverified battery reconnection procedure.

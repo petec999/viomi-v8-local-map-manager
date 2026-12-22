@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import patch, AsyncMock
 from datetime import datetime, timezone
 import tempfile
 
@@ -26,6 +26,79 @@ image = importlib.import_module(PACKAGE+".image")
 preview = importlib.import_module(PACKAGE+".native_preview")
 
 class RuntimeSmoke(unittest.TestCase):
+    def test_marketplace_install_contract(self):
+        from homeassistant.components.marketplace.repositories.base import RepositoryManifest
+        from homeassistant.components.marketplace.repositories.integration import _check_loadable_manifest
+        metadata = RepositoryManifest.from_dict(json.loads((ROOT/"hacs.json").read_bytes()))
+        self.assertEqual(metadata.homeassistant, "2026.12.0")
+        self.assertEqual(metadata.name, "Viomi V8 Local Map Manager")
+        _check_loadable_manifest(ROOT/"custom_components"/component.DOMAIN, component.DOMAIN)
+
+    def test_generated_lovelace_lifecycle(self):
+        import orjson
+        from homeassistant.components import frontend
+        from homeassistant.components.lovelace.const import LOVELACE_DATA
+        from unittest.mock import Mock
+        from test_tester_setup import entities
+        ui = component.ui
+        modules = frontend.UrlManager(lambda *_: None, [])
+        dashboards = {None: object()}
+        hass = SimpleNamespace(data={LOVELACE_DATA: SimpleNamespace(dashboards=dashboards),
+                                     frontend.DATA_EXTRA_MODULE_URL: modules},
+                               bus=SimpleNamespace(async_fire=Mock()))
+        first = SimpleNamespace(entry_id="robotone", title="First", data={"auto_dashboard":True})
+        other = SimpleNamespace(entry_id="robottwo", title="Other", data={"auto_dashboard":True, "sidebar":True})
+        manual = SimpleNamespace(entry_id="manual", title="Manual", data={})
+        ui.attach(hass, manual)
+        self.assertFalse(modules.urls)
+        ui.attach(hass, first)
+        ui.attach(hass, first)
+        ui.attach(hass, other)
+        self.assertEqual(len(modules.urls), 1)
+        self.assertEqual(len(dashboards), 3)
+        board = dashboards["viomi-v8"]
+        self.assertFalse(board.config["show_in_sidebar"])
+        self.assertTrue(board.config["require_admin"])
+        self.assertTrue(frontend.async_panel_exists(hass, "viomi-v8"))
+        self.assertTrue(dashboards["viomi-v8-robottwo"].config["show_in_sidebar"])
+        rows = [SimpleNamespace(as_partial_dict=r) for r in entities("vacuum.sample",first.entry_id)]
+        with patch.object(ui.er, "async_get"), patch.object(ui.er, "async_entries_for_config_entry", return_value=rows):
+            payload = orjson.loads(orjson.dumps(asyncio.run(board.async_json(False))))
+            self.assertEqual([v["path"] for v in payload["views"]], ["robot","maps","service"])
+            vacuum_row = next(r for r in rows if r.as_partial_dict["entity_id"] == "vacuum.sample")
+            vacuum_row.as_partial_dict["entity_id"] = "vacuum.renamed"
+            after = asyncio.run(board.async_load(False))
+            self.assertEqual(after["views"][1]["cards"][0]["entity"], "vacuum.renamed")
+            self.assertNotIn("vacuum.sample", json.dumps(after))
+            self.assertIn("sensor.robotone_battery_level", json.dumps(after))
+            rows.clear()
+            self.assertNotIn("perform-action", json.dumps(asyncio.run(board.async_load(False))))
+        ui.detach(hass, first)
+        self.assertFalse(frontend.async_panel_exists(hass, "viomi-v8"))
+        self.assertIn(ui.MODULE, modules.urls)
+        ui.detach(hass, other)
+        self.assertFalse(modules.urls)
+        self.assertEqual(list(dashboards), [None])
+        dashboards["viomi-v8"] = original = object()
+        ui.attach(hass, first)
+        ui.detach(hass, first)
+        self.assertIs(dashboards["viomi-v8"], original)
+
+    def test_register_admin_operation(self):
+        from homeassistant.components import websocket_api
+        with patch.object(websocket_api, "async_register_command") as register:
+            register_files = AsyncMock()
+            hass = SimpleNamespace(http=SimpleNamespace(async_register_static_paths=register_files))
+            self.assertTrue(asyncio.run(component.async_setup(hass, {})))
+            register_files.assert_awaited_once()
+            self.assertEqual(register_files.call_args.args[0][0].url_path, component.ui.STATIC)
+            handler = register.call_args.args[1]
+            self.assertEqual(handler._ws_command, "viomi_v8_local/operate")
+            message = dict(id=1, type=handler._ws_command, entity_id="vacuum.test",
+                           action="clean", rooms=[10], confirmed=True, ticket="ticket",
+                           floor="sample", active="sample")
+            self.assertEqual(handler._ws_schema(message), message)
+
     def test_domain_and_controls(self):
         manifest = json.loads((ROOT/"custom_components/viomi_v8_local/manifest.json").read_text())
         self.assertEqual(manifest["domain"], component.DOMAIN)
@@ -47,6 +120,8 @@ class RuntimeSmoke(unittest.TestCase):
     def test_config_schema(self):
         value = flow.SCHEMA({CONF_HOST:"192.0.2.10", CONF_TOKEN:"ab"*16})
         self.assertEqual(value[CONF_TOKEN], "ab"*16)
+        self.assertTrue(value["auto_dashboard"])
+        self.assertFalse(value["sidebar"])
         with self.assertRaises(Exception):
             flow.SCHEMA({CONF_HOST:"192.0.2.10", CONF_TOKEN:"invalid"})
 

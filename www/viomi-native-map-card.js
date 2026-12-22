@@ -229,3 +229,111 @@
   window.customCards=window.customCards||[];
   window.customCards.push({type:"viomi-native-map-card",name:"Viomi native map",description:"Read-only native archive view with guarded position projection."});
 })();
+
+// Separate admin card. Never act on the archive selector or a state refresh.
+(function () {
+  "use strict";
+  if (typeof customElements === "undefined" || customElements.get("viomi-operations")) return;
+  class ViomiOperations extends HTMLElement {
+    setConfig(config) {
+      if (!/^vacuum\.[a-z0-9_]+$/.test(config.entity)) throw Error("Vacuum required");
+      this.config = config;
+      this.proof = null;
+      this.draw();
+    }
+    set hass(value) {
+      const first = !this._hass;
+      this._hass = value;
+      if (first) this.draw();
+    }
+    getCardSize() { return this.proof ? 6 : 3; }
+    async run(action, floor, rooms = []) {
+      if (this.busy || !this._hass) return;
+      const config = this.config;
+      const msg = {type:"viomi_v8_local/operate", entity_id:config.entity, action};
+      const pl = this._hass.language === "pl";
+      if (action !== "inspect") {
+        const proof = this.proof;
+        if (!proof || (action === "clean" && !rooms.length)) return;
+        const text = action === "switch"
+          ? (pl ? "Robot jest już na wskazanej kondygnacji. Zapisać mapę i dwukrotnie zrestartować robota? "
+                : "Robot already moved. Write this map and reboot the robot twice? ") + floor
+          : (pl ? "Potwierdzam położenie robota i numery pokoi. Rozpocząć sprzątanie? "
+                : "I verified robot location and room IDs. Start cleaning? ") + floor + " · " + rooms.join(", ");
+        if (!window.confirm(text)) return;
+        Object.assign(msg, {ticket:proof.ticket, active:proof.active, confirmed:true, floor, rooms});
+      }
+      this.busy = true;
+      this.proof = null;
+      this.note = pl ? "Trwa kontrola. Nie przenoś robota ani nie ponawiaj polecenia." :
+        "Checking. Do not move the robot or repeat the request.";
+      this.draw();
+      try {
+        const result = await this._hass.callWS(msg);
+        if (this.config !== config) return;
+        this.note = "";
+        if (action === "inspect") this.proof = result;
+        else if (action === "switch") this.note =
+          (pl ? "Sprawdzono zapis mapy. Potwierdź pozycję przed startem. " :
+                "Map readback verified. Check location before starting. ") + result.switched;
+        else this.note = (pl ? "Robot przyjął polecenie. Obserwuj przebieg. " :
+                               "Command acknowledged. Supervise cleaning. ") + result.acknowledged.join(", ");
+      } catch (e) {
+        this.note = e?.message || "Check the robot and bridge journal before retrying.";
+      } finally {
+        this.busy = false;
+        this.draw();
+      }
+    }
+    draw() {
+      if (!this.config || !this._hass) return;
+      const t = (en, pl) => this._hass.language === "pl" ? pl : en;
+      const card = document.createElement("ha-card");
+      card.style.cssText = "padding:16px;display:block;line-height:1.5";
+      const add = (tag, text) => {
+        const el = document.createElement(tag);
+        el.textContent = text;
+        card.append(el);
+        return el;
+      };
+      const button = (text, fn) => {
+        const el = add("button", text);
+        el.style.cssText = "border:1px solid var(--divider-color);border-radius:12px;padding:10px 14px;" +
+          "min-height:44px;background:var(--card-background-color);color:var(--primary-text-color);margin:4px;font:inherit";
+        el.onclick = fn;
+        return el;
+      };
+      add("strong", t("Rooms and maps · experimental", "Pokoje i mapy · eksperymentalne"));
+      add("p", this.note || t("Requires the local bridge. Move the robot first. Keep stairs blocked.",
+                               "Wymaga lokalnego mostka. Najpierw przenieś robota. Zabezpiecz schody."));
+      if (!this.busy) button(t("Read robot map", "Odczytaj mapę robota"), () => this.run("inspect"));
+      const proof = this.proof;
+      if (proof) {
+        add("p", t("On robot · ", "W robocie · ") + proof.active + " (#" + proof.map_id + ")" +
+          t(" · station on ", " · stacja na ") + proof.dock);
+        const chosen = new Set();
+        for (const id of proof.rooms) {
+          const label = this.config.room_names?.[proof.active]?.[id];
+          const b = button((typeof label === "string" ? label + " " : "") + "#" + id, () => {
+            if (chosen.has(id)) chosen.delete(id); else chosen.add(id);
+            b.setAttribute("aria-pressed", String(chosen.has(id)));
+            b.style.outline = chosen.has(id) ? "2px solid var(--primary-color)" : "none";
+            clean.disabled = !chosen.size;
+            clean.style.opacity = chosen.size ? "1" : "0.5";
+          });
+          b.setAttribute("aria-pressed", "false");
+        }
+        add("div", "");
+        const clean = button(t("Clean selected rooms", "Sprzątaj wybrane pokoje"),
+                             () => this.run("clean", proof.active, Array.from(chosen)));
+        clean.disabled = true;
+        clean.style.opacity = "0.5";
+        if (proof.targets.length) add("p", t("Write map only · no cleaning", "Zapis mapy bez sprzątania"));
+        for (const name of proof.targets)
+          button(t("Load ", "Wczytaj ") + name, () => this.run("switch", name));
+      }
+      this.replaceChildren(card);
+    }
+  }
+  customElements.define("viomi-operations", ViomiOperations);
+})();

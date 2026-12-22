@@ -2,6 +2,8 @@
 # Adapted from the household Viomi implementation; upstream MIT notice in LICENSE.
 """Serialized local polling and basic vacuum controls, without map mutation."""
 import asyncio
+from pathlib import Path
+from .operations import pending
 from datetime import timedelta
 import logging
 import math
@@ -34,6 +36,9 @@ class ViomiCoordinator(DataUpdateCoordinator):
         self.device = ViomiVacuum(entry.data[CONF_HOST], entry.data[CONF_TOKEN])
         self.device.retry_count = 1
         self.io_lock = asyncio.Lock()
+        self.ops_host = entry.data[CONF_HOST]
+        self.ops_root = Path(hass.config.path("viomi-ops", self.mac.replace(":", "")))
+        self.operating = False
         self.slow_at = -1e20
         self.slow = {}
         self.device_info = DeviceInfo(identifiers={(DOMAIN, self.uid)},
@@ -122,9 +127,12 @@ class ViomiCoordinator(DataUpdateCoordinator):
             return data
 
     async def command(self, method, *args):
-        if not self.last_update_success:
+        safety = method in (self.device.stop, self.device.pause)
+        if not safety and (self.operating or not self.last_update_success):
             raise HomeAssistantError("Viomi status unavailable")
         async with self.io_lock:
+            if not safety and (self.operating or await self.hass.async_add_executor_job(pending, self.ops_root)):
+                raise HomeAssistantError("Check Viomi operation or pending recovery")
             try:
                 await self.hass.async_add_executor_job(method, *args)
             except READ_ERRORS as err:
