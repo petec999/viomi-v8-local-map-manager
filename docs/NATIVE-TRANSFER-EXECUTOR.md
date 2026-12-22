@@ -1,5 +1,7 @@
 # Local shell transfer executor rehearsal
 
+This page documents a development tool. For the separate rc.30 dashboard workflow see [supervised operations and recovery](OPERATIONS.md). Its private transaction journal is independent of the rehearsal workspace.
+
 rc.20 adds an experimental executor that performs actual POSIX shell operations
 in a newly generated private fixture of the stock V8 layout. Unlike the prior
 Python-only filesystem rehearsal, each individual replacement goes through
@@ -7,7 +9,7 @@ shell staging, byte comparison, rename/quarantine and readback. The controller
 records a durable intent before each shell step and reconciles the actual
 fixture bytes after interruptions.
 
-**There is no production SSH write transport.** The command accepts only its
+**This rehearsal has no SSH write transport.** The command accepts only its
 own generated local workspace, never a live device or existing map root.
 The fixture has synthetic service files, process inventory and boot identity.
 It does not establish compatibility of the device's BusyBox tools, flash,

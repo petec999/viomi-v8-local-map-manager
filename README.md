@@ -2,11 +2,15 @@
 
 ## Testers • start here
 
-**[Download the test build](https://github.com/petec999/viomi-v8-local-map-manager/archive/refs/heads/testers.zip)** · **[Install from scratch](docs/TESTERS.md)** · **[Instrukcja po polsku](docs/TESTERS.md#instalacja-po-polsku)**
+**[Instalacja krok po kroku](docs/TESTERS.md#instalacja-po-polsku)** · [Archiwa i pokoje](docs/OPERATIONS.md#po-polsku) · [Zmiana piętra](docs/OPERATIONS.md#5-test-zmiany-mapy) · [Odzyskiwanie](docs/OPERATIONS.md#6-odzyskiwanie) · [Raport testera](docs/TESTERS.md#raport-testera)
+
+Na początek wystarczy instalacja integracji i panelu. Program tworzy trzy zakładki bez dodawania skrótu w lewym menu. Dostęp SSH do robota jest potrzebny dopiero do wykonania kopii lub uruchomienia mostka. Jeśli masz dwie mapy, sprawdź przełączenie w obie strony przed jazdą. Zmiana plików podczas sprzątania może zablokować powrót.
+
+**[Download the test build](https://github.com/petec999/viomi-v8-local-map-manager/archive/refs/heads/testers.zip)** · **[Install from scratch](docs/TESTERS.md)**
 
 Install the integration and create a dedicated HA dashboard with three tabs. **Robot** controls the vacuum, **Maps** displays private archives and **Service** shows maintenance and diagnostics. Both installers preview changes by default. Existing dashboards stay intact. The separate [home branch](https://github.com/petec999/viomi-v8-local-map-manager/tree/home) is for maintaining an existing household installation.
 
-**[Rooms and physical map changes](docs/OPERATIONS.md)** · **[Po polsku](docs/OPERATIONS.md#po-polsku)**. The optional local bridge enables supervised cleaning of selected rooms. Physical transfer requires a separate opt-in and two robot restarts. Read the recovery procedure first. Use the [test checklist](docs/TESTERS.md#test-report).
+**[Rooms and physical map changes](docs/OPERATIONS.md)** — The optional local bridge enables supervised cleaning of selected rooms. Physical transfer requires a separate opt-in and two robot restarts. Read the recovery procedure first. Use the [test checklist](docs/TESTERS.md#test-report).
 
 [![Offline checks](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml/badge.svg?branch=testers)](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml)
 

@@ -1,5 +1,7 @@
 # Native floor transfer: offline planning and interruption model
 
+This page documents a development tool. For the separate rc.30 dashboard workflow see [supervised operations and recovery](OPERATIONS.md). Its private transaction journal is independent of the rehearsal workspace.
+
 ## Scope and evidence
 
 rc.16 ports planning invariants from the household controller
@@ -68,7 +70,7 @@ The [transfer session](NATIVE-TRANSFER-SESSION.md) checks the source service obs
 
 ## Shell execution rehearsal (rc.20)
 
-The [shell executor rehearsal](NATIVE-TRANSFER-EXECUTOR.md) tests fixed local POSIX shell staging, byte comparison, rename and quarantine under a durable controller journal. There is no production SSH write adapter.
+The [shell executor rehearsal](NATIVE-TRANSFER-EXECUTOR.md) tests fixed local POSIX shell staging, byte comparison, rename and quarantine under a durable controller journal. This rehearsal uses only local files.
 
 ## Remaining qualification
 

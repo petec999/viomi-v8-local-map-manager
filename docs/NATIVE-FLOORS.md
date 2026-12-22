@@ -1,5 +1,7 @@
 # Named native floor archives (display only)
 
+The selector on this page changes the archive view only. For actual room cleaning and map transfer see [the separate operations card](OPERATIONS.md). Reuse existing verified slots. Never import the same floor twice.
+
 rc.15 separates the periodically refreshed latest archive from a private library of explicitly named immutable floor snapshots. Each saved slot retains a byte-for-byte copy of the complete device-bound native diagnostic capture, its derived grayscale or candidate-room preview and a private index with the archive SHA-256 and preview revision. No robot-side map load, restore or automatic physical floor recognition is implemented.
 
 ## Save a named floor
@@ -13,7 +15,7 @@ python3 tools/native_floor_library.py --config-dir /config --mac 02:00:00:00:00:
     save ground /config/viomi-private/ground-native.zip --render rooms
 
 python3 tools/native_floor_library.py --config-dir /config --mac 02:00:00:00:00:01 \
-    save upper /config/viomi-private/upper-native.zip
+    save upper /config/viomi-private/upper-native.zip --render rooms
 ```
 
 Names use lowercase ASCII letters, digits, hyphens and underscores; length 1–40, first character alphanumeric. The private source ZIP must have restricted permissions. The default preview is grayscale; choose rooms only if the reconstruction checks pass. At most 12 slots per device. The native archive must pass the complete current capture and consistency checks. Imports take an exclusive lock and use a private staging directory. A saved name cannot be overwritten. A duplicate native map ID, or identical dimensions and raw grid hash under another name, is refused. Distinct IDs and grids still do not prove physical floor identity. If the stock device reused the same ID for another genuine floor, this conservative implementation will refuse the import; that case is not supported yet.

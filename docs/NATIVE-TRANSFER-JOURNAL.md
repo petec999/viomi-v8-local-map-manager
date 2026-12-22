@@ -1,5 +1,7 @@
 # Local filesystem transfer rehearsal
 
+This page documents a development tool. For the separate rc.30 dashboard workflow see [supervised operations and recovery](OPERATIONS.md). Its private transaction journal is independent of the rehearsal workspace.
+
 rc.17 extends the rc.16 exact-byte transfer model with durable intent records,
 staging and recovery in a dedicated local Linux filesystem simulator. It is
 not a robot executor: it has no network connection, SSH, HA API, process
@@ -77,4 +79,4 @@ device-specific boot behavior, full native dependencies, localization or
 physical navigation. The report always sets device_execution_allowed,
 device_restore_verified and power_loss_durability_verified to false.
 The actual HA integration, map viewer, automatic refresh and 15-second pose
-poll are unchanged. No remote executor is included.
+poll are unchanged. The simulator has no remote executor.

@@ -2,6 +2,8 @@
 
 **Edition: 0.1.0-rc.30 toolkit; HA component 0.1.0rc16.** Start here, not with the changelog. This is a release candidate for the stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. It is not a stable HACS release or a verified native-map restore solution. Each chapter points to its detailed procedure and defines the result required before proceeding.
 
+**[Install and create the dashboard](TESTERS.md)** · [Rooms, map switch and recovery](OPERATIONS.md) · [Instrukcja po polsku](TESTERS.md#instalacja-po-polsku)
+
 ## Contents
 
 1. [Scope and preparation](#1-scope-and-preparation)
@@ -103,13 +105,13 @@ python3 tools/check-ha-access.py \
     --key "$KEY" --known-hosts "$KNOWN"
 ```
 
-Add --legacy-v8 to SSH-based tools only if the verified stock server requires those older per-device algorithms. Do not disable host verification. Expected: PASS for trusted host key, authorized root and matching Wi-Fi MAC. A new host key, wrong MAC or password prompt in key-only mode is a failure, not a reason to bypass checks.
+Only when required by the verified stock server, use `--legacy-v8` for access checks and capture. The operations bridge uses `--legacy` instead. Do not disable host verification. Expected: PASS for trusted host key, authorized root and matching Wi-Fi MAC. A new host key, wrong MAC or password prompt in key-only mode is a failure, not a reason to bypass checks.
 
 ## 4. Install and configure Home Assistant
 
 Read [HA deployment](HOME-ASSISTANT.md#2-install-the-standalone-ha-component) for the full procedure. The local MiIO token (32 hex characters) is distinct from the SSH password/key. Use your own trusted token source. If necessary, chapter 3's access tool supports the explicitly interactive --show-miio-token option; see [token instructions](HOME-ASSISTANT.md#3-ssh-setup-for-native-capture). Never screenshot or paste the token into an issue.
 
-For a new standalone installation, copy the complete custom_components/viomi_v8_local directory from this candidate into HA's custom_components directory. Do not merge it with an existing xiaomi_viomi directory. If another local integration is already polling this robot, disable that integration first. Follow the [exact copy and restart instructions](HOME-ASSISTANT.md#2-install-the-standalone-ha-component), then in Settings → Devices & services → Add integration choose Viomi V8 Local Map Manager, supply the address, token and display name. HA checks the model and unique MAC.
+For the automated installation and all three dashboard tabs follow [the tester guide](TESTERS.md). For a manual installation, copy the complete custom_components/viomi_v8_local directory from this candidate into HA's custom_components directory. Do not merge it with an existing xiaomi_viomi directory. If another local integration is already polling this robot, disable that integration first. Follow the [exact copy and restart instructions](HOME-ASSISTANT.md#2-install-the-standalone-ha-component), then in Settings → Devices & services → Add integration choose Viomi V8 Local Map Manager, supply the address, token and display name. HA checks the model and unique MAC.
 
 In the entity list confirm the actual vacuum entity ID (update VAC in chapter 3 if necessary), battery, firmware and normal state while stationary. Confirm normal start/pause/stop/return/fan-speed controls only under safe supervision. Fresh capture-related telemetry must be available before native capture. Expected: normal local controls, no duplicate local poller. Archive image entities are initially unavailable until publication.
 
@@ -148,7 +150,7 @@ Save an actual, separately captured floor as a named slot:
 
 ```sh
 python3 tools/native_floor_library.py --config-dir "$CFG" --mac "$MAC" \
-    save ground "$DATA/ground-native.zip"
+    save ground "$DATA/ground-native.zip" --render rooms
 python3 tools/native_floor_library.py --config-dir "$CFG" --mac "$MAC" list
 python3 tools/native_floor_library.py --config-dir "$CFG" --mac "$MAC" verify ground
 ```
@@ -160,6 +162,8 @@ A second floor may be captured while stationary off-dock only under the explicit
 Optional [archive refresh](NATIVE-REFRESH.md) runs only while docked and uses private publication. Begin with a single attempt; use --watch --interval 300 --replace only after success, and stop with Ctrl+C. This is not a live image or backup-history service; never run multiple workers for the same device.
 
 ## 8. Daily use and troubleshooting
+
+For [supervised room selection and floor changes](OPERATIONS.md) use the separate operations card in Maps. One matched archive is enough for room control. For two floors, complete a round trip before cleaning. A changed native file after a run can cause the next exact comparison to fail. Check the [recovery procedure](OPERATIONS.md#recovery) before attempting a transfer.
 
 | Result | Next safe action |
 | --- | --- |

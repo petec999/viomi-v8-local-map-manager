@@ -1,5 +1,7 @@
 # Service-bound transfer rehearsal and target evidence
 
+This page documents a development tool. For the separate rc.30 dashboard workflow see [supervised operations and recovery](OPERATIONS.md). Its private transaction journal is independent of the rehearsal workspace.
+
 rc.19 joins the local filesystem rehearsal from rc.17 to the service-state
 observation from rc.18. It also adds a read-only comparison of target-map
 fingerprints after an independently supervised hardware experiment.
@@ -42,7 +44,7 @@ to be currently in maintenance mode; source observations are historical.
 
 For a separately supervised physical experiment, the tool can observe a
 target that has already been installed by an independently qualified
-procedure. Such a procedure is not included in this release. Do not attempt
+procedure. The experimental testers bridge still awaits physical qualification. Do not attempt
 an unqualified physical restore in order to obtain these reports.
 
 The target-maintenance observation requires the same boot identity as the
