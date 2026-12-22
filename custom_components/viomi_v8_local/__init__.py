@@ -1,10 +1,13 @@
 # SPDX-License-Identifier: Apache-2.0
 # Adapted from the household Viomi implementation; upstream MIT notice in LICENSE.
 from homeassistant.const import Platform
+from homeassistant.helpers import config_validation as cv
+
 from .const import DOMAIN
 from . import dashboard as ui
 from .coordinator import ViomiCoordinator
 
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 PLATFORMS = [Platform.VACUUM, Platform.SENSOR, Platform.IMAGE, Platform.SELECT]
 
 async def async_setup_entry(hass, entry):
