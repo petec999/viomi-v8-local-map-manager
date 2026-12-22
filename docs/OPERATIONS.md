@@ -6,7 +6,7 @@
 
 ## Setup
 
-1. Complete [installation and panel creation](TESTERS.md). Use the same literal IPv4 address for MiIO and SSH. Only one integration may control the device. Stop other writers, automatic cleaning, schedules and archive jobs. Do not proceed during updates. Keep the robot charged, supervised, stationary, clear of stairs and on stable Wi-Fi.
+1. Complete [Marketplace setup](MARKETPLACE.md) or the separate [manual setup](TESTERS.md). Use the same literal IPv4 address for MiIO and SSH. Only one integration may control the device. Stop other writers, automatic cleaning, schedules and archive jobs. Do not proceed during updates. Keep the robot charged, supervised, stationary, clear of stairs and on stable Wi-Fi.
 2. Follow [capture](HOME-ASSISTANT.md) and [named floors](NATIVE-FLOORS.md). Use two matching reads per capture and your own verified SSH host key. Keep personal archives and secrets out of Git and www. One archive matching the robot is enough for room control. Switching requires a second, genuinely distinct saved map from this device. The bridge cannot create a new floor by copying or renaming an archive.
 3. Start the bridge in a trusted Linux terminal with OpenSSH, Python 3.10+, the same numeric user as HA Core and a shared local config filesystem supporting Unix sockets. A container sharing files may still block socket access. No TCP listener or HA token is needed. Set the [shell variables and private paths](USER-GUIDE.md#3-optional-native-access-and-ssh-keys) in this terminal. Confirm the access check and the [docked capture](USER-GUIDE.md#5-collect-and-inspect-a-native-map) before continuing. Substitute your floor labels. Here ground is the floor with the station.
 
@@ -75,7 +75,7 @@ Use the same bridge command with `--allow-transfer --recover source` to restore 
 
 ## Po polsku
 
-**Zacznij od [instalacji panelu](TESTERS.md#instalacja-po-polsku).** Instrukcja dotyczy testowej wersji rc.30. Pierwszą próbę zmiany mapy wykonaj pod nadzorem w obie strony **przed sprzątaniem**. Po jeździe robot może zmienić pliki, a mostek odmówi wtedy także powrotu do poprzedniej mapy. Przy jednej mapie pomiń przełączanie.
+**Najpierw zainstaluj integrację przez [Marketplace](MARKETPLACE.md) lub [ręcznie](TESTERS.md#instalacja-po-polsku).** Po instalacji z Marketplace otwórz terminal z dostępem do katalogu konfiguracyjnego HA i rozpakuj źródła tej wersji poza www. Pomiń instalatory. Instrukcja dotyczy testowej wersji 0.2.0-beta.1. Pierwszą próbę zmiany mapy wykonaj pod nadzorem w obie strony **przed sprzątaniem**. Po jeździe robot może zmienić pliki, a mostek odmówi wtedy także powrotu do poprzedniej mapy. Przy jednej mapie pomiń przełączanie.
 
 | Co widzisz w Maps | Co to znaczy |
 | --- | --- |
@@ -190,7 +190,7 @@ Jeżeli planujesz też test dwóch map, zacznij od [przełączenia bez jazdy](#5
 4. Jeśli wszystko się zgadza, potwierdź pojedynczą próbę. Obserwuj, czy robot rzeczywiście jedzie do wskazanego pokoju. W razie błędnego kierunku zatrzymaj go. Zapisz osobno przyjęcie polecenia, przejazd, wynik sprzątania i zachowanie po zakończeniu.
 5. Przy braku potwierdzenia nie wysyłaj polecenia ponownie. Sprawdź stan robota i HA. Po zakończeniu jazdy ponownie odczytaj mapę przed kolejną operacją.
 
-Przyciski mogą wyświetlać [własne nazwy pomieszczeń](NATIVE-CARD.md#manual-operations-card). Nazwy są lokalnymi etykietami. Polecenie używa numerów pokoi z konkretnej mapy.
+Na ręcznie edytowanym pulpicie przyciski mogą wyświetlać [własne nazwy pomieszczeń](NATIVE-CARD.md#manual-operations-card). Nazwy są lokalnymi etykietami. Polecenie używa numerów pokoi z konkretnej mapy.
 
 ### 5. Test zmiany mapy
 

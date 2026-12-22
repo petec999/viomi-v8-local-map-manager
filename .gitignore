@@ -20,3 +20,5 @@ id_ed25519*
 /exports/
 /private/
 /dist/
+!/custom_components/viomi_v8_local/brand/icon.png
+!/custom_components/viomi_v8_local/brand/icon@2x.png

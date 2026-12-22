@@ -2,6 +2,7 @@
 # Adapted from the household Viomi implementation; upstream MIT notice in LICENSE.
 from homeassistant.const import Platform
 from .const import DOMAIN
+from . import dashboard as ui
 from .coordinator import ViomiCoordinator
 
 PLATFORMS = [Platform.VACUUM, Platform.SENSOR, Platform.IMAGE, Platform.SELECT]
@@ -15,10 +16,12 @@ async def async_setup_entry(hass, entry):
     except Exception:
         hass.data[DOMAIN].pop(entry.entry_id, None)
         raise
+    ui.attach(hass, entry)
     return True
 
 async def async_unload_entry(hass, entry):
     if await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        ui.detach(hass, entry)
         hass.data[DOMAIN].pop(entry.entry_id, None)
         return True
     return False
@@ -70,5 +73,6 @@ async def async_setup(hass, config):
                 coord.slow_at = -1e20
                 await coord.async_request_refresh()
 
+    await ui.register_static(hass)
     websocket_api.async_register_command(hass, handle)
     return True

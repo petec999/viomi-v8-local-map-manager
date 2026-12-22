@@ -1,6 +1,8 @@
 # User manual — Viomi V8 Local Map Manager
 
-**Edition: 0.1.0-rc.30 toolkit; HA component 0.1.0rc16.** Start here, not with the changelog. This is a release candidate for the stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. It is not a stable HACS release or a verified native-map restore solution. Each chapter points to its detailed procedure and defines the result required before proceeding.
+**[Marketplace · PL / EN](MARKETPLACE.md)** — The automatic dashboard is included. Use the manual installation instructions below only for a separate installation.
+
+**Edition: 0.2.0-beta.1 toolkit; HA component 0.2.0-beta.1.** Start here, not with the changelog. This is a release candidate for the stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. It is not a stable HACS release or a verified native-map restore solution. Each chapter points to its detailed procedure and defines the result required before proceeding.
 
 **[Install and create the dashboard](TESTERS.md)** · [Rooms, map switch and recovery](OPERATIONS.md) · [Instrukcja po polsku](TESTERS.md#instalacja-po-polsku)
 
@@ -45,7 +47,7 @@ Python 3.10+ and OpenSSH are required for the terminal tools; the CI matrix cove
 
 ## 2. Get a verified candidate
 
-For rc.30 follow the [tester installation](TESTERS.md). Record the exact testers commit and keep one complete revision. From your Linux/HA terminal, choose a private location outside HA's www directory. If Git is installed:
+For manual setup follow the [tester installation](TESTERS.md). Record the exact testers commit and keep one complete revision. From your Linux/HA terminal, choose a private location outside HA's www directory. If Git is installed:
 
 ```sh
 git clone --branch testers --single-branch \
@@ -60,7 +62,7 @@ Alternatively, select the same testers revision in GitHub's branch selector, cho
 All relative Python/tool paths in this manual and linked procedures assume that **current working directory is the candidate root**. Keep the candidate source for later updates and rollback. The optional deterministic review ZIP can be built with a new output path:
 
 ```sh
-python3 build_candidate.py --output /tmp/viomi-0.1.0-rc.30.zip
+python3 build_candidate.py --output /tmp/viomi-0.2.0-beta.1.zip
 ```
 
 Expected: PASS from self-test. Refusal, missing source or hash mismatch means stop and obtain the complete pinned candidate; do not edit the manifest.

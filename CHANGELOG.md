@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0-beta.1 — Marketplace preview
+
+- Package the three-tab Viomi dashboard, both JavaScript cards, branding and translations inside the integration. No separate panel installer is required for new Marketplace entries.
+- Build the view from that robot's current entity registry. Preserve existing dashboards, offer an optional sidebar shortcut, and remove only the owned view on unload.
+- Keep physical map transfers separately gated. Supervised verification with an independent robot is pending. See [installation and rollback](docs/MARKETPLACE.md).
+
 ## 0.1.0-rc.30 — supervised floor operations
 
 - Add an admin-only Maps card with one-use inspections, checked room selection and normal-mode MiIO dispatch.

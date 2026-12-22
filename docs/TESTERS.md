@@ -1,8 +1,10 @@
 # Viomi V8 • first installation for testers
 
+**[Marketplace · PL / EN](MARKETPLACE.md)** — The automatic dashboard is included. Use the manual installation instructions below only for a separate installation.
+
 **[Instalacja po polsku](#instalacja-po-polsku)** · [Mapy i pokoje](OPERATIONS.md#po-polsku) · [Raport testera](#raport-testera) · [Test report](#test-report) · [Rollback](#rollback)
 
-Use an isolated Home Assistant **2026.12** test instance and one stock **viomi.vacuum.v8**, firmware **3.5.3_0017**. Back up HA first. This branch is a manual test candidate. Skip it on systems with the household adapter or another local poller for this robot. Keep the robot docked during setup.
+Use an isolated Home Assistant **2026.12** test instance and one stock **viomi.vacuum.v8**, firmware **3.5.3_0017**. Back up HA first. This branch is a manual test candidate. Skip it on systems with the household adapter or another local poller for this robot. Keep the robot docked during setup. **For this manual storage dashboard, uncheck Create the three-tab dashboard** in the integration form. Never run both routes together.
 
 `install.py` installs the component and card module. After HA setup, `panels.py` creates a separate admin dashboard with **Robot**, **Maps**, and **Service** tabs. Setup sends no vacuum commands. The [optional bridge](OPERATIONS.md) enables room selection and separately gated map changes. Normal control buttons can move the robot.
 
@@ -55,7 +57,7 @@ The first run lists the selected vacuum and planned changes. The second uses the
 
 ## Instalacja po polsku
 
-**Viomi V8 · gałąź `testers` · pakiet `0.1.0-rc.30` · integracja `0.1.0rc16`**
+**Viomi V8 · gałąź `testers` · pakiet `0.2.0-beta.1` · integracja `0.2.0-beta.1`**
 
 Zacznij z robotem w stacji. Pierwszą część można ukończyć bez jazdy i bez dostępu SSH do odkurzacza. Na koniec uzyskasz osobny panel administratora z trzema górnymi zakładkami. Istniejący pulpit HA i jego zakładki pozostaną bez zmian.
 
@@ -105,7 +107,7 @@ Oczekuj `Installed and verified` i `Plan only 0 new files`. Instalator pomija id
 
 1. Po pierwszym skopiowaniu plików zrestartuj raz **HA Core** przez Ustawienia → System. Robot pozostaje w stacji.
 2. Wybierz **Ustawienia → Urządzenia i usługi → Dodaj integrację → Viomi V8 Local Map Manager**.
-3. Podaj stały adres IPv4 robota, token MiIO i nazwę. Przy późniejszej konfiguracji mostka użyj dokładnie tego adresu.
+3. Podaj stały adres IPv4 robota, token MiIO i nazwę. **W tej ręcznej ścieżce odznacz Utwórz panel z trzema zakładkami** przed zatwierdzeniem. Pulpit utworzy skrypt w następnym kroku. Przy późniejszej konfiguracji mostka użyj dokładnie tego adresu.
 4. Na stronie urządzenia sprawdź stan i baterię. Zapisz identyfikator encji `vacuum.…`. Przy starcie w stacji oczekuj `docked` i `charging: on`. Porównaj stan z rzeczywistym położeniem robota.
 
 ### 3. Utworzenie panelu
@@ -161,7 +163,7 @@ Tu można zakończyć instalację podstawową. Dalsze kroki znajdziesz w [instru
 | `Expected one enabled Viomi` | Sprawdź wpis integracji i rzeczywistą encję. Podaj `--vacuum`, gdy dostępnych jest kilka robotów. |
 | `Missing or disabled map, selector or battery entities` | Włącz obie encje obrazu, wybór kondygnacji i czujnik baterii przypisane do tego samego urządzenia. Obrazy mogą nie mieć jeszcze zawartości. |
 | `Dashboard conflict` | Porównaj ścieżkę, ustawienie skrótu i zmiany w kartach. Zachowaj własne poprawki. Nowej ścieżki użyj tylko dla świadomie tworzonego drugiego panelu. |
-| `Conflicting map card resource` lub brak karty | Sprawdź, czy istnieje dokładnie jeden moduł `/local/viomi-native-map-card.js?v=0.1.0rc16` i plik z tego samego pakietu. Odśwież pamięć przeglądarki. |
+| `Conflicting map card resource` lub brak karty | Sprawdź, czy istnieje dokładnie jeden moduł `/local/viomi-native-map-card.js?v=0.2.0-beta.1` i plik z tego samego pakietu. Odśwież pamięć przeglądarki. |
 | Utrata połączenia po `--apply` | Najpierw obejrzyj pulpity i zasoby HA. Uruchom sam plan. Nie zakładaj, że zapis się nie wykonał. |
 
 **Wycofanie** zacznij od sprawdzenia, czy mostek jest bezczynny. Jeżeli istnieje `pending.json`, najpierw przejdź do [odzyskiwania mapy](OPERATIONS.md#6-odzyskiwanie). Zatrzymaj bezczynny mostek. Usuń tylko testowy pulpit i wyłącznie nieużywany moduł dodany podczas instalacji. Usuń testowy wpis integracji w HA. Po zatrzymaniu Core usuń tylko nowe pliki zapisane w pierwszym planie, zachowaj prywatne archiwa, uruchom Core i sprawdź pozostałe pulpity. Kopia HA nie cofa zapisu w robocie.

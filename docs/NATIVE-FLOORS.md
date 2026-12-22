@@ -1,5 +1,7 @@
 # Named native floor archives (display only)
 
+**[Marketplace · PL / EN](MARKETPLACE.md)** — The automatic dashboard is included. Use the manual installation instructions below only for a separate installation.
+
 The selector on this page changes the archive view only. For actual room cleaning and map transfer see [the separate operations card](OPERATIONS.md). Reuse existing verified slots. Never import the same floor twice.
 
 rc.15 separates the periodically refreshed latest archive from a private library of explicitly named immutable floor snapshots. Each saved slot retains a byte-for-byte copy of the complete device-bound native diagnostic capture, its derived grayscale or candidate-room preview and a private index with the archive SHA-256 and preview revision. No robot-side map load, restore or automatic physical floor recognition is implemented.
@@ -71,7 +73,7 @@ Verification reads the original archive, checks the stored archive SHA-256 and r
 
 ## View in Home Assistant
 
-Install the complete standalone custom component (current component version 0.1.0rc16) from the same pinned toolkit and restart HA as described in [the installation/update guide](HOME-ASSISTANT.md#2-install-the-standalone-ha-component). The integration adds a Select entity named **Saved floor to view (archive only)** and a separate Image entity named **Saved floor archive (uncalibrated)**. The existing latest archive image remains independent. After HA discovers the saved names, choose one using the standard Entities card. The selection starts at (none) after reload/restart; this avoids carrying forward an assumed physical floor.
+Install the complete standalone custom component (current component version 0.2.0-beta.1) from the same pinned toolkit and restart HA as described in [the installation/update guide](HOME-ASSISTANT.md#2-install-the-standalone-ha-component). The integration adds a Select entity named **Saved floor to view (archive only)** and a separate Image entity named **Saved floor archive (uncalibrated)**. The existing latest archive image remains independent. After HA discovers the saved names, choose one using the standard Entities card. The selection starts at (none) after reload/restart; this avoids carrying forward an assumed physical floor.
 
 To use the existing read-only native card, update its JavaScript resource to rc.15, then add a separate dashboard card for the saved-floor image. Example (substitute actual entity IDs):
 

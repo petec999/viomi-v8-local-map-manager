@@ -63,3 +63,31 @@ jobs:
         run: python -m pip install 'homeassistant==2026.12.0' 'python-miio==0.5.12' 'construct==2.10.68'
       - name: Actual HA import and mock polling contract
         run: python -m unittest discover -s tests -p ha_runtime_smoke.py -v
+  marketplace-beta:
+    needs: [offline, ha-runtime]
+    if: >-
+      github.event_name == 'push' &&
+      github.repository == 'petec999/viomi-v8-local-map-manager' &&
+      github.ref == 'refs/heads/testers' &&
+      github.event.head_commit.message == 'release: publish 0.2.0-beta.1 for Marketplace testers'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Publish only this tested revision as a prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          test "$(gh api "repos/$GITHUB_REPOSITORY/branches/testers" --jq .commit.sha)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/contents/custom_components/viomi_v8_local/manifest.json?ref=$GITHUB_SHA" --jq .content | base64 -d | jq -r .version)" = "0.2.0-beta.1"
+          gh release create 0.2.0-beta.1 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "Viomi V8 Local Map Manager 0.2.0-beta.1" --notes-file - <<'NOTES'
+          **Supervised beta for Home Assistant 2026.12, stock Viomi V8 on 3.5.3_0017.**
+          [Install in Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=petec999&repository=viomi-v8-local-map-manager&category=integration) · [PL / EN setup](https://github.com/petec999/viomi-v8-local-map-manager/blob/0.2.0-beta.1/docs/MARKETPLACE.md)
+
+          Select 0.2.0-beta.1 in the version picker. Add your vacuum using its own IP and local MiIO token.
+          The three-tab dashboard and both cards ship with the integration. No separate administrator token or shell is required for basic use.
+          Advanced operations require a separate local bridge and your own verified archives. Physical transfer is off by default, writes robot files and restarts the robot twice. Complete a supervised round trip before any cleaning test. Independent hardware validation is pending.
+          NOTES

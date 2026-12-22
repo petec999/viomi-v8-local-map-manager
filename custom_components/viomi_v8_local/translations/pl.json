@@ -6,9 +6,11 @@
         "data": {
           "host": "Adres IP",
           "token": "Token lokalny",
-          "name": "Nazwa"
+          "name": "Nazwa",
+          "auto_dashboard": "Utwórz panel z trzema zakładkami",
+          "sidebar": "Pokaż skrót w menu bocznym"
         },
-        "description": "Podaj adres własnego robota i lokalny token MiIO. SSH konfiguruje się osobno. Nie uruchamiaj dwóch integracji lokalnych dla tego samego robota."
+        "description": "Podaj adres IP robota i jego lokalny token MiIO. Panel administratora otworzysz pod /viomi-v8/robot. Mapy wymagają osobnego mostka. Wyłącz inne integracje odpytujące tego robota."
       }
     },
     "error": {

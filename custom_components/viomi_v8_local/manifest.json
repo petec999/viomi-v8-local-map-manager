@@ -1,17 +1,23 @@
 {
   "domain": "viomi_v8_local",
   "name": "Viomi V8 Local Map Manager",
-  "config_flow": true,
-  "documentation": "https://github.com/petec999/viomi-v8-local-map-manager/blob/testers/docs/TESTERS.md",
   "codeowners": [
     "@petec999"
   ],
-  "iot_class": "local_polling",
+  "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "http",
+    "lovelace",
+    "websocket_api"
+  ],
+  "documentation": "https://github.com/petec999/viomi-v8-local-map-manager/blob/testers/docs/MARKETPLACE.md",
   "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/petec999/viomi-v8-local-map-manager/issues",
   "requirements": [
     "construct==2.10.68",
     "python-miio==0.5.12"
   ],
-  "version": "0.1.0rc16",
-  "issue_tracker": "https://github.com/petec999/viomi-v8-local-map-manager/issues"
+  "version": "0.2.0-beta.1"
 }

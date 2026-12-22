@@ -6,9 +6,11 @@
         "data": {
           "host": "IP address",
           "token": "Local API token",
-          "name": "Name"
+          "name": "Name",
+          "auto_dashboard": "Create the three-tab dashboard",
+          "sidebar": "Show dashboard in sidebar"
         },
-        "description": "Use your own robot address and local MiIO token. SSH is configured separately. Do not run two local polling integrations for the same robot."
+        "description": "Use your own robot IP and local MiIO token. Open the admin dashboard at /viomi-v8/robot. Advanced map controls require a separate bridge. Disable other local pollers for this robot."
       }
     },
     "error": {
