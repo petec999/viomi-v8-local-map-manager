@@ -20,3 +20,15 @@ id_ed25519*
 /exports/
 /private/
 /dist/
+
+# Private HA data stays outside Git, including this public branch
+/.storage/
+/config/
+/household/local/
+**/secrets.yaml
+**/configuration.yaml
+**/known_hosts
+**/floor-control/
+**/viomi-private/
+**/viomi-map-manager/
+**/custom_components/xiaomi_viomi/

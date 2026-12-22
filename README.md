@@ -1,3 +1,13 @@
+# Home • existing Viomi V8 installation
+
+**Maintainers only.** [Reference checks and recovery notes](https://github.com/petec999/viomi-v8-local-map-manager/tree/home/household) · [Fresh installation for testers](https://github.com/petec999/viomi-v8-local-map-manager/tree/testers)
+
+Ta gałąź służy do kontroli istniejącej integracji domowej. Zawiera kontrolę wersji kodu i test wznowienia po restarcie na danych zastępczych. Mapy, konfiguracja panelu, dane dostępowe i kopie robota pozostają poza publicznym repozytorium. Nie instaluj drugiej integracji na tym samym robocie.
+
+The portable rc.28 documentation below is retained for comparison. Follow the household checks above for the existing installation.
+
+---
+
 # Viomi V8 Local Map Manager for Home Assistant
 
 [![Offline checks](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml/badge.svg)](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml)
