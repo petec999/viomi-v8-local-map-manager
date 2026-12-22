@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-rc.29 — independent tester setup
+
+- Add first-install checks, conflict protection and rollback for new files.
+- Discover renamed entities and create a separate admin dashboard through HA WebSocket.
+- Include English and Polish setup, repeat-install tests and a sanitized feedback checklist. HA integration remains 0.1.0rc15.
+
 ## 0.1.0-rc.28 — physical ADB connector clarification
 
 - Record the reference owner's confirmation that the micro-USB service connector is visible inside the battery compartment after battery removal. Add safe power-off and battery-access prerequisites; do not infer USB-only power or an unverified battery reconnection procedure.

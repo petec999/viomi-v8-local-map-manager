@@ -1,8 +1,16 @@
 # Viomi V8 Local Map Manager for Home Assistant
 
-[![Offline checks](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml/badge.svg)](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml)
+## Testers • start here
 
-**Release candidate: 0.1.0-rc.28.** Packaged HA component: **0.1.0rc15**. Independent project for the stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. Not a stable HACS release or a qualified native-map restoration tool.
+**[Download the test build](https://github.com/petec999/viomi-v8-local-map-manager/archive/refs/heads/testers.zip)** · **[Install from scratch](docs/TESTERS.md)** · **[Instrukcja po polsku](docs/TESTERS.md#instalacja-po-polsku)**
+
+Install the integration and create a dedicated HA dashboard with three tabs. **Robot** controls the vacuum, **Maps** displays private archives and **Service** shows maintenance and diagnostics. Both installers preview changes by default. Existing dashboards stay intact. The separate [home branch](https://github.com/petec999/viomi-v8-local-map-manager/tree/home) is for maintaining an existing household installation.
+
+The public build has no commands for room cleaning or loading maps onto the robot. Please use the [test checklist](docs/TESTERS.md#test-report) on an independent HA instance.
+
+[![Offline checks](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml/badge.svg?branch=testers)](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml)
+
+**Release candidate: 0.1.0-rc.29.** Packaged HA component: **0.1.0rc15**. Independent project for the stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. Not a stable HACS release or a qualified native-map restoration tool.
 
 Local MiIO telemetry and basic vacuum control, private native-map capture over owner-authorized SSH, and offline MRPT analysis and archive views. Routine local operation does not use Xiaomi Cloud credentials; initial pairing and authorized token acquisition may require the vendor app. Basic controls and offline inspection do not require root SSH.
 
@@ -76,7 +84,7 @@ Obtain the pinned source as described in [chapter 2](docs/USER-GUIDE.md#2-get-a-
 
 ```sh
 python3 build_candidate.py --self-test
-python3 build_candidate.py --output /tmp/viomi-0.1.0-rc.28.zip
+python3 build_candidate.py --output /tmp/viomi-0.1.0-rc.29.zip
 ```
 
 The [manifest](candidate-manifest.json) pins allowlisted files. Existing output paths are not overwritten. The archive is a candidate for review, not a stable release.

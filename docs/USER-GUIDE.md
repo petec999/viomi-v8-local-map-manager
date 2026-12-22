@@ -1,6 +1,6 @@
 # User manual — Viomi V8 Local Map Manager
 
-**Edition: 0.1.0-rc.28 toolkit; HA component 0.1.0rc15.** Start here, not with the changelog. This is a release candidate for the stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. It is not a stable HACS release or a verified native-map restore solution. Each chapter points to its detailed procedure and defines the result required before proceeding.
+**Edition: 0.1.0-rc.29 toolkit; HA component 0.1.0rc15.** Start here, not with the changelog. This is a release candidate for the stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. It is not a stable HACS release or a verified native-map restore solution. Each chapter points to its detailed procedure and defines the result required before proceeding.
 
 ## Contents
 
@@ -43,22 +43,22 @@ Python 3.10+ and OpenSSH are required for the terminal tools; the CI matrix cove
 
 ## 2. Get a verified candidate
 
-Use the versioned checkpoint, not a moving main branch or a mixture of files from different candidates. From your Linux/HA terminal, choose a private location outside HA's www directory. If Git is installed:
+For rc.29 follow the [tester installation](TESTERS.md). Record the exact testers commit and keep one complete revision. From your Linux/HA terminal, choose a private location outside HA's www directory. If Git is installed:
 
 ```sh
-git clone --branch checkpoint/0.1.0-rc.28 --single-branch \
+git clone --branch testers --single-branch \
     https://github.com/petec999/viomi-v8-local-map-manager.git viomi-release
 cd viomi-release
 git rev-parse HEAD
 python3 build_candidate.py --self-test
 ```
 
-Alternatively, select the same checkpoint in GitHub's branch selector, choose Code → Download ZIP, and extract the source into a private directory on the terminal host. Change into the directory containing candidate-manifest.json and build_candidate.py, and run the same self-test. A Git clone is not needed for this route. Compare the selected revision with the published checkpoint; the manifest verifies file integrity, not the authenticity of an untrusted download.
+Alternatively, select the same testers revision in GitHub's branch selector, choose Code → Download ZIP, and extract the source into a private directory on the terminal host. Change into the directory containing candidate-manifest.json and build_candidate.py, and run the same self-test. A Git clone is not needed for this route. Compare the selected revision with the recorded commit; the manifest verifies file integrity, not the authenticity of an untrusted download.
 
 All relative Python/tool paths in this manual and linked procedures assume that **current working directory is the candidate root**. Keep the candidate source for later updates and rollback. The optional deterministic review ZIP can be built with a new output path:
 
 ```sh
-python3 build_candidate.py --output /tmp/viomi-0.1.0-rc.28.zip
+python3 build_candidate.py --output /tmp/viomi-0.1.0-rc.29.zip
 ```
 
 Expected: PASS from self-test. Refusal, missing source or hash mismatch means stop and obtain the complete pinned candidate; do not edit the manifest.
