@@ -57,7 +57,7 @@ The first run lists the selected vacuum and planned changes. The second uses the
 
 ## Instalacja po polsku
 
-**Viomi V8 · gałąź `testers` · pakiet `0.2.0-beta.2` · integracja `0.2.0-beta.2`**
+**Viomi V8 · gałąź `testers` · pakiet `0.2.0-beta.3` · integracja `0.2.0-beta.3`**
 
 Zacznij z robotem w stacji. Pierwszą część można ukończyć bez jazdy i bez dostępu SSH do odkurzacza. Na koniec uzyskasz osobny panel administratora z trzema górnymi zakładkami. Istniejący pulpit HA i jego zakładki pozostaną bez zmian.
 
@@ -163,10 +163,16 @@ Tu można zakończyć instalację podstawową. Dalsze kroki znajdziesz w [instru
 | `Expected one enabled Viomi` | Sprawdź wpis integracji i rzeczywistą encję. Podaj `--vacuum`, gdy dostępnych jest kilka robotów. |
 | `Missing or disabled map, selector or battery entities` | Włącz obie encje obrazu, wybór kondygnacji i czujnik baterii przypisane do tego samego urządzenia. Obrazy mogą nie mieć jeszcze zawartości. |
 | `Dashboard conflict` | Porównaj ścieżkę, ustawienie skrótu i zmiany w kartach. Zachowaj własne poprawki. Nowej ścieżki użyj tylko dla świadomie tworzonego drugiego panelu. |
-| `Conflicting map card resource` lub brak karty | Sprawdź, czy istnieje dokładnie jeden moduł `/local/viomi-native-map-card.js?v=0.2.0-beta.2` i plik z tego samego pakietu. Odśwież pamięć przeglądarki. |
+| `Conflicting map card resource` lub brak karty | Sprawdź, czy istnieje dokładnie jeden moduł `/local/viomi-native-map-card.js?v=0.2.0-beta.3` i plik z tego samego pakietu. Odśwież pamięć przeglądarki. |
 | Utrata połączenia po `--apply` | Najpierw obejrzyj pulpity i zasoby HA. Uruchom sam plan. Nie zakładaj, że zapis się nie wykonał. |
 
 **Wycofanie** zacznij od sprawdzenia, czy mostek jest bezczynny. Jeżeli istnieje `pending.json`, najpierw przejdź do [odzyskiwania mapy](OPERATIONS.md#6-odzyskiwanie). Zatrzymaj bezczynny mostek. Usuń tylko testowy pulpit i wyłącznie nieużywany moduł dodany podczas instalacji. Usuń testowy wpis integracji w HA. Po zatrzymaniu Core usuń tylko nowe pliki zapisane w pierwszym planie, zachowaj prywatne archiwa, uruchom Core i sprawdź pozostałe pulpity. Kopia HA nie cofa zapisu w robocie.
+
+### Kontrola prywatności i pozycji w beta.3
+
+1. Po odświeżeniu stanu sprawdź, czy atrybuty odkurzacza nie zawierają `device_mac`. W identyfikacji sprzętu HA nadal używa rejestru urządzeń. Podczas aktualizacji nie usuwaj wpisu integracji.
+2. Przy najbliższym zwykłym sprzątaniu odnotuj, czy pierwsza pozycja jest wiarygodna. Jeśli pierwszy poprawny odczyt to dokładnie `(0, 0)`, integracja poczeka na następny. Przejście ze sprzątania do powrotu nie uruchamia filtra ponownie. Nie wymuszaj dodatkowego przejazdu.
+3. Do zgłoszenia wystarczy wynik i wersja. Nie wysyłaj stanów, map ani współrzędnych. Stare eksporty i kopie zapasowe mogą zawierać adres MAC.
 
 ## Raport testera
 

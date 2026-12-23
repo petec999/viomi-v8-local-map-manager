@@ -4,19 +4,23 @@ const assert=require("node:assert/strict");
 const {getCrop,liveDot,imageUrl,roomLegend,refreshText}=require("../www/viomi-native-map-card.js");
 const now=1000;
 const identity="a".repeat(64);
+const registry={
+  "image.fixture":{device_id:"c".repeat(32)},
+  "vacuum.fixture":{device_id:"c".repeat(32)}
+};
 function fixture(){
   return {
-    map:{state:"2026-12-06T12:00:00+00:00",attributes:{
+    map:{entity_id:"image.fixture",state:"2026-12-06T12:00:00+00:00",attributes:{
       source:"native_live",snapshot_only:false,active_map_verified:true,
       calibrated_navigation_image:true,display_model:"mrpt_1_5_7_reference",
-      map_id:12345,map_identity:identity,device_mac:"02:00:00:00:00:01",
+      map_id:12345,map_identity:identity,
       identity_verified_at:990,grid_width:100,grid_height:80,
       bounds_and_resolution:[0,100,0,80,1],content_crop:[10,20,90,60],
       entity_picture:"/api/image_proxy/image.fixture?token=fixture"
     }},
-    vacuum:{state:"cleaning",attributes:{position_source:"get_curpos",
+    vacuum:{entity_id:"vacuum.fixture",state:"cleaning",attributes:{position_source:"get_curpos",
       position_frame:"mrpt-reference",map_conflict:false,position_map_id:12345,
-      position_map_identity:identity,device_mac:"02:00:00:00:00:01",
+      position_map_identity:identity,
       position_sampled_at:985,position_x:30,position_y:50}}
   };
 }
@@ -30,34 +34,44 @@ test("crop preserves half-open frame, full-map and invalid fallback",()=>{
 });
 test("red dot follows the cropped y-down grid and 15 second samples",()=>{
   const {map,vacuum}=fixture(),c=getCrop(map.attributes);
-  assert.deepEqual(liveDot(map,vacuum,c,now),{left:25,top:25,age:15});
+  assert.deepEqual(liveDot(map,vacuum,c,registry,now),{left:25,top:25,age:15});
   vacuum.attributes.position_x=50;
   vacuum.attributes.position_y=40;
   vacuum.attributes.position_sampled_at=1000;
   map.attributes.identity_verified_at=1000;
-  assert.deepEqual(liveDot(map,vacuum,c,1015),{left:50,top:50,age:15});
-  assert.equal(liveDot(map,vacuum,c,1046),null);
+  assert.deepEqual(liveDot(map,vacuum,c,registry,1015),{left:50,top:50,age:15});
+  assert.equal(liveDot(map,vacuum,c,registry,1046),null);
 });
 test("archive, stale pose, different device or map, uncalibrated or out of frame hide marker",()=>{
   const mapCases=[
     {snapshot_only:true},{source:"native_archive"},{active_map_verified:false},
     {calibrated_navigation_image:false},{map_id:54321},{map_identity:"b".repeat(64)},
-    {device_mac:"02:00:00:00:00:02"},{identity_verified_at:949},
+    {identity_verified_at:949},
     {bounds_and_resolution:[0,90,0,80,1]}
   ];
   for (const attrs of mapCases){
     const {map,vacuum}=fixture();Object.assign(map.attributes,attrs);
-    assert.equal(liveDot(map,vacuum,getCrop(map.attributes),now),null,JSON.stringify(attrs));
+    assert.equal(liveDot(map,vacuum,getCrop(map.attributes),registry,now),null,JSON.stringify(attrs));
   }
   for(const attrs of [{position_sampled_at:949},{position_sampled_at:1006},
       {position_x:-1},{position_x:95},{position_y:90},{position_y:NaN},
       {position_frame:undefined},{position_source:"path"},{map_conflict:true},
       {position_map_identity:undefined},{position_map_id:0}]){
     const {map,vacuum}=fixture();Object.assign(vacuum.attributes,attrs);
-    assert.equal(liveDot(map,vacuum,getCrop(map.attributes),now),null,JSON.stringify(attrs));
+    assert.equal(liveDot(map,vacuum,getCrop(map.attributes),registry,now),null,JSON.stringify(attrs));
   }
   const {map,vacuum}=fixture();vacuum.state="unavailable";
-  assert.equal(liveDot(map,vacuum,getCrop(map.attributes),now),null);
+  assert.equal(liveDot(map,vacuum,getCrop(map.attributes),registry,now),null);
+});
+test("missing or foreign devices cannot be paired through legacy attributes",()=>{
+  const {map,vacuum}=fixture();
+  map.attributes.device_mac=vacuum.attributes.device_mac="02:00:00:00:00:01";
+  for (const id of [null,undefined,"","d".repeat(32),"bad"]){
+    const rows={...registry,"vacuum.fixture":{device_id:id}};
+    assert.equal(liveDot(map,vacuum,getCrop(map.attributes),rows,now),null);
+  }
+  assert.equal(liveDot(map,vacuum,getCrop(map.attributes),undefined,now),null);
+  assert.equal(liveDot(map,vacuum,getCrop(map.attributes),{},now),null);
 });
 test("only matching local HA image proxy accepted",()=>{
   const {map}=fixture();
@@ -102,7 +116,7 @@ test("refresh status is separate from capture time and cannot make an archive li
   assert.equal(refreshText({...a,source:"native_live"}),null);
   const {map,vacuum}=fixture();
   Object.assign(map.attributes,a,{snapshot_only:true,active_map_verified:false});
-  assert.equal(liveDot(map,vacuum,getCrop(map.attributes),now),null);
+  assert.equal(liveDot(map,vacuum,getCrop(map.attributes),registry,now),null);
 });
 
 test("operations require inspection and confirmation; no command on state updates", async () => {

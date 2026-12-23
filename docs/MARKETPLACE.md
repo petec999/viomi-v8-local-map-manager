@@ -1,4 +1,8 @@
-# Viomi V8 Local Map Manager · 0.2.0-beta.2
+# Viomi V8 Local Map Manager · 0.2.0-beta.3
+
+> **Gałąź testers.** Jeśli beta.3 nie jest dostępna w Marketplace, skorzystaj z [instalacji ręcznej na osobnym HA](TESTERS.md#instalacja-po-polsku). Nie łącz obu metod.
+>
+> **Testers branch.** If beta.3 is missing in Marketplace, use the [manual route on an isolated HA instance](TESTERS.md). Choose one installation method.
 
 [Otwórz Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=petec999&repository=viomi-v8-local-map-manager&category=integration) · [Dodaj integrację po instalacji](https://my.home-assistant.io/redirect/config_flow_start/?domain=viomi_v8_local) · [English](#english) · [Zgłoś wynik](https://github.com/petec999/viomi-v8-local-map-manager/issues/new?template=viomi-beta.yml)
 
@@ -10,7 +14,7 @@ Zrób kopię HA. Na czas konfiguracji pozostaw robota w stacji. Użyj testowego 
 
 1. Kliknij [Otwórz Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=petec999&repository=viomi-v8-local-map-manager&category=integration). Jeżeli link nie otworzy Twojego HA, wejdź w **Ustawienia → Marketplace → Dodaj z linku**.
 2. Połącz konto GitHub, jeśli HA o to poprosi. Podaj `petec999/viomi-v8-local-map-manager`. W razie pytania wybierz typ **Integracja**. Dodajesz własne repozytorium. Projekt jest udostępniony testerom przez link.
-3. Na stronie repozytorium wybierz z menu **Zainstaluj inną wersję** (Install another version) i wskaż **`0.2.0-beta.2`**. Przy kolejnych aktualizacjach możesz włączyć wydania przedpremierowe. Jeśli widzisz jedynie starszą wersję lub inną gałąź, zatrzymaj się i sprawdź [wydania na GitHubie](https://github.com/petec999/viomi-v8-local-map-manager/releases). Zatwierdź instalację po przeczytaniu ostrzeżenia HA.
+3. Na stronie repozytorium wybierz z menu **Zainstaluj inną wersję** (Install another version) i wskaż **`0.2.0-beta.3`**. Przy kolejnych aktualizacjach możesz włączyć wydania przedpremierowe. Jeśli widzisz jedynie starszą wersję lub inną gałąź, zatrzymaj się i sprawdź [wydania na GitHubie](https://github.com/petec999/viomi-v8-local-map-manager/releases). Zatwierdź instalację po przeczytaniu ostrzeżenia HA.
 4. Wybierz [Dodaj Viomi](https://my.home-assistant.io/redirect/config_flow_start/?domain=viomi_v8_local) lub **Ustawienia → Urządzenia i usługi → Dodaj integrację → Viomi V8 Local Map Manager**. Wykonaj restart Core, jeżeli HA go wymaga.
 5. Podaj adres IPv4 robota, token MiIO (32 znaki szesnastkowe) i nazwę. Pozostaw zaznaczone **Utwórz panel z trzema zakładkami**. Opcja skrótu w menu bocznym jest domyślnie wyłączona. Włącz ją, jeśli chcesz mieć bezpośredni skrót, szczególnie przy kilku odkurzaczach.
 6. Zalogowany jako administrator otwórz na swoim HA ścieżkę **`/viomi-v8/robot`**. Jeśli adres jest zajęty, integracja dodaje do `viomi-v8-` ostatnie 10 znaków identyfikatora wpisu zapisane małymi literami. Odszukaj pulpit w ustawieniach pulpitów lub skorzystaj z wybranego skrótu. Po pierwszej instalacji odśwież przeglądarkę.
@@ -23,9 +27,15 @@ Zrób kopię HA. Na czas konfiguracji pozostaw robota w stacji. Użyj testowego 
 
 Pulpit powstaje w pamięci HA przy ładowaniu wpisu. Integracja odtwarza go po restarcie i usuwa przy wyładowaniu. Układ jest generowany z aktualnych identyfikatorów encji. Nie podmieniamy pulpitów użytkownika. Jeśli zależy Ci na edytowalnym pulpicie, użyj osobnej [ścieżki ręcznej](TESTERS.md#instalacja-po-polsku) na czystej instalacji. W trybie Marketplace nie uruchamiaj `install.py` ani `panels.py` i nie dodawaj ręcznie zasobu JavaScript.
 
+## Aktualizacja z beta.2
+
+W beta.3 adres MAC znika z nowych atrybutów odkurzacza. Po aktualizacji sprawdź w **Narzędzia deweloperskie → Stany**, czy po odświeżeniu encji nie ma pola `device_mac`. Nazwa encji i przypisanie do urządzenia pozostają bez zmian. Starsze wpisy historii, kopie zapasowe, rejestr urządzeń i prywatne archiwa mogą nadal zawierać adres. Nie udostępniaj ich publicznie.
+
+Jeśli korzystasz z narzędzi do map, zaktualizuj również te skrypty do beta.3. Starsze skrypty oczekują pola `device_mac`. Nowe sprawdzają przypisanie encji przez uwierzytelniony odczyt szablonu HA. Brak uprawnień lub niejednoznaczny wpis zatrzymuje operację. Nie usuwaj zabezpieczeń ani nie dopisuj MAC do stanu encji.
+
 ## Co wymaga dodatkowej konfiguracji
 
-Marketplace dostarcza integrację, obie karty i automatyczny pulpit. Narzędzia do archiwizacji i lokalny mostek są opcjonalne i uruchamia się je osobno. Pobierz [kod tej samej wersji](https://github.com/petec999/viomi-v8-local-map-manager/archive/refs/tags/0.2.0-beta.2.zip) do prywatnego katalogu poza `www` i przejdź wprost do [przygotowania map i mostka](OPERATIONS.md#po-polsku). Nie instaluj integracji drugi raz.
+Marketplace dostarcza integrację, obie karty i automatyczny pulpit. Narzędzia do archiwizacji i lokalny mostek są opcjonalne i uruchamia się je osobno. Pobierz **Source code (zip)** dla [wersji 0.2.0-beta.3](https://github.com/petec999/viomi-v8-local-map-manager/releases) do prywatnego katalogu poza `www` i przejdź wprost do [przygotowania map i mostka](OPERATIONS.md#po-polsku). Nie instaluj integracji drugi raz.
 
 - Do sprzątania pokoi potrzebujesz sprawdzonej mapy, potwierdzonych numerów pokoi i działającego mostka.
 - Transfer jest domyślnie wyłączony. Wymaga dwóch różnych map tego samego robota. Zapis zmienia pliki i restartuje robota dwukrotnie. Przed jazdą przetestuj oba kierunki pod nadzorem. Zmiana plików po sprzątaniu może uniemożliwić ponowne dopasowanie.
@@ -45,11 +55,13 @@ Marketplace dostarcza integrację, obie karty i automatyczny pulpit. Narzędzia 
 **Supervised beta.** Back up a separate Home Assistant 2026.12.0 or newer instance. Use a stock Viomi V8 on firmware 3.5.3_0017 and one local poller. Do not mix with manual installs. Leave the robot docked.
 
 1. [Open Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=petec999&repository=viomi-v8-local-map-manager&category=integration) as admin or choose Settings → Marketplace → Add from link. Connect GitHub if prompted. Enter `petec999/viomi-v8-local-map-manager` and select Integration.
-2. Choose **Install another version → 0.2.0-beta.2**. Confirm that exact version. Enable pre-releases if you want future previews. Follow any Core restart prompt.
+2. Choose **Install another version → 0.2.0-beta.3**. Confirm that exact version. Enable pre-releases if you want future previews. Follow any Core restart prompt.
 3. [Add the integration](https://my.home-assistant.io/redirect/config_flow_start/?domain=viomi_v8_local). Enter your robot's IPv4 address, 32-hex-character local MiIO token and a name. Keep the dashboard option enabled. The sidebar shortcut is optional and off by default.
 4. Open `/viomi-v8/robot` on your HA as admin. An occupied path results in a suffix based on the entry ID. Check Robot, Maps and Service. Cancel the first Start confirmation. Empty snapshots are expected. Refresh your browser after installing.
 5. The generated view is read-only in the dashboard editor. It follows the integration lifecycle. The controls can move the robot. Do not run the manual installers or add resources separately.
 
-For optional native archives and supervised room control, use the [matching source](https://github.com/petec999/viomi-v8-local-map-manager/archive/refs/tags/0.2.0-beta.2.zip) outside www and follow the [bridge instructions](OPERATIONS.md). SSH and a separate worker are required for these operations. Physical transfer is disabled by default. It writes files and reboots the robot twice. Check a round trip before any cleaning test. Resolve pending recovery before stopping the bridge, uninstalling or upgrading. Remove the entry before removing the package. Protect your private backups.
+**Upgrading from beta.2.** Check the refreshed vacuum in Developer Tools → States. New states no longer include `device_mac`. The registry identity and private archives stay intact. Old history, backups and exports can still contain the address. Upgrade the optional map tools together with the integration. They now require authorized HA template access to verify the device registry. Missing or ambiguous identities stop the operation.
+
+For optional native archives and supervised room control, use **Source code (zip)** from [release 0.2.0-beta.3](https://github.com/petec999/viomi-v8-local-map-manager/releases) outside www and follow the [bridge instructions](OPERATIONS.md). SSH and a separate worker are required for these operations. Physical transfer is disabled by default. It writes files and reboots the robot twice. Check a round trip before any cleaning test. Resolve pending recovery before stopping the bridge, uninstalling or upgrading. Remove the entry before removing the package. Protect your private backups.
 
 [Report results](https://github.com/petec999/viomi-v8-local-map-manager/issues/new?template=viomi-beta.yml) without credentials, network identifiers, maps, full logs or household details.

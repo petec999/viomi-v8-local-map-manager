@@ -38,12 +38,17 @@ class PoseTests(unittest.TestCase):
 
     def state(self, **overrides):
         now=self.clock.wall()
-        attrs={"firmware":"3.5.3_0017","device_mac":MAC,"has_map":"on",
+        attrs={"firmware":"3.5.3_0017","has_map":"on",
                "charging":"off","error_code":0,"sampled_at":now,
                "position_source":"get_curpos","position_sampled_at":now,
                "position_x":2.5,"position_y":3.5,"map_id":None}
         attrs.update(overrides)
-        return {"state":"cleaning","last_changed":"2026-12-06T12:00:00+00:00","attributes":attrs}
+        return {"state":"cleaning","domain":"viomi_v8_local","registry_ids":[MAC],"last_changed":"2026-12-06T12:00:00+00:00","attributes":attrs}
+
+    def test_foreign_pose_rejected_even_with_matching_legacy_mac(self):
+        state = dict(self.state(device_mac=MAC),registry_ids=[MAC[:-1]+"2"])
+        with self.assertRaisesRegex(ValueError, "registry"):
+            obs.active_state(state,MAC,self.clock.wall())
 
     def hash_response(self,change=None,extra=None):
         _,files=obs.native_inspect.read_snapshot(self.path)

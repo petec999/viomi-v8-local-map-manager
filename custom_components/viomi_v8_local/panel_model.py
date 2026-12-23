@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Shared Lovelace view builder. Only entity IDs go into the card config."""
 DOMAIN = "viomi_v8_local"
-URL = "/local/viomi-native-map-card.js?v=0.2.0-beta.2"
+URL = "/local/viomi-native-map-card.js?v=0.2.0-beta.3"
 REQUIRED = {"native_archive": "image", "saved_floor_archive": "image",
             "floor_view": "select", "battery_level": "sensor"}
 GROUPS = {
@@ -33,7 +33,7 @@ def discover(rows, vacuum=None):
     need(len(candidates) == 1, "Expected one enabled Viomi. Add the integration or use --vacuum.")
     root = candidates[0]
     entry, uid = root.get("config_entry_id"), root.get("unique_id")
-    need(entry and uid, "Vacuum has no registry identity")
+    need(entry and uid and root.get("device_id"), "Vacuum has no registry identity")
     result = {"vacuum": root["entity_id"]}
     for row in rows:
         if row.get("config_entry_id") != entry or row.get("device_id") != root.get("device_id"):

@@ -2,6 +2,8 @@
 
 rc.14 adds a one-shot, owner-operated, read-only diagnostic during an already running supervised cleaning or return-to-dock session. It compares a freshly sampled local MiIO get_curpos position with the reference MRPT image and brackets that sample by SHA-256 observations of three persisted native files. It does not start, stop, move, reconfigure or write to the robot. It does not publish an HA preview or enable the live position marker.
 
+The beta.3 integration suppresses the first valid position of a new observed cleaning or return session only when both coordinates are exactly zero. A missing or invalid sample leaves this check pending. The next valid fix is eligible even at the origin. A transition directly from cleaning to returning keeps the same session. Reloading the integration resets the filter. This precaution can hide a genuine first fix at the origin. It cannot establish calibration or correct coordinate drift. Use the [matching toolkit and HA registry checks](HOME-ASSISTANT.md#4-capture-native-map-files-read-only).
+
 ## Prerequisites
 
 Use the portable local integration (do not duplicate the polling integration for a device), stock firmware 3.5.3_0017, the existing owner-authorized SSH key and pinned known-hosts setup, Python 3 and OpenSSH on the HA/Linux terminal, and the authorized HA API. The terminal and HA clocks must agree. Since rc.21, the robot needs only the bounded read-only tar path, not sha256sum: hashes are computed on the controller. This command path still requires supervised hardware qualification. No extra software is installed on the robot. If a prerequisite is missing, stop; do not substitute a different remote command or disable host verification.

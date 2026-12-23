@@ -16,7 +16,7 @@ from .const import DOMAIN
 _LOGGER = logging.getLogger(__name__)
 OWNED = DOMAIN + "_dashboards"
 STATIC = "/viomi_v8_local_static"
-MODULE = STATIC + "/viomi-native-map-card.js?v=0.2.0-beta.2"
+MODULE = STATIC + "/viomi-native-map-card.js?v=0.2.0-beta.3"
 
 
 async def register_static(hass):

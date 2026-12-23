@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0-beta.3 — Vacuum state privacy and first position
+
+- Remove `device_mac` from new vacuum states. Existing registry identities, entity IDs and private archive bindings are unchanged. Historical states or exports can still contain the address.
+- Use the HA device registry to verify the robot in capture, refresh and pose tools. Upgrade the optional toolkit with the integration. Refuse missing, ambiguous or mismatched identities. The card now checks the registry device ID when matching a future live image to a vacuum.
+- Skip a possible initial `(0, 0)` placeholder during cleaning or return. Preserve later origin crossings. Archive images remain snapshots.
+- Keep this a supervised preview. Independent physical testing is still needed.
+
 ## 0.2.0-beta.2 — Marketplace validation
 
 - Let Home Assistant manage shared dependency versions, with minimums for python-miio and construct.
