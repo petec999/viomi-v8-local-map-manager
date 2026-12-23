@@ -4,7 +4,7 @@
 
 Ta gałąź służy do kontroli istniejącej integracji domowej. Zawiera kontrolę wersji kodu i test wznowienia po restarcie na danych zastępczych. Mapy, konfiguracja panelu, dane dostępowe i kopie robota pozostają poza publicznym repozytorium. Nie instaluj drugiej integracji na tym samym robocie.
 
-The portable rc.28 documentation below is retained for comparison. Follow the household checks above for the existing installation.
+The portable rc.28 reference below includes a vacuum privacy backport. The existing household integration has its own [read-only privacy check](https://github.com/petec999/viomi-v8-local-map-manager/blob/home/household/README.md#vacuum-privacy). Follow the household checks above for the existing installation.
 
 ---
 

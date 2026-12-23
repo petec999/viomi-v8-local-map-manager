@@ -18,10 +18,11 @@ class OffDockTests(unittest.TestCase):
 
     def state(self,**changes):
         now=self.clock.wall()
-        attrs={"charging":"off","firmware":"3.5.3_0017","device_mac":MAC,
+        attrs={"charging":"off","firmware":"3.5.3_0017",
                "has_map":"on","error_code":0,"sampled_at":now}
         attrs.update(changes)
-        return {"state":"idle","last_changed":self.run,"attributes":attrs}
+        return {"state":"idle","last_changed":self.run,"attributes":attrs,
+                "domain":"viomi_v8_local","registry_ids":[MAC]}
 
     def read(self,*args):
         self.read_count+=1
@@ -55,7 +56,8 @@ class OffDockTests(unittest.TestCase):
         states=[dict(self.state(),state=s) for s in ("cleaning","returning","paused","docked","unavailable")]
         states.extend(self.state(**kv) for kv in (
             {"charging":"on"},{"firmware":"unknown"},{"has_map":"off"},{"error_code":2103},
-            {"error_code":False},{"device_mac":"wrong"},{"sampled_at":900},{"map_conflict":True}))
+            {"error_code":False},{"sampled_at":900},{"map_conflict":True}))
+        states.append(dict(self.state(device_mac=MAC),registry_ids=[MAC[:-1]+"2"]))
         for state in states:
             with self.subTest(state=state),self.assertRaises(ValueError):
                 self.collect(lambda:state)

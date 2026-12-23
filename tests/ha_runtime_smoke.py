@@ -26,6 +26,26 @@ image = importlib.import_module(PACKAGE+".image")
 preview = importlib.import_module(PACKAGE+".native_preview")
 
 class RuntimeSmoke(unittest.TestCase):
+    def test_private_registry_snapshot(self):
+        from jinja2.sandbox import ImmutableSandboxedEnvironment
+        from tools.native_capture import STATE_TEMPLATE, verify_binding
+
+        eid = "vacuum.test"
+        mac = "02:00:00:00:00:01"
+        robot = SimpleNamespace(entity_id=eid, state="docked", attributes={"charging": "on"},
+                                last_changed=datetime.now(timezone.utc))
+        env = ImmutableSandboxedEnvironment()
+        env.filters["to_json"] = json.dumps
+        template = env.from_string(STATE_TEMPLATE.replace("@ENTITY@", eid))
+        result = json.loads(template.render(
+            states={eid: robot}, config_entry_id=lambda entity: "test",
+            config_entry_attr=lambda entry, key: component.DOMAIN,
+            device_attr=lambda entity, key: {("other", "ignored"), (component.DOMAIN, mac)},
+        ))
+        self.assertEqual(result["entity_id"], eid)
+        self.assertEqual(result["attributes"], robot.attributes)
+        verify_binding(result, mac)
+
     def test_domain_and_controls(self):
         manifest = json.loads((ROOT/"custom_components/viomi_v8_local/manifest.json").read_text())
         self.assertEqual(manifest["domain"], component.DOMAIN)
@@ -33,6 +53,11 @@ class RuntimeSmoke(unittest.TestCase):
         fake = SimpleNamespace(uid="fixture", device_info={"identifiers": {(component.DOMAIN, "fixture")}},
                                last_update_success=True, data={"activity":"docked","fan_speed":"Standard"})
         entity = vacuum.ViomiVacuumEntity(fake, SimpleNamespace(title="Fixture", data={}))
+        fake.data["device_mac"] = "02:00:00:00:00:01"
+        self.assertNotIn("device_mac", entity.extra_state_attributes)
+        self.assertNotIn(fake.data["device_mac"], json.dumps(entity.extra_state_attributes))
+        self.assertEqual(entity.extra_state_attributes["status"], "docked")
+        self.assertEqual(entity.unique_id, fake.uid)
         # HA 2026.12 converts class-level _attr_* fields to descriptors.
         # Test the public entity API on an instance instead of a class descriptor.
         flags = entity.supported_features
@@ -72,6 +97,8 @@ class RuntimeSmoke(unittest.TestCase):
         self.assertEqual(result["position_source"],"get_curpos")
         self.assertEqual(result["position_poll_interval"],15)
         self.assertEqual(result["map_support"],"legacy_single_map")
+        self.assertNotIn("device_mac", result)
+        self.assertNotIn(fake.mac, json.dumps(result))
         fake.device.pose=False
         result = coordinator.ViomiCoordinator._poll(fake)
         self.assertIsNone(result["position_x"])

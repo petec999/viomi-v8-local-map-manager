@@ -115,7 +115,7 @@ In the entity list confirm the actual vacuum entity ID (update VAC in chapter 3 
 
 ## 5. Collect and inspect a native map
 
-The [capture procedure](HOME-ASSISTANT.md#4-capture-native-map-files-read-only) requires the standalone component's fresh MAC-bound telemetry and two matching read-only captures, while the robot is docked and charging with a known map. Use the actual variables from chapter 3. The HA terminal must have SUPERVISOR_TOKEN available; for an external authorized HTTPS HA API, provide --ha-url and set HA_TOKEN privately (see the detailed guide).
+The [capture procedure](HOME-ASSISTANT.md#4-capture-native-map-files-read-only) requires the standalone component's fresh telemetry and authenticated device registry match and two matching read-only captures, while the robot is docked and charging with a known map. Use the actual variables from chapter 3. The HA terminal must have SUPERVISOR_TOKEN available; for an external authorized HTTPS HA API, provide --ha-url and set HA_TOKEN privately (see the detailed guide).
 
 ```sh
 python3 tools/native_capture.py \

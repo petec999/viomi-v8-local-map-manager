@@ -79,7 +79,7 @@ Omit --legacy-v8 unless the specific trusted stock server requires old RSA/HMAC 
 
 ## 4. Capture native map files (read-only)
 
-The [native collector](../tools/native_capture.py) is a separate CLI for the HA/Linux terminal, not a HA service. It requires the public component's live vacuum entity and the actual Wi-Fi MAC matching the SSH endpoint. The vacuum must stay docked, charging, with a known map, normal state and fresh telemetry during both captures. Keep it stationary, away from stairs; do not start a cleaning run or change maps during collection.
+The [native collector](../tools/native_capture.py) is a separate CLI for the HA/Linux terminal, not a HA service. It requires the public component's live vacuum entity and the actual Wi-Fi MAC matching the SSH endpoint. This branch uses an authenticated, read-only HA template to verify the standalone registry identifier. The vacuum state omits the MAC. Use the matching collector and component together. A missing, ambiguous or different registry entry stops capture. The actual household integration uses a different domain and must keep its own tools. The vacuum must stay docked, charging, with a known map, normal state and fresh telemetry during both captures. Keep it stationary, away from stairs; do not start a cleaning run or change maps during collection.
 
 In an HA terminal with SUPERVISOR_TOKEN available, prepare a private directory:
 

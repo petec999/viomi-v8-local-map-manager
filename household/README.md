@@ -25,3 +25,30 @@ The offline resume fixture reproduces the startup decision with synthetic IDs, f
 5. Roll back from the matching private backup only after checking transaction state. Preserve any pending journal and recovery copy. This public branch contains no robot transfer installer.
 
 The earlier public candidate remains in the parent tree for history. Its manifest covers the portable toolkit, excluding this household directory.
+
+## Vacuum privacy
+
+The installed household component uses the xiaomi_viomi domain. Check its current state in **Developer tools → Template** after an integration update. This read-only check shows counts only. Expect at least one local vacuum and zero for all other counters. Review flagged attributes privately. A missing, unavailable or unbound entity makes the check inconclusive. The check covers the current vacuum attributes only. It does not certify old exports, logs, backups or archives.
+
+```jinja
+{# Read-only. Only counters leave the template. #}
+{% set ns = namespace(found=0, unavailable=0, flagged=0, unbound=0) %}
+{% for e in states.vacuum %}
+  {% if config_entry_attr(config_entry_id(e.entity_id), 'domain') == 'xiaomi_viomi' %}
+    {% set ns.found = ns.found + 1 %}
+    {% if e.state in ['unknown','unavailable'] %}
+      {% set ns.unavailable = ns.unavailable + 1 %}
+    {% endif %}
+    {% if not device_id(e.entity_id) %}
+      {% set ns.unbound = ns.unbound + 1 %}
+    {% endif %}
+    {% set a = e.attributes | string | lower %}
+    {% if 'device_mac' in a or 'mac_address' in a or a | regex_search('(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}') %}
+      {% set ns.flagged = ns.flagged + 1 %}
+    {% endif %}
+  {% endif %}
+{% endfor %}
+{{ dict(found=ns.found, unavailable=ns.unavailable, unbound=ns.unbound, flagged=ns.flagged) | to_json }}
+```
+
+The portable reference on this branch omits device_mac from new vacuum states and verifies the registry binding separately. Never install it alongside the household component. Keep the existing private registry, map bindings and local bridge intact. Do not copy raw registry output into an issue.

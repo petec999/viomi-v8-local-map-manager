@@ -108,7 +108,7 @@ class ViomiCoordinator(DataUpdateCoordinator):
                             pass
             except READ_ERRORS:
                 pass
-        data.update(device_mac=self.mac, poll_mode="single", sampled_at=core_sampled_at)
+        data.update(poll_mode="single", sampled_at=core_sampled_at)
         return data
 
     async def _async_update_data(self):
