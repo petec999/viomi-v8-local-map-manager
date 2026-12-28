@@ -4,7 +4,7 @@
 
 **[Instalacja po polsku](#instalacja-po-polsku)** · [Mapy i pokoje](OPERATIONS.md#po-polsku) · [Raport testera](#raport-testera) · [Test report](#test-report) · [Rollback](#rollback)
 
-Use an isolated Home Assistant **2026.12** test instance and one stock **viomi.vacuum.v8**, firmware **3.5.3_0017**. Back up HA first. This is the separate manual installation and supervised test route. Skip it on systems with the household adapter or another local poller for this robot. Keep the robot docked during setup. **For this manual storage dashboard, uncheck Create the three-tab dashboard** in the integration form. Never run both routes together.
+Use Home Assistant **2026.12 or newer** and stock **viomi.vacuum.v8**, firmware **3.5.3_0017**. Back up HA first. This is the alternative manual installation route. If another local integration controls the same robot, disable it first. The installer refuses conflicting files and an existing legacy component; use the documented migration/rollback procedure. Keep the robot docked during setup. **For this manual storage dashboard, uncheck Create the three-tab dashboard** in the integration form. Never run both routes together.
 
 `install.py` installs the component and card module. After HA setup, `panels.py` creates a separate admin dashboard with **Robot**, **Maps**, and **Service** tabs. Setup sends no vacuum commands. The [optional bridge](OPERATIONS.md) enables room selection and separately gated map changes. Normal control buttons can move the robot.
 
@@ -70,7 +70,7 @@ Zacznij z robotem w stacji. Pierwszą część można ukończyć bez jazdy i bez
 
 ### 1. Przygotowanie
 
-Użyj osobnej instalacji testowej **Home Assistant 2026.12** i robota **`viomi.vacuum.v8`** z fabrycznym oprogramowaniem **`3.5.3_0017`**. Zrób kopię HA. Jeżeli w katalogu jest już `custom_components/xiaomi_viomi`, instalator odmówi zapisu. Nie usuwaj działającej integracji domowej. Na czas testów zapewnij tylko jeden proces odpytujący urządzenie przez MiIO.
+Użyj **Home Assistant 2026.12 lub nowszego** i robota **`viomi.vacuum.v8`** z fabrycznym oprogramowaniem **`3.5.3_0017`**. Zrób kopię HA. Jeżeli w katalogu jest już `custom_components/xiaomi_viomi`, instalator odmówi zapisu. Jeżeli inna integracja odpytuje tego samego robota, wyłącz ją przed konfiguracją. Zachowaj kopię na potrzeby migracji i wycofania zmian.
 
 1. Pobierz [ZIP wydania 0.2.0](https://github.com/petec999/viomi-v8-local-map-manager/archive/refs/tags/0.2.0.zip). Zanotuj identyfikator commitu z [GitHuba](https://github.com/petec999/viomi-v8-local-map-manager/releases/tag/0.2.0). Używaj tej samej kopii w obu terminalach.
 2. Rozpakuj ZIP poza `www`. Wszystkie komendy uruchamiaj z katalogu, w którym leżą `install.py`, `panels.py` i `candidate-manifest.json`. Przy instalacji z Git skorzystaj z [instrukcji pobrania](USER-GUIDE.md#2-get-a-verified-candidate).
@@ -166,7 +166,7 @@ Tu można zakończyć instalację podstawową. Dalsze kroki znajdziesz w [instru
 | `Conflicting map card resource` lub brak karty | Sprawdź, czy istnieje dokładnie jeden moduł `/local/viomi-native-map-card.js?v=0.2.0` i plik z tego samego pakietu. Odśwież pamięć przeglądarki. |
 | Utrata połączenia po `--apply` | Najpierw obejrzyj pulpity i zasoby HA. Uruchom sam plan. Nie zakładaj, że zapis się nie wykonał. |
 
-**Wycofanie** zacznij od sprawdzenia, czy mostek jest bezczynny. Jeżeli istnieje `pending.json`, najpierw przejdź do [odzyskiwania mapy](OPERATIONS.md#6-odzyskiwanie). Zatrzymaj bezczynny mostek. Usuń tylko testowy pulpit i wyłącznie nieużywany moduł dodany podczas instalacji. Usuń testowy wpis integracji w HA. Po zatrzymaniu Core usuń tylko nowe pliki zapisane w pierwszym planie, zachowaj prywatne archiwa, uruchom Core i sprawdź pozostałe pulpity. Kopia HA nie cofa zapisu w robocie.
+**Wycofanie** zacznij od sprawdzenia, czy mostek jest bezczynny. Jeżeli istnieje `pending.json`, najpierw przejdź do [odzyskiwania mapy](OPERATIONS.md#6-odzyskiwanie). Zatrzymaj bezczynny mostek. Usuń tylko pulpit utworzony przez instalator i wyłącznie nieużywany moduł dodany podczas instalacji. Usuń wpis tej integracji w HA. Po zatrzymaniu Core usuń tylko nowe pliki zapisane w pierwszym planie, zachowaj prywatne archiwa, uruchom Core i sprawdź pozostałe pulpity. Kopia HA nie cofa zapisu w robocie.
 
 ### Kontrola prywatności i pozycji w 0.2.0
 
@@ -209,4 +209,4 @@ Do not attach full logs, HA exports, tokens, MAC addresses, IPs, room names, map
 
 ## Rollback
 
-Before uninstalling, resolve any [pending transfer](OPERATIONS.md#recovery) and stop the idle bridge. A rejected creation or save triggers cleanup of new objects from this run only. A timeout or failed readback has an uncertain outcome. Inspect Settings → Dashboards and Resources before retrying. Never delete an unrelated item. Remove only your test dashboard. Remove the module registration only if it was added for this trial and no other board uses it. Remove the test config entry through Devices & services. With Core stopped remove only the newly installed files listed by the plan under `custom_components/viomi_v8_local` and `www/viomi-native-map-card.js`. Start Core again. Keep private archives separately. Restore the HA backup if needed.
+Before uninstalling, resolve any [pending transfer](OPERATIONS.md#recovery) and stop the idle bridge. A rejected creation or save triggers cleanup of new objects from this run only. A timeout or failed readback has an uncertain outcome. Inspect Settings → Dashboards and Resources before retrying. Never delete an unrelated item. Remove only the dashboard created by this installation. Remove the module registration only if it was added by this installation and no other board uses it. Remove the integration config entry through Devices & services. With Core stopped remove only the newly installed files listed by the plan under `custom_components/viomi_v8_local` and `www/viomi-native-map-card.js`. Start Core again. Keep private archives separately. Restore the HA backup if needed.

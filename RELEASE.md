@@ -100,6 +100,6 @@ Offline compilation and synthetic tests prove only the tested software behavior.
 
 Users of the offline toolkit may retain their previous version in a separate directory and run the new one against copies of exported map files. No device state changes or HA restart are required. No migration to this candidate is needed on the household installation.
 
-For the portable HA component, use the manual setup in docs/HOME-ASSISTANT.md on a test instance. Keep the legacy integration/backup intact; no automatic migration or simultaneous polling is supported.
+For the portable HA component, use the manual setup in docs/HOME-ASSISTANT.md on Home Assistant 2026.12 or newer. Keep the legacy integration/backup intact; no automatic migration or simultaneous polling is supported.
 
 The rc.23 experimental adapter is a separately invoked reference-integration patch, not a portable component deployment or household configuration. Its hardware acceptance is pending. No private device identifiers or maps are bundled.

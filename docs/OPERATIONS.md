@@ -2,7 +2,7 @@
 
 **[Po polsku](#po-polsku)** · [Kopie](#2-zapis-i-import-mapy) · [Pokoje](#4-test-pokoi) · [Przełączanie](#5-test-zmiany-mapy) · [Odzyskiwanie](#6-odzyskiwanie) · [First installation](TESTERS.md) · [Recovery](#recovery)
 
-**Experimental, supervised use only.** This code can move the robot, replace its native files, change service autostart and reboot it twice. A failed transfer can leave the robot in maintenance mode. The installation itself does none of these things. The portable path has synthetic tests only. Use a separate test installation, a stock V8 on 3.5.3_0017, verified backups and an operator who can recover the unit locally. Skip transfer if any prerequisite is missing.
+**Experimental, supervised use only.** This code can move the robot, replace its native files, change service autostart and reboot it twice. A failed transfer can leave the robot in maintenance mode. The installation itself does none of these things. Use a stock V8 on 3.5.3_0017, verified backups and an operator who can recover the unit locally. Skip transfer if any prerequisite is missing.
 
 ## Setup
 

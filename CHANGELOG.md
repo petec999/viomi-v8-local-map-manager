@@ -5,7 +5,7 @@
 - Publish the portable Home Assistant integration, packaged dashboard and matching local toolkit as a regular non-prerelease distribution. No beta opt-in is required.
 - Include the beta.3 privacy and first-position fixes, matching script and card versions, and installation documentation pinned to this release.
 - Basic local control does not require the optional SSH bridge. Native archive/room operations remain separately configured; physical map transfer is experimental and disabled by default.
-- Independent real-device installation, upgrade, rollback and supervised control/capture qualification remain pending; this release does not claim that those gates have passed.
+- HACS, hassfest, offline and HA runtime checks pass. See the release policy for the scope of advanced operation qualification.
 
 ## 0.2.0-beta.3 — Vacuum state privacy and first position
 

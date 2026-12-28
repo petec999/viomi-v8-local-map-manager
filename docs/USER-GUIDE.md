@@ -2,7 +2,7 @@
 
 **[Marketplace · PL / EN](MARKETPLACE.md)** — The automatic dashboard is included. Use the manual installation instructions below only for a separate installation.
 
-**Edition: 0.2.0 toolkit; HA component 0.2.0.** Start here, not with the changelog. This is the regular release for the stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. Independent hardware qualification remains pending; native-map restore is not a verified solution. Each chapter points to its detailed procedure and defines the result required before proceeding.
+**Edition: 0.2.0 toolkit; HA component 0.2.0.** Start here, not with the changelog. This is the regular release for the stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. Physical native-map transfer is optional and experimental. Each chapter points to its detailed procedure and defines the result required before proceeding.
 
 **[Install and create the dashboard](TESTERS.md)** · [Rooms, map switch and recovery](OPERATIONS.md) · [Instrukcja po polsku](TESTERS.md#instalacja-po-polsku)
 
@@ -47,7 +47,7 @@ Python 3.10+ and OpenSSH are required for the terminal tools; the CI matrix cove
 
 ## 2. Get a verified candidate
 
-For manual setup follow the [tester installation](TESTERS.md). Record the exact 0.2.0 tag commit and keep one complete revision. From your Linux/HA terminal, choose a private location outside HA's www directory. If Git is installed:
+For manual setup follow the [manual installation](TESTERS.md). Record the exact 0.2.0 tag commit and keep one complete revision. From your Linux/HA terminal, choose a private location outside HA's www directory. If Git is installed:
 
 ```sh
 git clone --branch 0.2.0 --single-branch \

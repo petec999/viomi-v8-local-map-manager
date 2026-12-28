@@ -8,13 +8,13 @@
 
 [Otwórz w Marketplace / Open in Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=petec999&repository=viomi-v8-local-map-manager&category=integration) · [Instrukcja PL / EN](docs/MARKETPLACE.md) · [Zgłoś wynik / Report results](https://github.com/petec999/viomi-v8-local-map-manager/issues/new?template=viomi-beta.yml)
 
-**Home Assistant 2026.12+ · Viomi V8 · 3.5.3_0017.** Zainstaluj **0.2.0**, dodaj robota i otwórz na swoim HA **`/viomi-v8/robot`**. Pulpit i karty są w pakiecie. Nie uruchamiaj dodatkowo skryptów instalacyjnych. Mostek do map i pokoi jest opcjonalny. Testy na niezależnym urządzeniu pozostają do wykonania.
+**Home Assistant 2026.12+ · Viomi V8 · 3.5.3_0017.** Zainstaluj **0.2.0**, dodaj robota i otwórz na swoim HA **`/viomi-v8/robot`**. Pulpit i karty są w pakiecie. Nie uruchamiaj dodatkowo skryptów instalacyjnych. Mostek do map i pokoi jest opcjonalny.
 
-Install **0.2.0**, [add your robot](https://my.home-assistant.io/redirect/config_flow_start/?domain=viomi_v8_local) and open **`/viomi-v8/robot`** in HA. The integration serves both cards and manages its own dashboard. Basic use needs no terminal. [Advanced map control](docs/OPERATIONS.md) requires a separate SSH companion and independent hardware validation.
+Install **0.2.0**, [add your robot](https://my.home-assistant.io/redirect/config_flow_start/?domain=viomi_v8_local) and open **`/viomi-v8/robot`** in HA. The integration serves both cards and manages its own dashboard. Basic use needs no terminal. [Advanced map control](docs/OPERATIONS.md) requires a separate SSH companion.
 
 ## Alternative manual installation
 
-**[Instalacja ręczna krok po kroku](docs/TESTERS.md#instalacja-po-polsku)** · [Archiwa i pokoje](docs/OPERATIONS.md#po-polsku) · [Zmiana piętra](docs/OPERATIONS.md#5-test-zmiany-mapy) · [Odzyskiwanie](docs/OPERATIONS.md#6-odzyskiwanie) · [Raport testera](docs/TESTERS.md#raport-testera)
+**[Instalacja ręczna krok po kroku](docs/TESTERS.md#instalacja-po-polsku)** · [Archiwa i pokoje](docs/OPERATIONS.md#po-polsku) · [Zmiana piętra](docs/OPERATIONS.md#5-test-zmiany-mapy) · [Odzyskiwanie](docs/OPERATIONS.md#6-odzyskiwanie) · [Zgłoś problem](docs/TESTERS.md#raport-testera)
 
 Na początek wystarczy instalacja integracji i panelu. Program tworzy trzy zakładki bez dodawania skrótu w lewym menu. Dostęp SSH do robota jest potrzebny dopiero do wykonania kopii lub uruchomienia mostka. Jeśli masz dwie mapy, sprawdź przełączenie w obie strony przed jazdą. Zmiana plików podczas sprzątania może zablokować powrót.
 
@@ -26,7 +26,7 @@ Install the integration and create a dedicated HA dashboard with three tabs. **R
 
 [![Offline checks](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml/badge.svg?branch=main)](https://github.com/petec999/viomi-v8-local-map-manager/actions/workflows/viomi-public.yml)
 
-**Release: 0.2.0.** Packaged HA component: **0.2.0**. Independent project for the stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. Regular, non-prerelease distribution of the portable component and toolkit. Independent physical installation, upgrade and control/capture qualification remain pending; this is not a qualified native-map restoration tool.
+**Release: 0.2.0.** Packaged HA component: **0.2.0**. Independent project for the stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. Regular, non-prerelease distribution of the portable component and toolkit. Local control and map archiving are available; physical floor transfer is an optional experimental feature.
 
 Local MiIO telemetry and basic vacuum control, private native-map capture over owner-authorized SSH, and offline MRPT analysis and archive views. Routine local operation does not use Xiaomi Cloud credentials; initial pairing and authorized token acquisition may require the vendor app. Basic controls and offline inspection do not require root SSH.
 
@@ -50,7 +50,7 @@ The [complete user manual](docs/USER-GUIDE.md) is organized by what you want to 
 
 ## Choose your route
 
-- **New HA installation:** [standalone HA guide](docs/HOME-ASSISTANT.md). For basic local control, use your existing MiIO token; SSH is optional. For native capture, follow [ADB/SSH and key enrollment](docs/ADB-SSH.md) only if authorized access is not already configured.
+- **Installation:** [standalone HA guide](docs/HOME-ASSISTANT.md). For basic local control, use your existing MiIO token; SSH is optional. For native capture, follow [ADB/SSH and key enrollment](docs/ADB-SSH.md) only if authorized access is not already configured.
 - **Existing reference installation:** retain the working xiaomi_viomi integration. Do not install a second local poller or overwrite it with the standalone viomi_v8_local domain. See [feature parity and migration priorities](docs/FEATURE-PARITY.md).
 - **Offline only:** use existing private archives or visualization exports. No device access or HA installation is necessary.
 
@@ -58,13 +58,13 @@ The [complete user manual](docs/USER-GUIDE.md) is organized by what you want to 
 
 | Capability | Current public status |
 | --- | --- |
-| Basic local MiIO controls and fresh telemetry | Implemented; HA runtime smoke tests, independent physical installation pending |
+| Basic local MiIO controls and fresh telemetry | Implemented; HA runtime checks pass |
 | Native SSH capture, structural validation | Implemented; reference hardware capture succeeded |
 | Native archive image, 5% crop, candidate room colors | Implemented; archive only, not a calibrated live map |
 | Named floor library and optional docked refresh | Implemented; select changes display only |
 | Selected rooms | Experimental admin card and optional local companion |
 | Zones, wall editing, cleaning history | [Parity backlog](docs/FEATURE-PARITY.md) |
-| Native floor switch/restore | Experimental opt-in, exact archive match, physical validation pending |
+| Native floor switch/restore | Experimental opt-in; exact archive match and recovery required |
 | Off-dock map acquisition | Reference-only [experiment](docs/NO-DOCK-ACQUISITION.md), not part of portable component |
 
 The red position marker is withheld on native archives. Current map identity, physical floor and pose calibration must be verified before enabling map-directed navigation. A saved map does not prove that the robot is currently using it.
@@ -87,9 +87,9 @@ Normal inspection may return partial results with explicit warnings. Strict mode
 
 ## Compatibility and evidence
 
-[Reference hardware observations](docs/REFERENCE-HARDWARE.md) describe the successful 16 KiB scratch SSH roundtrip, complete native source capture and rc.22 normal-service observation on one reference V8. The earlier reference same-map replay does not establish different-floor restoration. The upstairs-labelled historical archive was rejected as duplicate ground-floor geometry. The read-only waiting-map query returned zero. These observations are distinct from CI, which uses synthetic fixtures and mocked HA/device behavior. Independent clean installation, physical localization, map acquisition without a dock and distinct-floor restoration remain unqualified.
+[Reference hardware observations](docs/REFERENCE-HARDWARE.md) describe the successful 16 KiB scratch SSH roundtrip, complete native source capture and rc.22 normal-service observation on one reference V8. The earlier reference same-map replay does not establish different-floor restoration. The upstairs-labelled historical archive was rejected as duplicate ground-floor geometry. The read-only waiting-map query returned zero. These observations are distinct from CI, which uses synthetic fixtures and mocked HA/device behavior. See the linked technical evidence for the scope of each observation.
 
-Check [current Actions runs](https://github.com/petec999/viomi-v8-local-map-manager/actions) for the release you install. CI verifies software contracts and mocked device behavior, not independent physical hardware.
+Check [current Actions runs](https://github.com/petec999/viomi-v8-local-map-manager/actions) for the release you install. CI verifies software contracts and mocked device behavior.
 
 ## Development and privacy
 

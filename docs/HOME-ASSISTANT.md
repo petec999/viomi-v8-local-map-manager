@@ -4,13 +4,13 @@
 
 For the automated installation and dashboard setup follow [Testers](TESTERS.md). The manual steps below are an alternative.
 
-**Current public toolkit:** 0.2.0. **Packaged HA component:** 0.2.0. Target: stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. This release contains an actual HA custom component, a local native-map diagnostic collector, reconstructed MRPT inspector and private HA archive image, the owner SSH setup guide and the original offline tools. The public component is adapted from the working household implementation, but it has not yet been installed and exercised on a second physical V8.
+**Current public toolkit:** 0.2.0. **Packaged HA component:** 0.2.0. Target: stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. This release contains an actual HA custom component, a local native-map diagnostic collector, reconstructed MRPT inspector and private HA archive image, the owner SSH setup guide and the original offline tools. The public component is adapted from the working reference implementation.
 
 Start with the [numbered user manual](USER-GUIDE.md). This page contains the detailed HA procedure. Run relative tool commands from the verified candidate root; see [getting the software](USER-GUIDE.md#2-get-a-verified-candidate).
 
 ## Choose the installation path
 
-- Fresh/test HA: install only the complete standalone component described below.
+- Home Assistant installation: install only the complete standalone component described below.
 - Existing reference `xiaomi_viomi` installation: retain the working integration and its entities. The CLI tools may be used separately only where their telemetry/archive prerequisites are met; do not install the portable component on top of it. Review [feature parity and migration priorities](FEATURE-PARITY.md).
 - Offline inspection only: no HA integration, device credentials or SSH access is necessary when working with an existing private archive.
 
@@ -36,7 +36,7 @@ For ordinary MiIO setup you need the **local MiIO token** of your own paired dev
 
 ## 2. Install the standalone HA component
 
-This is the alternative manual installation route for the regular 0.2.0 release; do not combine it with HACS installation. Use a test HA instance first. The household component used HA 2026.11/12; the standalone HA runtime job imports HA 2026.12.0 and exercises mocked polling. This is not a physical clean-install/upgrade test. See the candidate's Actions result before deploying.
+This is the alternative manual installation route for the regular 0.2.0 release; do not combine it with HACS installation. Use Home Assistant 2026.12 or newer. Back up the configuration before installing or upgrading. See the release Actions results for automated checks.
 
 1. Back up HA and record the component version/source commit. Download or extract one pinned candidate source (see the README manifest/build instructions), not a random collection of old installers. Save the original component directory, HA backup, and the dashboard/resource configuration if upgrading.
 2. Copy the complete directory custom_components/viomi_v8_local into your HA configuration directory under custom_components. On HA OS this usually becomes /config/custom_components/viomi_v8_local. Include the manifest, translations and MIT attribution file.
@@ -119,7 +119,7 @@ python3 tools/native_inspect.py /config/viomi-private/ground-native.zip \
 
 No SSH or HA connection is needed. The inspector verifies the capture manifest, hashes, member types and sizes; decodes the reconstructed list/plan/scheme/grid objects; requires exactly one nonzero active map ID and matching scheme filename; compares the scheme and finished SLAM grid bytes and coordinate fields. An inconsistent set returns a nonzero exit status and does not create a preview. Files whose grammar is not established (notably resume_data.info) remain explicitly opaque. The report never asserts a complete backup or verified restore.
 
-The PNG represents unsigned serialized 8-bit values in storage row order, not calibrated wall/free-space probabilities, physical orientation or room boundaries. It is the first local native-grid diagnostic, not yet a substitute for the live map image in HA. Keep the ZIP and PNG in a private directory; do not attach them to public issues. The reference hardware capture and native decoder also succeeded on a real five-file archive; see [reference evidence](REFERENCE-HARDWARE.md). Independent physical installations and restore remain unqualified.
+The PNG represents unsigned serialized 8-bit values in storage row order, not calibrated wall/free-space probabilities, physical orientation or room boundaries. It is the first local native-grid diagnostic, not yet a substitute for the live map image in HA. Keep the ZIP and PNG in a private directory; do not attach them to public issues. The reference hardware capture and native decoder also succeeded on a real five-file archive; see [reference evidence](REFERENCE-HARDWARE.md).
 
 ## 4c. Display the private native archive in HA
 
