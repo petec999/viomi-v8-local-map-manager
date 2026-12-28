@@ -1,6 +1,6 @@
-name: Viomi V8 beta test
+name: Viomi V8 issue or test report
 description: Test report or reproducible issue • Raport testera
-title: "[Beta] "
+title: "[Viomi V8] "
 body:
   - type: markdown
     attributes:
@@ -11,7 +11,7 @@ body:
     id: versions
     attributes:
       label: Viomi version, HA version and installation type, robot model and firmware
-      placeholder: 0.2.0-beta.2 / HA 2026.12 / OS / V8 / 3.5.3_0017
+      placeholder: 0.2.0 / HA 2026.12 / OS / V8 / 3.5.3_0017
     validations:
       required: true
   - type: dropdown

@@ -37,7 +37,9 @@ class ViomiVacuumEntity(CoordinatorEntity,StateVacuumEntity):
 
     @property
     def extra_state_attributes(self):
+        # Do not publish registry identifiers, even with cached legacy data.
         data=dict(self.coordinator.data or {})
+        data.pop("device_mac", None)
         data["status"]=data.pop("activity",None)
         return data
 

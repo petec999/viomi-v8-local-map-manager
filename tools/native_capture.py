@@ -115,6 +115,28 @@ def confirm_same(a, b):
     require(a[0] == b[0] and a[1] == b[1],
             "Boot identity, map inventory or bytes changed between reads")
 
+# One authenticated, read-only snapshot. Keep the registry lookup separate
+# from entity attributes and never embed the robot address in a template.
+# ENTITY is validated before interpolation. No user-provided template code.
+STATE_TEMPLATE = """{% set eid = '@ENTITY@' %}
+{% set e = states[eid] %}
+{% set domain = config_entry_attr(config_entry_id(eid), 'domain') %}
+{% set ids = (device_attr(eid, 'identifiers') or [])
+    | selectattr('0', 'eq', 'viomi_v8_local') | map(attribute='1') | list %}
+{{ {'entity_id': e.entity_id, 'state': e.state, 'last_changed': e.last_changed.isoformat(),
+    'attributes': dict(e.attributes), 'domain': domain, 'registry_ids': ids} | to_json }}"""
+
+
+def verify_binding(state, mac):
+    """Require one matching registry identifier. State attributes cannot authorize a read."""
+    ids = state.get("registry_ids")
+    require(state.get("domain") == "viomi_v8_local"
+            and isinstance(ids, list) and len(ids) == 1
+            and isinstance(ids[0], str) and MAC.fullmatch(ids[0])
+            and isinstance(mac, str) and MAC.fullmatch(mac)
+            and ids[0].lower() == mac.lower(), "HA registry device mismatch")
+
+
 def validate_ha_state(state, mac, now):
     require(isinstance(state, dict), "Invalid HA response")
     attrs = state.get("attributes") or {}
@@ -122,7 +144,7 @@ def validate_ha_state(state, mac, now):
     require(state.get("state") == "docked" and attrs.get("charging") == "on",
             "Vacuum must be docked and charging")
     require(attrs.get("firmware") == "3.5.3_0017", "Stock firmware 0017 not verified")
-    require(isinstance(attrs.get("device_mac"), str) and attrs["device_mac"].lower() == mac.lower(), "HA entity MAC mismatch")
+    verify_binding(state, mac)
     require(attrs.get("has_map") == "on", "HA has not confirmed a map")
     require(attrs.get("error_code") in (0, 2103, 2104, 2105, 2110),
             "Vacuum has an error or unknown status")
@@ -146,8 +168,10 @@ def fetch_ha_state(entity, url, *, timeout=15):
             "Invalid HA API URL")
     require(url is None or u.scheme == "https" or u.hostname in ("localhost", "127.0.0.1"),
             "Use HTTPS for an explicitly supplied HA URL (loopback excepted)")
-    req = urllib.request.Request(base + "/states/" + entity,
-                                 headers={"Authorization": "Bearer " + token})
+    payload = json.dumps({"template": STATE_TEMPLATE.replace("@ENTITY@", entity)}).encode()
+    req = urllib.request.Request(base + "/template", data=payload,
+                                 headers={"Authorization": "Bearer " + token,
+                                          "Content-Type": "application/json"})
     try:
         with urllib.request.build_opener(NoRedirect()).open(req, timeout=timeout) as f:
             raw = f.read(256 * 1024 + 1)
@@ -155,7 +179,8 @@ def fetch_ha_state(entity, url, *, timeout=15):
         state = json.loads(raw)
     except (OSError, ValueError):
         raise ValueError("HA state request failed") from None
-    require(isinstance(state, dict), "Invalid HA response")
+    require(isinstance(state, dict) and state.get("entity_id") == entity,
+            "Unexpected HA template response")
     return state
 
 def check_ha(entity, mac, url):
@@ -170,8 +195,7 @@ def validate_off_dock_state(state, mac, now, expected_run=None):
             "Off-dock capture requires idle robot, not charging")
     require(a.get("firmware") == "3.5.3_0017" and a.get("has_map") == "on",
             "Reference firmware or map presence not confirmed")
-    require(isinstance(a.get("device_mac"), str) and a["device_mac"].lower() == mac.lower(),
-            "HA entity MAC mismatch")
+    verify_binding(state, mac)
     require(type(a.get("error_code")) in (int,float) and a["error_code"] == 0 and
             a.get("map_conflict") is not True, "Robot error or map conflict")
     changed = state.get("last_changed")

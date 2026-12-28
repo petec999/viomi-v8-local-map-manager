@@ -1,10 +1,10 @@
-# Home Assistant deployment: portable candidate
+# Home Assistant deployment: portable release
 
 **[Marketplace · PL / EN](MARKETPLACE.md)** — The automatic dashboard is included. Use the manual installation instructions below only for a separate installation.
 
 For the automated installation and dashboard setup follow [Testers](TESTERS.md). The manual steps below are an alternative.
 
-**Current public toolkit:** 0.2.0-beta.2. **Packaged HA component:** 0.2.0-beta.2. Target: stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. This candidate contains an actual HA custom component, a local native-map diagnostic collector, reconstructed MRPT inspector and private HA archive image, the owner SSH setup guide and the original offline tools. The public component is adapted from the working household implementation, but it has not yet been installed and exercised on a second physical V8.
+**Current public toolkit:** 0.2.0. **Packaged HA component:** 0.2.0. Target: stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. This release contains an actual HA custom component, a local native-map diagnostic collector, reconstructed MRPT inspector and private HA archive image, the owner SSH setup guide and the original offline tools. The public component is adapted from the working household implementation, but it has not yet been installed and exercised on a second physical V8.
 
 Start with the [numbered user manual](USER-GUIDE.md). This page contains the detailed HA procedure. Run relative tool commands from the verified candidate root; see [getting the software](USER-GUIDE.md#2-get-a-verified-candidate).
 
@@ -36,7 +36,7 @@ For ordinary MiIO setup you need the **local MiIO token** of your own paired dev
 
 ## 2. Install the standalone HA component
 
-This is a manual installation candidate, **not yet a HACS release**. Use a test HA instance first. The household component used HA 2026.11/12; the standalone HA runtime job imports HA 2026.12.0 and exercises mocked polling. This is not a physical clean-install/upgrade test. See the candidate's Actions result before deploying.
+This is the alternative manual installation route for the regular 0.2.0 release; do not combine it with HACS installation. Use a test HA instance first. The household component used HA 2026.11/12; the standalone HA runtime job imports HA 2026.12.0 and exercises mocked polling. This is not a physical clean-install/upgrade test. See the candidate's Actions result before deploying.
 
 1. Back up HA and record the component version/source commit. Download or extract one pinned candidate source (see the README manifest/build instructions), not a random collection of old installers. Save the original component directory, HA backup, and the dashboard/resource configuration if upgrading.
 2. Copy the complete directory custom_components/viomi_v8_local into your HA configuration directory under custom_components. On HA OS this usually becomes /config/custom_components/viomi_v8_local. Include the manifest, translations and MIT attribution file.
@@ -83,6 +83,8 @@ Omit --legacy-v8 unless the specific trusted stock server requires old RSA/HMAC 
 
 ## 4. Capture native map files (read-only)
 
+Starting with 0.2.0, the optional tools read the vacuum state and registry binding in a single authenticated request to `POST /api/template`. This renders a read-only template. Use an account authorized for the template API. The collector requires the `viomi_v8_local` config entry and exactly one matching device identifier in that domain. A legacy state attribute cannot substitute for registry identity. The private response and native archives contain the identifier. Keep them out of public logs and issue reports. Use the same toolkit version as the component. No new account or extra API token is needed for ordinary dashboard use.
+
 The [native collector](../tools/native_capture.py) is a separate CLI for the HA/Linux terminal, not a HA service. It requires the public component's live vacuum entity and the actual Wi-Fi MAC matching the SSH endpoint. The vacuum must stay docked, charging, with a known map, normal state and fresh telemetry during both captures. Keep it stationary, away from stairs; do not start a cleaning run or change maps during collection.
 
 In an HA terminal with SUPERVISOR_TOKEN available, prepare a private directory:
@@ -121,7 +123,7 @@ The PNG represents unsigned serialized 8-bit values in storage row order, not ca
 
 ## 4c. Display the private native archive in HA
 
-Install/update the complete standalone component from the same pinned toolkit as described in section 2 and restart HA. Its current manifest version is 0.2.0-beta.2. The integration creates a separate image entity named **Native map archive (uncalibrated)** for the configured robot. It is initially unavailable. It never issues SSH or MiIO commands and does not infer a live floor from a stored image.
+Install/update the complete standalone component from the same pinned toolkit as described in section 2 and restart HA. Its current manifest version is 0.2.0. The integration creates a separate image entity named **Native map archive (uncalibrated)** for the configured robot. It is initially unavailable. It never issues SSH or MiIO commands and does not infer a live floor from a stored image.
 
 Capture a new archive with rc.7 or later using section 4. The collector records the verified Wi-Fi MAC. Old archives without that field remain valid inputs to the offline inspector, but cannot be published as a device-bound preview. Do not edit an old manifest to add a MAC; recapture instead.
 

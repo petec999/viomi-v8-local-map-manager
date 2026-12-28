@@ -46,6 +46,22 @@ ERROR_MESSAGES={
     2109: ("Possible repeat cleaning", "Meaning unconfirmed on 0017."),
 }
 
+class PoseFilter:
+    """Ignore a possible origin placeholder only on the first usable fix."""
+
+    def __init__(self):
+        self.reset()
+
+    def reset(self):
+        self.first = True
+
+    def accept(self, x, y):
+        if not (math.isfinite(x) and math.isfinite(y) and abs(x) < 100 and abs(y) < 100):
+            return False
+        first, self.first = self.first, False
+        return not (first and x == 0 and y == 0)
+
+
 def error_details(code):
     if code is None:
         return None, None

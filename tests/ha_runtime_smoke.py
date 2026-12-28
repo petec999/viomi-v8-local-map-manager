@@ -26,6 +26,26 @@ image = importlib.import_module(PACKAGE+".image")
 preview = importlib.import_module(PACKAGE+".native_preview")
 
 class RuntimeSmoke(unittest.TestCase):
+    def test_private_registry_snapshot(self):
+        from jinja2.sandbox import ImmutableSandboxedEnvironment
+        from tools.native_capture import STATE_TEMPLATE, verify_binding
+
+        eid = "vacuum.test"
+        mac = "02:00:00:00:00:01"
+        robot = SimpleNamespace(entity_id=eid, state="docked", attributes={"charging": "on"},
+                                last_changed=datetime.now(timezone.utc))
+        env = ImmutableSandboxedEnvironment()
+        env.filters["to_json"] = json.dumps
+        template = env.from_string(STATE_TEMPLATE.replace("@ENTITY@", eid))
+        result = json.loads(template.render(
+            states={eid: robot}, config_entry_id=lambda entity: "test",
+            config_entry_attr=lambda entry, key: component.DOMAIN,
+            device_attr=lambda entity, key: {("other", "ignored"), (component.DOMAIN, mac)},
+        ))
+        self.assertEqual(result["entity_id"], eid)
+        self.assertEqual(result["attributes"], robot.attributes)
+        verify_binding(result, mac)
+
     def test_marketplace_install_contract(self):
         from homeassistant.components.marketplace.repositories.base import RepositoryManifest
         from homeassistant.components.marketplace.repositories.integration import _check_loadable_manifest
@@ -106,6 +126,11 @@ class RuntimeSmoke(unittest.TestCase):
         fake = SimpleNamespace(uid="fixture", device_info={"identifiers": {(component.DOMAIN, "fixture")}},
                                last_update_success=True, data={"activity":"docked","fan_speed":"Standard"})
         entity = vacuum.ViomiVacuumEntity(fake, SimpleNamespace(title="Fixture", data={}))
+        fake.data["device_mac"] = "02:00:00:00:00:01"
+        self.assertNotIn("device_mac", entity.extra_state_attributes)
+        self.assertNotIn(fake.data["device_mac"], json.dumps(entity.extra_state_attributes))
+        self.assertEqual(entity.extra_state_attributes["status"], "docked")
+        self.assertEqual(entity.unique_id, fake.uid)
         # HA 2026.12 converts class-level _attr_* fields to descriptors.
         # Test the public entity API on an instance instead of a class descriptor.
         flags = entity.supported_features
@@ -140,13 +165,28 @@ class RuntimeSmoke(unittest.TestCase):
             def dnd_status(self): return SimpleNamespace(enabled=False,start="22:00",end="08:00")
             def get_current_position(self):
                 return SimpleNamespace(pos_x=1,pos_y=2,phi=0.5) if self.pose else None
-        fake = SimpleNamespace(device=Robot(), slow_at=-1e20, slow={}, mac="02:00:00:00:00:01")
+        fake = SimpleNamespace(device=Robot(), pose_filter=coordinator.PoseFilter(), slow_at=-1e20, slow={}, mac="02:00:00:00:00:01")
         result = coordinator.ViomiCoordinator._poll(fake)
         self.assertEqual(result["firmware"],"3.5.3_0017")
         self.assertEqual(result["position_x"],1)
         self.assertEqual(result["position_source"],"get_curpos")
         self.assertEqual(result["position_poll_interval"],15)
         self.assertEqual(result["map_support"],"legacy_single_map")
+        self.assertNotIn("device_mac", result)
+        self.assertNotIn(fake.mac, json.dumps(result))
+        fake.device.state=5
+        coordinator.ViomiCoordinator._poll(fake)
+        fake.device.state=3
+        with patch.object(fake.device, "get_current_position",
+                          return_value=SimpleNamespace(pos_x=0, pos_y=0, phi=0)):
+            first = coordinator.ViomiCoordinator._poll(fake)
+            for field in ("position_x", "position_y", "position_heading",
+                          "position_sampled_at", "position_source"):
+                self.assertIsNone(first[field])
+            fake.device.state=4
+            second = coordinator.ViomiCoordinator._poll(fake)
+            self.assertEqual(second["position_x"], 0)
+            self.assertEqual(second["position_source"], "get_curpos")
         fake.device.pose=False
         result = coordinator.ViomiCoordinator._poll(fake)
         self.assertIsNone(result["position_x"])

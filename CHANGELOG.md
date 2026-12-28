@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.0 — Regular release
+
+- Publish the portable Home Assistant integration, packaged dashboard and matching local toolkit as a regular non-prerelease distribution. No beta opt-in is required.
+- Include the beta.3 privacy and first-position fixes, matching script and card versions, and installation documentation pinned to this release.
+- Basic local control does not require the optional SSH bridge. Native archive/room operations remain separately configured; physical map transfer is experimental and disabled by default.
+- Independent real-device installation, upgrade, rollback and supervised control/capture qualification remain pending; this release does not claim that those gates have passed.
+
+## 0.2.0-beta.3 — Vacuum state privacy and first position
+
+- Remove `device_mac` from new vacuum states. Existing registry identities, entity IDs and private archive bindings are unchanged. Historical states or exports can still contain the address.
+- Use the HA device registry to verify the robot in capture, refresh and pose tools. Upgrade the optional toolkit with the integration. Refuse missing, ambiguous or mismatched identities. The card now checks the registry device ID when matching a future live image to a vacuum.
+- Skip a possible initial `(0, 0)` placeholder during cleaning or return. Preserve later origin crossings. Archive images remain snapshots.
+- Keep this a supervised preview. Independent physical testing is still needed.
+
 ## 0.2.0-beta.2 — Marketplace validation
 
 - Let Home Assistant manage shared dependency versions, with minimums for python-miio and construct.

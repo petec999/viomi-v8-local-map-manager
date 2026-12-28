@@ -2,7 +2,7 @@
 
 **[Marketplace · PL / EN](MARKETPLACE.md)** — The automatic dashboard is included. Use the manual installation instructions below only for a separate installation.
 
-**Edition: 0.2.0-beta.2 toolkit; HA component 0.2.0-beta.2.** Start here, not with the changelog. This is a release candidate for the stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. It is not a stable HACS release or a verified native-map restore solution. Each chapter points to its detailed procedure and defines the result required before proceeding.
+**Edition: 0.2.0 toolkit; HA component 0.2.0.** Start here, not with the changelog. This is the regular release for the stock Viomi V8 (model viomi.vacuum.v8), firmware 3.5.3_0017. Independent hardware qualification remains pending; native-map restore is not a verified solution. Each chapter points to its detailed procedure and defines the result required before proceeding.
 
 **[Install and create the dashboard](TESTERS.md)** · [Rooms, map switch and recovery](OPERATIONS.md) · [Instrukcja po polsku](TESTERS.md#instalacja-po-polsku)
 
@@ -47,22 +47,22 @@ Python 3.10+ and OpenSSH are required for the terminal tools; the CI matrix cove
 
 ## 2. Get a verified candidate
 
-For manual setup follow the [tester installation](TESTERS.md). Record the exact testers commit and keep one complete revision. From your Linux/HA terminal, choose a private location outside HA's www directory. If Git is installed:
+For manual setup follow the [tester installation](TESTERS.md). Record the exact 0.2.0 tag commit and keep one complete revision. From your Linux/HA terminal, choose a private location outside HA's www directory. If Git is installed:
 
 ```sh
-git clone --branch testers --single-branch \
+git clone --branch 0.2.0 --single-branch \
     https://github.com/petec999/viomi-v8-local-map-manager.git viomi-release
 cd viomi-release
 git rev-parse HEAD
 python3 build_candidate.py --self-test
 ```
 
-Alternatively, select the same testers revision in GitHub's branch selector, choose Code → Download ZIP, and extract the source into a private directory on the terminal host. Change into the directory containing candidate-manifest.json and build_candidate.py, and run the same self-test. A Git clone is not needed for this route. Compare the selected revision with the recorded commit; the manifest verifies file integrity, not the authenticity of an untrusted download.
+Alternatively, download Source code (zip) from the [0.2.0 release](https://github.com/petec999/viomi-v8-local-map-manager/releases/tag/0.2.0), and extract the source into a private directory on the terminal host. Change into the directory containing candidate-manifest.json and build_candidate.py, and run the same self-test. A Git clone is not needed for this route. Compare the selected revision with the recorded commit; the manifest verifies file integrity, not the authenticity of an untrusted download.
 
 All relative Python/tool paths in this manual and linked procedures assume that **current working directory is the candidate root**. Keep the candidate source for later updates and rollback. The optional deterministic review ZIP can be built with a new output path:
 
 ```sh
-python3 build_candidate.py --output /tmp/viomi-0.2.0-beta.2.zip
+python3 build_candidate.py --output /tmp/viomi-0.2.0.zip
 ```
 
 Expected: PASS from self-test. Refusal, missing source or hash mismatch means stop and obtain the complete pinned candidate; do not edit the manifest.

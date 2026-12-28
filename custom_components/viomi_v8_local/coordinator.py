@@ -17,7 +17,7 @@ from miio import DeviceException
 from miio.integrations.vacuum.viomi.viomivacuum import ViomiVacuum
 
 from .const import DOMAIN
-from .telemetry import CORE, EXTRA, decode, consumables, read_props
+from .telemetry import PoseFilter, CORE, EXTRA, decode, consumables, read_props
 
 _LOGGER = logging.getLogger(__name__)
 READ_ERRORS = (DeviceException, OSError, ValueError, TypeError, IndexError, KeyError, AttributeError)
@@ -41,6 +41,7 @@ class ViomiCoordinator(DataUpdateCoordinator):
         self.operating = False
         self.slow_at = -1e20
         self.slow = {}
+        self.pose_filter = PoseFilter()
         self.device_info = DeviceInfo(identifiers={(DOMAIN, self.uid)},
                                       name=entry.title, manufacturer="Viomi",
                                       model="viomi.vacuum.v8")
@@ -97,12 +98,14 @@ class ViomiCoordinator(DataUpdateCoordinator):
                     position_x=None, position_y=None, position_heading=None,
                     position_sampled_at=None, position_source=None,
                     position_poll_interval=15 if data["activity"] in ("cleaning", "returning") else 30)
-        if data["activity"] in ("cleaning", "returning"):
+        if data["activity"] not in ("cleaning", "returning"):
+            self.pose_filter.reset()
+        else:
             try:
                 point = self.device.get_current_position()
                 if point is not None:
                     x, y = float(point.pos_x), float(point.pos_y)
-                    if math.isfinite(x) and math.isfinite(y) and abs(x) < 100 and abs(y) < 100:
+                    if self.pose_filter.accept(x, y):
                         data.update(position_x=x, position_y=y, position_sampled_at=time.time(),
                                     position_source="get_curpos")
                         try:
@@ -113,7 +116,7 @@ class ViomiCoordinator(DataUpdateCoordinator):
                             pass
             except READ_ERRORS:
                 pass
-        data.update(device_mac=self.mac, poll_mode="single", sampled_at=core_sampled_at)
+        data.update(poll_mode="single", sampled_at=core_sampled_at)
         return data
 
     async def _async_update_data(self):

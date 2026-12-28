@@ -10,7 +10,12 @@
   const integer = v => Number.isSafeInteger(v);
   const positiveId = v => integer(v) && v > 0 && v <= 0xffffffff;
   const sha = v => typeof v === "string" && /^[0-9a-f]{64}$/.test(v);
-  const mac = v => typeof v === "string" && /^(?:[0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(v);
+  function sameRobot(registry, map, vacuum) {
+    if (!entityId(map?.entity_id, "image") || !entityId(vacuum?.entity_id, "vacuum")) return false;
+    const imageEntry = registry?.[map.entity_id], robotEntry = registry?.[vacuum.entity_id];
+    const id = imageEntry?.device_id;
+    return typeof id === "string" && /^[0-9a-f]{32}$/.test(id) && robotEntry?.device_id === id;
+  }
   const dimensions = a => integer(a?.grid_width) && integer(a?.grid_height) &&
     a.grid_width > 0 && a.grid_height > 0 && a.grid_width <= 16384 &&
     a.grid_height <= 16384 && a.grid_width * a.grid_height <= 8388608;
@@ -31,7 +36,7 @@
     return Math.abs(xmax-xmin-w*res) <= Math.max(res*.05,w*res*1e-5) &&
       Math.abs(ymax-ymin-h*res) <= Math.max(res*.05,h*res*1e-5);
   }
-  function liveDot(map, vacuum, crop, now = Date.now()/1000) {
+  function liveDot(map, vacuum, crop, registry, now = Date.now()/1000) {
     const a=map?.attributes, v=vacuum?.attributes;
     // The rc.10 archive provider never asserts these fields. A future qualified
     // producer must bind the live grid, active native identity and pose frame.
@@ -46,8 +51,7 @@
         v.map_conflict !== false || !positiveId(a.map_id) ||
         v.position_map_id !== a.map_id || !sha(a.map_identity) ||
         v.position_map_identity !== a.map_identity ||
-        !mac(a.device_mac) || !mac(v.device_mac) ||
-        a.device_mac.toLowerCase() !== v.device_mac.toLowerCase() ||
+        !sameRobot(registry, map, vacuum) ||
         !number(a.identity_verified_at) || !number(v.position_sampled_at) ||
         !number(now) || now-a.identity_verified_at > 45 || now-a.identity_verified_at < -5 ||
         now-v.position_sampled_at > 45 || now-v.position_sampled_at < -5 ||
@@ -209,7 +213,7 @@
         unassigned.textContent="Unassigned · "+legend.unassigned.toFixed(2)+" m² (est.)";
         this._legend.append(unassigned);this._legend.hidden=false;
       }
-      const p=loaded?liveDot(map,v,crop):null;
+      const p=loaded?liveDot(map,v,crop,this._hass.entities):null;
       if (p) {
         this._dot.style.left=p.left+"%"; this._dot.style.top=p.top+"%"; this._dot.hidden=false;
         this._dot.title="Local get_curpos: "+Math.round(p.age)+" s ago";

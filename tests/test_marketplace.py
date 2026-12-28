@@ -36,6 +36,13 @@ class MarketplaceTests(unittest.TestCase):
             fields = json.loads((APP/f"translations/{lang}.json").read_bytes())["config"]["step"]["user"]["data"]
             self.assertTrue({"auto_dashboard", "sidebar", "token", "host"} <= fields.keys())
 
+    def test_missing_registry_device_cannot_pair_anonymous_entities(self):
+        rows = entities("vacuum.beta")
+        for row in rows:
+            row.pop("device_id")
+        with self.assertRaises(panels.Refused):
+            panels.discover(rows)
+
     def test_panel_bound_to_one_device(self):
         rows = entities("vacuum.beta")
         config = panels.dashboard(panels.discover(rows))

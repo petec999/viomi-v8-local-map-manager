@@ -149,8 +149,7 @@ def active_state(state, mac, now, previous_run=None):
             "Observe only during an existing supervised cleaning/returning run")
     require(a.get("firmware")=="3.5.3_0017" and a.get("has_map")=="on",
             "Reference firmware or map presence not confirmed")
-    require(isinstance(a.get("device_mac"),str) and a["device_mac"].lower()==mac,
-            "HA entity belongs to another device")
+    capture.verify_binding(state, mac)
     code=a.get("error_code")
     require(finite(code) and code in (0,2102,2104) and a.get("map_conflict") is not True,
             "Robot state or map conflict prevents observation")

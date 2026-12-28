@@ -6,6 +6,7 @@ from pathlib import Path
 import tarfile
 import tempfile
 import unittest
+from unittest.mock import patch
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -84,15 +85,66 @@ class NativeTests(unittest.TestCase):
 
     def test_docked_fresh_matching_ha_entity_required(self):
         now = 1234567
-        attrs = dict(charging="on", firmware="3.5.3_0017", device_mac=MAC,
+        attrs = dict(charging="on", firmware="3.5.3_0017",
                      has_map="on", error_code=2105, sampled_at=now-20)
-        native.validate_ha_state({"state": "docked", "attributes": attrs}, MAC, now)
+        state = dict(state="docked", attributes=attrs, domain="viomi_v8_local", registry_ids=[MAC])
+        native.validate_ha_state(state, MAC, now)
+        for override in ({"domain":"other"}, {"registry_ids":None}, {"registry_ids":[]},
+                         {"registry_ids":[MAC,MAC]}, {"registry_ids":[MAC[:-1]+"2"]},
+                         {"registry_ids":[123]}, {"registry_ids":MAC}):
+            # A matching attribute from an old export must never override the registry.
+            bad = dict(state, attributes=dict(attrs, device_mac=MAC), **override)
+            with self.subTest(override=override), self.assertRaisesRegex(ValueError, "registry"):
+                native.validate_ha_state(bad, MAC, now)
         for key, value in (("firmware", "other"), ("has_map", None), ("charging", "off"),
-                           ("error_code", 2100), ("sampled_at", now-100), ("device_mac", "wrong")):
+                           ("error_code", 2100), ("sampled_at", now-100)):
             with self.subTest(key=key), self.assertRaises(ValueError):
-                native.validate_ha_state({"state": "docked", "attributes": dict(attrs, **{key: value})}, MAC, now)
+                native.validate_ha_state(dict(state, attributes=dict(attrs, **{key:value})), MAC, now)
         with self.assertRaises(ValueError):
-            native.validate_ha_state({"state": "cleaning", "attributes": attrs}, MAC, now)
+            native.validate_ha_state(dict(state, state="cleaning"), MAC, now)
+
+    def test_registry_snapshot_is_authenticated_and_bound_to_requested_entity(self):
+        entity = "vacuum.robot"
+        with patch.dict(native.os.environ, {"HA_TOKEN": "fixture"}), patch.object(
+                native.urllib.request, "build_opener") as opener:
+            send = opener.return_value.open
+            reply = send.return_value.__enter__.return_value.read
+            reply.return_value = json.dumps(dict(entity_id=entity, domain="viomi_v8_local",
+                attributes={}, registry_ids=[MAC])).encode()
+            state = native.fetch_ha_state(entity, "https://ha.example.org/api/")
+            native.verify_binding(state, MAC)
+            request = send.call_args.args[0]
+            self.assertEqual(request.full_url, "https://ha.example.org/api/template")
+            self.assertEqual(request.get_method(), "POST")
+            self.assertEqual(request.get_header("Authorization"), "Bearer fixture")
+            template = json.loads(request.data)["template"]
+            self.assertIn(entity, template)
+            self.assertNotIn(MAC, template)
+            self.assertIn("device_attr", template)
+            self.assertIn("config_entry_attr", template)
+            self.assertNotIn("device_mac", template)
+            for raw in (b"{}", b"null", b'{"entity_id":"vacuum.other"}', b"!"*262145):
+                reply.return_value = raw
+                with self.assertRaises(ValueError):
+                    native.fetch_ha_state(entity, "https://ha.example.org/api")
+            send.reset_mock()
+            with self.assertRaises(ValueError):
+                native.fetch_ha_state("vacuum.test' }}", None)
+            send.assert_not_called()
+
+    def test_pose_filter_only_skips_exact_initial_origin(self):
+        gate = telemetry.PoseFilter()
+        self.assertFalse(gate.accept(float("nan"), 1))
+        self.assertFalse(gate.accept(100, 1))
+        self.assertFalse(gate.accept(0, -0.0))
+        self.assertTrue(gate.accept(0, 0))
+        self.assertTrue(gate.accept(0.5, 0.1))
+        self.assertTrue(gate.accept(0, 0))
+        gate.reset()
+        self.assertTrue(gate.accept(0, 0.001))
+        gate.reset()
+        self.assertFalse(gate.accept(0, 0))
+        self.assertTrue(gate.accept(0.5, 0.1))
 
     def test_readonly_command_transport_options(self):
         args = native.ssh_args("192.0.2.10", 22, "/tmp/key", "/tmp/known", False)

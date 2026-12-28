@@ -1,16 +1,16 @@
-# Viomi V8 • first installation for testers
+# Viomi V8 • manual installation and test checklist
 
 **[Marketplace · PL / EN](MARKETPLACE.md)** — The automatic dashboard is included. Use the manual installation instructions below only for a separate installation.
 
 **[Instalacja po polsku](#instalacja-po-polsku)** · [Mapy i pokoje](OPERATIONS.md#po-polsku) · [Raport testera](#raport-testera) · [Test report](#test-report) · [Rollback](#rollback)
 
-Use an isolated Home Assistant **2026.12** test instance and one stock **viomi.vacuum.v8**, firmware **3.5.3_0017**. Back up HA first. This branch is a manual test candidate. Skip it on systems with the household adapter or another local poller for this robot. Keep the robot docked during setup. **For this manual storage dashboard, uncheck Create the three-tab dashboard** in the integration form. Never run both routes together.
+Use an isolated Home Assistant **2026.12** test instance and one stock **viomi.vacuum.v8**, firmware **3.5.3_0017**. Back up HA first. This is the separate manual installation and supervised test route. Skip it on systems with the household adapter or another local poller for this robot. Keep the robot docked during setup. **For this manual storage dashboard, uncheck Create the three-tab dashboard** in the integration form. Never run both routes together.
 
 `install.py` installs the component and card module. After HA setup, `panels.py` creates a separate admin dashboard with **Robot**, **Maps**, and **Service** tabs. Setup sends no vacuum commands. The [optional bridge](OPERATIONS.md) enables room selection and separately gated map changes. Normal control buttons can move the robot.
 
 ## 1. Install the files
 
-Download the [testers ZIP](https://github.com/petec999/viomi-v8-local-map-manager/archive/refs/heads/testers.zip) or clone the branch. Extract outside www. Use a Linux terminal with Python 3.10+ and write access to the actual HA configuration directory. For HA OS this can be a terminal add-on with /config mounted. For a container, substitute the host path mounted as /config. Use a filesystem with hard links. Run commands from the extracted root. For repeatability record the commit from GitHub and use that same checkout for both stages.
+Download the [0.2.0 ZIP](https://github.com/petec999/viomi-v8-local-map-manager/archive/refs/tags/0.2.0.zip) or check out the 0.2.0 tag. Extract outside www. Use a Linux terminal with Python 3.10+ and write access to the actual HA configuration directory. For HA OS this can be a terminal add-on with /config mounted. For a container, substitute the host path mounted as /config. Use a filesystem with hard links. Run commands from the extracted root. For repeatability record the commit from GitHub and use that same checkout for both stages.
 
 ```sh
 python3 build_candidate.py --self-test
@@ -57,7 +57,7 @@ The first run lists the selected vacuum and planned changes. The second uses the
 
 ## Instalacja po polsku
 
-**Viomi V8 · gałąź `testers` · pakiet `0.2.0-beta.2` · integracja `0.2.0-beta.2`**
+**Viomi V8 · tag `0.2.0` · pakiet `0.2.0` · integracja `0.2.0`**
 
 Zacznij z robotem w stacji. Pierwszą część można ukończyć bez jazdy i bez dostępu SSH do odkurzacza. Na koniec uzyskasz osobny panel administratora z trzema górnymi zakładkami. Istniejący pulpit HA i jego zakładki pozostaną bez zmian.
 
@@ -72,7 +72,7 @@ Zacznij z robotem w stacji. Pierwszą część można ukończyć bez jazdy i bez
 
 Użyj osobnej instalacji testowej **Home Assistant 2026.12** i robota **`viomi.vacuum.v8`** z fabrycznym oprogramowaniem **`3.5.3_0017`**. Zrób kopię HA. Jeżeli w katalogu jest już `custom_components/xiaomi_viomi`, instalator odmówi zapisu. Nie usuwaj działającej integracji domowej. Na czas testów zapewnij tylko jeden proces odpytujący urządzenie przez MiIO.
 
-1. Pobierz [ZIP gałęzi testers](https://github.com/petec999/viomi-v8-local-map-manager/archive/refs/heads/testers.zip). Zanotuj identyfikator commitu z [GitHuba](https://github.com/petec999/viomi-v8-local-map-manager/commits/testers/). Używaj tej samej kopii w obu terminalach.
+1. Pobierz [ZIP wydania 0.2.0](https://github.com/petec999/viomi-v8-local-map-manager/archive/refs/tags/0.2.0.zip). Zanotuj identyfikator commitu z [GitHuba](https://github.com/petec999/viomi-v8-local-map-manager/releases/tag/0.2.0). Używaj tej samej kopii w obu terminalach.
 2. Rozpakuj ZIP poza `www`. Wszystkie komendy uruchamiaj z katalogu, w którym leżą `install.py`, `panels.py` i `candidate-manifest.json`. Przy instalacji z Git skorzystaj z [instrukcji pobrania](USER-GUIDE.md#2-get-a-verified-candidate).
 3. Przygotuj dane według tabeli. Nie wklejaj ich do zgłoszeń, kodu ani plików pulpitu.
 
@@ -163,10 +163,16 @@ Tu można zakończyć instalację podstawową. Dalsze kroki znajdziesz w [instru
 | `Expected one enabled Viomi` | Sprawdź wpis integracji i rzeczywistą encję. Podaj `--vacuum`, gdy dostępnych jest kilka robotów. |
 | `Missing or disabled map, selector or battery entities` | Włącz obie encje obrazu, wybór kondygnacji i czujnik baterii przypisane do tego samego urządzenia. Obrazy mogą nie mieć jeszcze zawartości. |
 | `Dashboard conflict` | Porównaj ścieżkę, ustawienie skrótu i zmiany w kartach. Zachowaj własne poprawki. Nowej ścieżki użyj tylko dla świadomie tworzonego drugiego panelu. |
-| `Conflicting map card resource` lub brak karty | Sprawdź, czy istnieje dokładnie jeden moduł `/local/viomi-native-map-card.js?v=0.2.0-beta.2` i plik z tego samego pakietu. Odśwież pamięć przeglądarki. |
+| `Conflicting map card resource` lub brak karty | Sprawdź, czy istnieje dokładnie jeden moduł `/local/viomi-native-map-card.js?v=0.2.0` i plik z tego samego pakietu. Odśwież pamięć przeglądarki. |
 | Utrata połączenia po `--apply` | Najpierw obejrzyj pulpity i zasoby HA. Uruchom sam plan. Nie zakładaj, że zapis się nie wykonał. |
 
 **Wycofanie** zacznij od sprawdzenia, czy mostek jest bezczynny. Jeżeli istnieje `pending.json`, najpierw przejdź do [odzyskiwania mapy](OPERATIONS.md#6-odzyskiwanie). Zatrzymaj bezczynny mostek. Usuń tylko testowy pulpit i wyłącznie nieużywany moduł dodany podczas instalacji. Usuń testowy wpis integracji w HA. Po zatrzymaniu Core usuń tylko nowe pliki zapisane w pierwszym planie, zachowaj prywatne archiwa, uruchom Core i sprawdź pozostałe pulpity. Kopia HA nie cofa zapisu w robocie.
+
+### Kontrola prywatności i pozycji w 0.2.0
+
+1. Po odświeżeniu stanu sprawdź, czy atrybuty odkurzacza nie zawierają `device_mac`. W identyfikacji sprzętu HA nadal używa rejestru urządzeń. Podczas aktualizacji nie usuwaj wpisu integracji.
+2. Przy najbliższym zwykłym sprzątaniu odnotuj, czy pierwsza pozycja jest wiarygodna. Jeśli pierwszy poprawny odczyt to dokładnie `(0, 0)`, integracja poczeka na następny. Przejście ze sprzątania do powrotu nie uruchamia filtra ponownie. Nie wymuszaj dodatkowego przejazdu.
+3. Do zgłoszenia wystarczy wynik i wersja. Nie wysyłaj stanów, map ani współrzędnych. Stare eksporty i kopie zapasowe mogą zawierać adres MAC.
 
 ## Raport testera
 

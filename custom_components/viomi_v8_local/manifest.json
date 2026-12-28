@@ -17,7 +17,7 @@
     "lovelace",
     "websocket_api"
   ],
-  "documentation": "https://github.com/petec999/viomi-v8-local-map-manager/blob/testers/docs/MARKETPLACE.md",
+  "documentation": "https://github.com/petec999/viomi-v8-local-map-manager/blob/main/docs/MARKETPLACE.md",
   "integration_type": "device",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/petec999/viomi-v8-local-map-manager/issues",
@@ -25,5 +25,5 @@
     "construct>=2.10.68",
     "python-miio>=0.5.12"
   ],
-  "version": "0.2.0-beta.2"
+  "version": "0.2.0"
 }
